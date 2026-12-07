@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maintenance OS — Line Board</title>
+<title>Maintenance OS — Fanuc Line 04 Reliability</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181b1f'/%3E%3Cpath d='M7 25h18v2H7zm4-3 3-11 7-4 3 3-6 5-3 7z' fill='%23cba752'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -118,23 +119,24 @@
     .stage {
         flex: 1; min-width: 0;
         display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-        padding: 40px 44px 28px; gap: 16px;
+        padding: 28px 36px 48px; gap: 16px;
         background:
-            repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(17,17,17,0.015) 40px),
+            repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(24,27,31,0.015) 40px),
             var(--paper);
     }
     #canvas-container {
         width: 100%;
-        max-width: min(980px, calc(54vh * 1960 / 1260));
+        max-width: 1020px;
         border: 1px solid var(--line-strong);
-        background: #fff; line-height: 0;
+        background: var(--paper); line-height: 0;
     }
     #canvas-container canvas { display: block; width: 100%; height: auto; }
 
     .panel {
-        width: 372px; flex-shrink: 0;
+        width: 348px; flex-shrink: 0;
         border-left: 1px solid var(--line-strong);
         overflow-y: auto; max-height: calc(100vh - 59px);
+        position: sticky; top: 0;
         background: var(--paper);
     }
     .section { padding: 20px 28px; border-bottom: 1px solid var(--line); }
@@ -173,20 +175,35 @@
     .gauge-track i { display: block; height: 2px; width: 0; background: var(--ink); }
     .gauge.is-down .gauge-n { color: var(--accent); }
     .gauge.is-down .gauge-track i { background: var(--accent); }
+    .oee-split {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line);
+        font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; color: var(--mute);
+    }
+    .oee-split b { display: block; color: var(--ink); font-weight: 700; font-size: 11px; margin-top: 1px; }
+    .oee-split .subbar { margin-top: 3px; height: 2px; background: var(--line); }
+    .oee-split .subbar i { display: block; height: 2px; background: #434c56; width: 0; }
 
     .caption {
         width: 100%;
-        max-width: min(980px, calc(54vh * 1960 / 1260));
+        max-width: 1020px;
         display: flex; flex-direction: column; gap: 14px;
     }
     .placard {
         width: 100%;
-        border-top: 1px solid var(--line); padding-top: 14px;
-        display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+        border-top: 1px solid var(--line); padding-top: 12px;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
     }
+    .placard-left { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
     .placard-title { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
     .placard-line  { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--mute); }
     .placard-line .accent { color: var(--run); }
+    .sample-tag {
+        font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em;
+        text-transform: uppercase; color: #434c56;
+        border: 1px solid var(--line-strong); padding: 3px 7px; background: #f3f0e8;
+        white-space: nowrap;
+    }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
@@ -307,29 +324,170 @@
         text-transform: uppercase; color: var(--mute);
     }
 
+    /* ---- Senior Reliability Engineering Workbench ---- */
+    .workbench {
+        width: 100%;
+        border: 1px solid var(--line-strong);
+        background: var(--paper);
+    }
+    .wb-bar {
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid var(--line-strong);
+        background: #f3f0e8;
+    }
+    .wb-tab {
+        appearance: none; background: transparent; border: none;
+        border-right: 1px solid var(--line);
+        padding: 11px 12px; cursor: pointer; text-align: left;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+        font-family: var(--grotesque); font-size: 10.5px; font-weight: 600;
+        letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute);
+        transition: background 0.14s, color 0.14s;
+    }
+    .wb-tab:last-child { border-right: none; }
+    .wb-tab .ti { font-family: var(--mono); font-size: 10px; color: var(--run); margin-right: 6px; }
+    .wb-tab .tc { font-family: var(--mono); font-size: 10px; color: var(--mute); letter-spacing: 0.04em; }
+    .wb-tab:hover { color: var(--ink); background: rgba(24,27,31,0.04); }
+    .wb-tab.is-on { background: var(--ink); color: var(--paper); }
+    .wb-tab.is-on .ti, .wb-tab.is-on .tc { color: #e5ca80; }
+
+    .wb-pane { display: none; padding: 16px 18px 18px; }
+    .wb-pane.is-on { display: block; }
+    .wb-grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .wb-grid2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .wb-block { min-width: 0; }
+    .wb-block + .wb-block-sep { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .wb-h {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--line-strong);
+    }
+    .wb-h .t { font-size: 11px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+    .wb-h .s { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--mute); text-transform: uppercase; }
+
+    .tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .rtbl { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 10.5px; }
+    .rtbl th {
+        text-align: left; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--mute); padding: 0 6px 7px;
+        border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+    }
+    .rtbl th.num, .rtbl td.num { text-align: right; }
+    .rtbl td {
+        padding: 7px 6px; border-bottom: 1px solid var(--line);
+        vertical-align: middle; color: var(--ink);
+    }
+    .rtbl tbody tr.is-click { cursor: pointer; transition: background 0.12s; }
+    .rtbl tbody tr.is-click:hover { background: #f3f0e8; }
+    .rtbl tbody tr.is-sel { background: #eae6dc; }
+    .rtbl tbody tr.is-sel td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+    .oem-sub { display: block; font-size: 9.5px; color: var(--mute); margin-top: 1px; }
+
+    .badge {
+        display: inline-block; padding: 2px 5px; font-family: var(--mono);
+        font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+        border: 1px solid var(--line-strong); white-space: nowrap;
+    }
+    .badge.run    { color: var(--run); border-color: var(--run); background: rgba(36,89,56,0.08); }
+    .badge.derate { color: #9a651a; border-color: #b87a24; background: rgba(184,122,36,0.10); }
+    .badge.fault  { color: var(--paper); border-color: var(--accent); background: var(--accent); }
+    .badge.idle   { color: var(--mute); border-color: var(--line); background: #f3f0e8; }
+    .badge.repeat { color: var(--accent); border-color: var(--accent); background: rgba(163,50,38,0.08); margin-left: 4px; }
+    .badge.vital  { color: var(--accent); border-color: var(--accent); }
+    .badge.ess    { color: #434c56; border-color: #434c56; }
+
+    .svg-box {
+        border: 1px solid var(--line); background: #f3f0e8; padding: 10px 10px 8px;
+    }
+    .svg-box svg { display: block; width: 100%; height: auto; }
+    .svg-foot {
+        display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        margin-top: 6px; font-family: var(--mono); font-size: 9.5px; color: var(--mute);
+        text-transform: uppercase; letter-spacing: 0.06em;
+    }
+
+    .pareto-row {
+        display: grid; grid-template-columns: 92px 1fr 48px 54px; gap: 8px; align-items: center;
+        padding: 6px 0; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 10px;
+    }
+    .pareto-bar { height: 8px; background: #eae6dc; position: relative; }
+    .pareto-bar i { display: block; height: 8px; background: #434c56; }
+    .pareto-bar i.is-rep { background: var(--accent); }
+
+    .fanuc-hero {
+        display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 10px;
+        border: 1px solid var(--line); background: #f3f0e8; padding: 12px 14px; margin-bottom: 16px;
+    }
+    .fh-k { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+    .fh-v { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 3px; }
+    .fh-bar { height: 4px; background: #ddd8cc; margin-top: 6px; }
+    .fh-bar i { display: block; height: 4px; background: #cba752; }
+    .fh-bar i.warn { background: #b87a24; }
+    .fh-bar i.bad { background: var(--accent); }
+
+    .cbm-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+    .cbm-card {
+        border: 1px solid var(--line); padding: 9px 11px; background: var(--paper);
+        display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 10px;
+    }
+    .cbm-card.is-trip { border-color: #b87a24; background: rgba(184,122,36,0.06); }
+    .cbm-card.is-fault { border-color: var(--accent); background: rgba(163,50,38,0.06); }
+    .cbm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; }
+
+    .why-box {
+        border: 1px solid var(--line-strong); background: #f3f0e8; padding: 12px 14px; margin-bottom: 16px;
+    }
+    .why-step {
+        display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 5px 0;
+        border-top: 1px solid var(--line); font-family: var(--mono); font-size: 10.5px; line-height: 1.45;
+    }
+    .why-step:first-of-type { border-top: none; }
+    .why-step b { color: var(--run); letter-spacing: 0.08em; }
+    .why-step.root b { color: var(--accent); }
+
+    .kpi-mini-strip {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .kpi-mini {
+        border: 1px solid var(--line); padding: 8px 10px; background: #f3f0e8;
+        font-family: var(--mono);
+    }
+    .kpi-mini .k { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+    .kpi-mini .v { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .kpi-mini .v.good { color: var(--run); }
+    .kpi-mini .v.bad { color: var(--accent); }
+
     @media (max-width: 1100px) {
         .layout { flex-direction: column; }
-        .stage { padding: 24px 20px 20px; }
+        .stage { padding: 24px 20px 28px; }
         #canvas-container, .caption { max-width: 100%; }
         .panel {
-            width: 100%; max-height: none;
+            width: 100%; max-height: none; position: static;
             border-left: none; border-top: 1px solid var(--line-strong);
         }
         .board { grid-template-columns: 1fr 1fr; }
         .gauge:nth-child(3) { border-top: 1px solid var(--line); }
         .gauge:nth-child(4) { border-top: 1px solid var(--line); }
         .gauge:nth-child(odd) { border-left: none; }
+        .wb-grid2, .wb-grid2-eq { grid-template-columns: 1fr; }
+        .fanuc-hero { grid-template-columns: 1fr 1fr; }
     }
 
     @media (max-width: 720px) {
         .topbar { padding: 12px 14px; gap: 6px 12px; }
         .topbar .brand { font-size: 12px; letter-spacing: 0.24em; }
         .topbar .meta { font-size: 9.5px; letter-spacing: 0.08em; }
-        .stage { padding: 14px 12px 16px; gap: 12px; }
+        .stage { padding: 14px 12px 24px; gap: 12px; }
         .gauge { padding: 10px 10px 12px; }
-        .gauge-n { font-size: 26px; }
+        .gauge-n { font-size: 25px; }
         .section { padding: 16px 16px; }
         .reg-head, .register li { grid-template-columns: 74px 40px 1fr 44px 54px; gap: 6px; }
+        .wb-bar { grid-template-columns: 1fr 1fr; }
+        .wb-tab { padding: 11px 10px; border-bottom: 1px solid var(--line); font-size: 10px; letter-spacing: 0.12em; }
+        .wb-tab:nth-child(2n) { border-right: none; }
+        .wb-pane { padding: 12px 12px 14px; }
+        .fanuc-hero, .cbm-list, .kpi-mini-strip { grid-template-columns: 1fr 1fr; }
+        .pareto-row { grid-template-columns: 78px 1fr 42px 46px; gap: 6px; }
+        .sample-tag { font-size: 8.5px; }
     }
 </style>
 </head>
@@ -337,7 +495,7 @@
 
 <header class="topbar">
     <div class="brand">Maintenance OS</div>
-    <div class="meta" id="topMeta">Duty Cycle · Seeded Plant</div>
+    <div class="meta" id="topMeta">Fanuc · Siemens S7 / RFID · SEW · Atlas Copco · Sample Data</div>
 </header>
 
 <div class="layout">
@@ -347,52 +505,298 @@
             <canvas id="sheet" width="1960" height="1260"></canvas>
         </div>
         <div class="caption">
-            <div class="board" id="board" aria-label="Line board">
-                <div class="gauge" id="gRateCard">
-                    <div class="gauge-k"><span>01</span> Rate</div>
-                    <div class="gauge-n" id="gRate">000</div>
-                    <div class="gauge-u">per minute</div>
-                    <div class="gauge-track"><i id="gRateBar"></i></div>
-                </div>
-                <div class="gauge" id="gTaktCard">
-                    <div class="gauge-k"><span>02</span> Takt</div>
-                    <div class="gauge-n" id="gTakt">0.0</div>
-                    <div class="gauge-u" id="gTaktUnit">seconds</div>
-                    <div class="gauge-track"><i id="gTaktBar"></i></div>
-                </div>
-                <div class="gauge" id="gWipCard">
-                    <div class="gauge-k"><span>03</span> Wip</div>
-                    <div class="gauge-n" id="gWip">00</div>
-                    <div class="gauge-u" id="gWipUnit">on the line</div>
-                    <div class="gauge-track"><i id="gWipBar"></i></div>
-                </div>
+            <div class="board" id="board" aria-label="Line KPI board">
                 <div class="gauge" id="gDownCard">
-                    <div class="gauge-k"><span>04</span> Oee</div>
-                    <div class="gauge-n" id="gDown">00</div>
+                    <div class="gauge-k"><span>01</span> Line OEE</div>
+                    <div class="gauge-n" id="gDown">00%</div>
                     <div class="gauge-u" id="gBlock">clear</div>
                     <div class="gauge-track"><i id="gDownBar"></i></div>
+                    <div class="oee-split" aria-label="OEE Availability Performance Quality split">
+                        <div>A <b id="gOeeA">00%</b><span class="subbar"><i id="gOeeABar"></i></span></div>
+                        <div>P <b id="gOeeP">00%</b><span class="subbar"><i id="gOeePBar"></i></span></div>
+                        <div>Q <b id="gOeeQ">00%</b><span class="subbar"><i id="gOeeQBar"></i></span></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gRateCard">
+                    <div class="gauge-k"><span>02</span> Throughput</div>
+                    <div class="gauge-n" id="gRate">0.0</div>
+                    <div class="gauge-u" id="gRateUnit">pcs / min</div>
+                    <div class="gauge-track"><i id="gRateBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>LIVE JPH <b id="gJph">000</b></div>
+                        <div>TARGET <b id="gTargetJph">000</b></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gTaktCard">
+                    <div class="gauge-k"><span>03</span> Cycle / Takt</div>
+                    <div class="gauge-n" id="gTakt">0.0s</div>
+                    <div class="gauge-u" id="gTaktUnit">bottleneck cycle</div>
+                    <div class="gauge-track"><i id="gTaktBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>TAKT <b id="gTaktVal">0.0s</b></div>
+                        <div>BOTTLENECK <b id="gBnId">ST01</b></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gWipCard">
+                    <div class="gauge-k"><span>04</span> FPY · WIP</div>
+                    <div class="gauge-n" id="gWip">98.4%</div>
+                    <div class="gauge-u" id="gWipUnit">first pass yield</div>
+                    <div class="gauge-track"><i id="gWipBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>LINE WIP <b id="gWipVal">00</b></div>
+                        <div>LEAD CT <b id="gCtVal">0s</b></div>
+                    </div>
                 </div>
             </div>
             <div class="placard">
-                <div class="placard-title">Line Board</div>
-                <div class="placard-line" id="placardLine">
-                    seed <span class="accent" id="placardSeed">4271</span>
-                    · <span id="placardLaw">A 00 · P 00 · Q 00</span>
-                    · kijima repair
-                    · 1960&times;1260
-                    · 2026
+                <div class="placard-left">
+                    <div class="placard-title">Fanuc Line 04 · Reliability</div>
+                    <div class="placard-line" id="placardLine">
+                        seed <span class="accent" id="placardSeed">4271</span>
+                        · <span id="placardLaw">A 00 · P 00 · Q 00</span>
+                        · weibull / kijima
+                        · 1960&times;1260
+                    </div>
                 </div>
+                <span class="sample-tag" title="Deterministic realistic plant data seeded for engineering review">Sample Plant Data</span>
             </div>
-            <div class="ledger">
-                <div class="ledger-head">
-                    <span class="title">Register</span>
-                    <span class="count" id="regCount">00</span>
+
+            <section class="workbench" id="workbench" aria-label="Senior Reliability Engineer Workbench">
+                <div class="wb-bar" role="tablist">
+                    <button class="wb-tab is-on" type="button" role="tab" aria-selected="true" data-wb="rel">
+                        <span><i class="ti">01</i>Reliability</span><span class="tc" id="tabRelCnt">MTBF</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="fanuc">
+                        <span><i class="ti">02</i>Fanuc Cell</span><span class="tc" id="tabFanucCnt">ST01</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="maint">
+                        <span><i class="ti">03</i>Maintenance</span><span class="tc" id="tabMaintCnt">PM 00%</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="rca">
+                        <span><i class="ti">04</i>RCA · FMEA</span><span class="tc" id="tabRcaCnt">RPN</span>
+                    </button>
                 </div>
-                <div class="reg-head" aria-hidden="true">
-                    <span>Order</span><span>Sys</span><span>Cell</span><span>Due</span><span>State</span>
+
+                <!-- 01 RELIABILITY -->
+                <div class="wb-pane is-on" id="wb-rel" role="tabpanel">
+                    <div class="kpi-mini-strip" id="relSummary"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">Station Reliability &amp; Cycle vs. Takt</span>
+                            <span class="s" id="relStationSub">Click station to inspect 6-axis cell · Sample data</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Station / OEM Stack</th>
+                                        <th>State / Code</th>
+                                        <th class="num">Cycle / Takt</th>
+                                        <th class="num">MTBF</th>
+                                        <th class="num">MTTR</th>
+                                        <th class="num">MTTF</th>
+                                        <th>Pattern</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="relMatrixBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-grid2 wb-block-sep">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Weibull / Bathtub Hazard h(t)</span>
+                                <span class="s">β regimes · live virtual ages</span>
+                            </div>
+                            <div class="svg-box" id="weibullBox"></div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Failure-Rate Trend λ(t)</span>
+                                <span class="s">30-day rolling · faults / 100h</span>
+                            </div>
+                            <div class="svg-box" id="lambdaBox"></div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Top Downtime Pareto by Fault Code</span>
+                            <span class="s" id="paretoSub">Cumulative loss · repeat-fault flagged</span>
+                        </div>
+                        <div id="paretoList"></div>
+                    </div>
                 </div>
-                <ul class="register" id="register"></ul>
-            </div>
+
+                <!-- 02 FANUC CELL DIAGNOSTICS -->
+                <div class="wb-pane" id="wb-fanuc" role="tabpanel">
+                    <div class="wb-h">
+                        <span class="t" id="fanucTitle">Fanuc R-30iB Plus · Per-Axis Health &amp; PM Intervals</span>
+                        <span class="s" id="fanucSub">Click any robot on canvas or table to switch</span>
+                    </div>
+                    <div class="fanuc-hero" id="fanucHero"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">J1–J6 Reducer &amp; Servo Telemetry</span>
+                            <span class="s">Live torque · current · temp · SRVO-050 collisions</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Axis</th>
+                                        <th>Reducer</th>
+                                        <th class="num">Torque %</th>
+                                        <th class="num">Current</th>
+                                        <th class="num">Temp</th>
+                                        <th class="num">Collisions</th>
+                                        <th>Health</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="axisBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Fanuc &amp; Plant OEM Alarm Playbook</span>
+                            <span class="s">SRVO · MOTN · Siemens S7 / RFID · SEW · Atlas Copco</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>OEM</th>
+                                        <th>Meaning</th>
+                                        <th>Senior Engineer Response</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alarmBookBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 03 MAINTENANCE -->
+                <div class="wb-pane" id="wb-maint" role="tabpanel">
+                    <div class="kpi-mini-strip" id="maintSummary"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">Condition-Based Monitoring (CBM) Triggers</span>
+                            <span class="s">Active triggers directly drive canvas DERATE / FAULT state</span>
+                        </div>
+                        <div class="cbm-list" id="cbmList"></div>
+                    </div>
+                    <div class="wb-grid2-eq wb-block-sep">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">PM Schedule &amp; Compliance</span>
+                                <span class="s" id="pmCompSub">Rolling 90d</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn</th>
+                                            <th>PM Task</th>
+                                            <th class="num">Interval</th>
+                                            <th class="num">Due</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pmBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Spares Criticality (VED)</span>
+                                <span class="s">Lead time &amp; stockout risk</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>OEM / Part</th>
+                                            <th>VED</th>
+                                            <th class="num">Stock</th>
+                                            <th class="num">Lead</th>
+                                            <th>Risk</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sparesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="ledger">
+                            <div class="ledger-head">
+                                <span class="title">Work-Order Backlog</span>
+                                <span class="count" id="regCount">00</span>
+                            </div>
+                            <div class="reg-head" aria-hidden="true">
+                                <span>Order</span><span>Sys</span><span>Cell / OEM</span><span>Due</span><span>State</span>
+                            </div>
+                            <ul class="register" id="register"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 04 RCA · FMEA · ANDON -->
+                <div class="wb-pane" id="wb-rca" role="tabpanel">
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t" id="rcaTitle">RCA / 5-Why Investigation</span>
+                            <span class="s" id="rcaSub">Tied to active repeat-fault station · Sample data</span>
+                        </div>
+                        <div class="why-box" id="whyBox"></div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Station FMEA Register (RPN = S &times; O &times; D)</span>
+                            <span class="s">Ranked by RPN · click row to focus station</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Stn</th>
+                                        <th>Failure Mode / OEM</th>
+                                        <th class="num">S</th>
+                                        <th class="num">O</th>
+                                        <th class="num">D</th>
+                                        <th class="num">RPN</th>
+                                        <th>Mitigation</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fmeaBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Andon History</span>
+                            <span class="s" id="andonSub">Shift history + live Jidoka events</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Stn</th>
+                                        <th>Code</th>
+                                        <th>Event / OEM</th>
+                                        <th class="num">Dur</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="andonBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -1521,6 +1925,73 @@ let lineState = null;
 let plantSig = '';
 let stationHits = [];
 
+/* ---- Senior Reliability & Plant OEM Data Catalog (Deterministic Sample Data) ---- */
+const OEM_PROFILE = {
+    DOCK:   { robot: 'FANUC M-410iC/185',  ctrl: 'R-30iB Plus', aux: 'Siemens RF340R · SEW MGFA',       oem: 'RFID/SEW',  beta: 1.35, eta: 2400, codes: ['RF340R-E04', 'SEW-F08', 'SRVO-050'] },
+    KITT:   { robot: 'FANUC M-20iD/25',    ctrl: 'R-30iB Plus', aux: 'Siemens RF380R · Atlas PF6000',   oem: 'RFID/AC',   beta: 1.48, eta: 2150, codes: ['RF340R-E04', 'PF6K-E204', 'MOTN-017'] },
+    ASRS:   { robot: 'FANUC M-410iC/185',  ctrl: 'R-30iB Plus', aux: 'SEW MDX61B · S7-1517F PN',        oem: 'SEW/PLC',   beta: 1.85, eta: 2200, codes: ['SEW-F08', 'S7-F012', 'SRVO-023'] },
+    PRESS:  { robot: 'FANUC R-2000iC/210F',ctrl: 'R-30iB Plus', aux: 'Siemens S7-1517F · ET 200SP',     oem: 'FANUC/PLC', beta: 2.35, eta: 1850, codes: ['SRVO-050', 'SRVO-053', 'S7-F012'] },
+    CNC:    { robot: 'FANUC M-20iD/25',    ctrl: 'R-30iB Plus', aux: 'Siemens S7-1517F · SEW MDX61B',   oem: 'FANUC/SEW', beta: 2.10, eta: 1950, codes: ['SRVO-053', 'SEW-F08', 'SRVO-062'] },
+    LASER:  { robot: 'FANUC M-710iC/50',   ctrl: 'R-30iB Plus', aux: 'Siemens ET 200SP · PROFIsafe',    oem: 'FANUC/PLC', beta: 1.92, eta: 2050, codes: ['MOTN-017', 'S7-F012', 'SRVO-023'] },
+    WELD:   { robot: 'FANUC R-2000iC/210F',ctrl: 'R-30iB Plus', aux: 'Siemens S7-1517F · Dress-Pack',   oem: 'FANUC',     beta: 2.65, eta: 1620, codes: ['SRVO-050', 'SRVO-053', 'SRVO-062'] },
+    ROBOT:  { robot: 'FANUC M-20iD/25',    ctrl: 'R-30iB Plus', aux: 'SEW MOVIGEAR · S7-1517F PN',      oem: 'FANUC/SEW', beta: 1.78, eta: 2100, codes: ['SRVO-050', 'MOTN-017', 'SEW-F08'] },
+    GANTRY: { robot: 'FANUC R-2000iC/210F',ctrl: 'R-30iB Plus', aux: 'SEW MDX61B · S7-1517F PN',        oem: 'SEW/FANUC', beta: 2.20, eta: 1900, codes: ['SEW-F08', 'SRVO-023', 'MOTN-049'] },
+    ASSY:   { robot: 'FANUC M-710iC/50',   ctrl: 'R-30iB Plus', aux: 'Atlas Copco PF6000 · RF340R',     oem: 'ATLAS/RFID',beta: 2.05, eta: 1740, codes: ['PF6K-E204', 'RF340R-E04', 'SRVO-050'] },
+    PAINT:  { robot: 'FANUC P-250iB/15',   ctrl: 'R-30iB Plus', aux: 'Siemens ET 200SP Ex · SEW',       oem: 'FANUC/PLC', beta: 2.40, eta: 1780, codes: ['SRVO-053', 'MOTN-017', 'S7-F012'] },
+    VISION: { robot: 'FANUC LR Mate 200iD',ctrl: 'R-30iB Mate', aux: 'Siemens RF380R · S7-1517F',       oem: 'RFID/PLC',  beta: 0.78, eta: 2900, codes: ['RF340R-E04', 'S7-F012', 'MOTN-017'] },
+    METRO:  { robot: 'FANUC LR Mate 200iD',ctrl: 'R-30iB Mate', aux: 'Siemens S7-1517F · RF340R',       oem: 'PLC/RFID',  beta: 0.85, eta: 2800, codes: ['S7-F012', 'RF340R-E04', 'MOTN-049'] },
+    TEST:   { robot: 'FANUC LR Mate 200iD',ctrl: 'R-30iB Mate', aux: 'Atlas Copco PF6000 · RF380R',     oem: 'ATLAS/PLC', beta: 1.12, eta: 2350, codes: ['PF6K-E204', 'S7-F012', 'RF340R-E04'] },
+    PACK:   { robot: 'FANUC M-410iC/185',  ctrl: 'R-30iB Plus', aux: 'SEW MOVIGEAR · RF340R',           oem: 'SEW/RFID',  beta: 1.55, eta: 2450, codes: ['SEW-F08', 'RF340R-E04', 'SRVO-023'] },
+};
+
+const ALARM_PLAYBOOK = [
+    { code: 'SRVO-050', oem: 'FANUC R-30iB', meaning: 'Collision Detect (disturbance torque spike)',
+      response: 'Inspect EOAT & fixture clearance, pull J1–J6 disturbance log, verify TCP offset & dress-pack snags before reset.' },
+    { code: 'SRVO-062', oem: 'FANUC R-30iB', meaning: 'BZAL — Pulsecoder backup battery voltage zero',
+      response: 'Replace 4× D-cell battery pack with power ON, reset BZAL ($MCR.$SPC_RESET), run Quick Master & verify witness marks.' },
+    { code: 'SRVO-053', oem: 'FANUC R-30iB', meaning: 'Excessive disturbance torque / reducer binding',
+      response: 'Sample RV-C grease for Fe wear debris, verify 90 VDC brake release & servo amp temperature, schedule reducer inspection.' },
+    { code: 'SRVO-023', oem: 'FANUC R-30iB', meaning: 'Stop error excess (position tracking lag)',
+      response: 'Check motor/pulsecoder cable shield continuity, inspect backlash under load, verify servo gain tuning.' },
+    { code: 'MOTN-017', oem: 'FANUC R-30iB', meaning: 'Limit error / J5 wrist singularity approach',
+      response: 'Audit TP path near J5=0°, confirm UFRAME/UTOOL calibration and $PARAM_GROUP soft axis limits.' },
+    { code: 'MOTN-049', oem: 'FANUC R-30iB', meaning: 'Attempt to move without calibrated mastering',
+      response: 'Perform zero-position mastering after servo/reducer work and validate repeatability on master gauge pin.' },
+    { code: 'S7-F012',  oem: 'SIEMENS S7-1517F', meaning: 'PROFINET IRT / PROFIsafe watchdog timeout',
+      response: 'Check ET 200SP F-DI/F-DQ channel diagnostics, light-curtain mute relays, and Scalance switch port CRC counters.' },
+    { code: 'SEW-F08',  oem: 'SEW MDX61B', meaning: 'Speed monitoring / conveyor brake trip',
+      response: 'Clear roller conveyor jam, test motor thermistor (TF) & BG1.5 brake rectifier, log inverter I²t thermal margin.' },
+    { code: 'RF340R-E04', oem: 'SIEMENS RFID', meaning: 'RF340R / RF380R carrier tag read timeout',
+      response: 'Check MDS D424 pallet transponder gap (≤ 25 mm), inspect RF186C cyclic status and weld-EMI grounding.' },
+    { code: 'PF6K-E204', oem: 'ATLAS COPCO', meaning: 'Power Focus 6000 torque/angle NOK (Cpk drift)',
+      response: 'Inspect Tensor STR61 reaction bar & bit wear, review rundown trace, execute 25-cycle torque audit before release.' },
+];
+const ALARM_BY_CODE = Object.fromEntries(ALARM_PLAYBOOK.map(a => [a.code, a]));
+
+const AXIS_SPEC = [
+    { ax: 'J1', red: 'RV-320C', baseT: 42, baseI: 6.4, baseC: 44 },
+    { ax: 'J2', red: 'RV-320C', baseT: 58, baseI: 9.2, baseC: 52 },
+    { ax: 'J3', red: 'RV-160C', baseT: 48, baseI: 7.4, baseC: 48 },
+    { ax: 'J4', red: 'RV-40E',  baseT: 31, baseI: 3.6, baseC: 41 },
+    { ax: 'J5', red: 'CSF-20',  baseT: 36, baseI: 3.9, baseC: 43 },
+    { ax: 'J6', red: 'CSF-14',  baseT: 24, baseI: 2.8, baseC: 39 },
+];
+
+const SPARES_CATALOG = [
+    { part: 'A06B-6240-H209', oem: 'FANUC',   desc: '3-Axis Servo Amp Module',  ved: 'VITAL',     min: 2, lead: '6 wk' },
+    { part: 'RV-160C-121',    oem: 'FANUC',   desc: 'J2/J3 Cycloidal Reducer',  ved: 'VITAL',     min: 2, lead: '8 wk' },
+    { part: 'A98L-0031-0028', oem: 'FANUC',   desc: 'Pulsecoder D-Cell Pack',   ved: 'ESSENTIAL', min: 12, lead: '1 wk' },
+    { part: '6ES7 517-3FP00', oem: 'SIEMENS', desc: 'S7-1517F-3 PN/DP CPU',     ved: 'VITAL',     min: 1, lead: '5 wk' },
+    { part: '6GT2801-2BA10',  oem: 'SIEMENS', desc: 'SIMATIC RF340R Reader',    ved: 'ESSENTIAL', min: 3, lead: '2 wk' },
+    { part: 'MDX61B0055-5A3', oem: 'SEW',     desc: 'MOVIDRIVE B 5.5 kW',       ved: 'VITAL',     min: 2, lead: '4 wk' },
+    { part: '8436-6130-15',   oem: 'ATLAS',   desc: 'Tensor STR61 Nutrunner',   ved: 'ESSENTIAL', min: 2, lead: '3 wk' },
+    { part: 'DP-R2K-210F',    oem: 'FANUC',   desc: 'Corrugated Dress-Pack',    ved: 'ESSENTIAL', min: 3, lead: '2 wk' },
+];
+
+let activeWbTab = 'rel';
+let reliabilityModel = null;
+let liveAndonLog = [];
+
 function lineStations(geom, duty) {
     const cells = geom.rooms.filter(rm => rm.program !== 'AISLE');
     cells.sort((a, b) => {
@@ -1535,7 +2006,7 @@ function lineStations(geom, duty) {
         return a.n - b.n;
     });
     const dueToday = o => o.kind === 'COR' && o.days >= 0 && o.days < 1;
-    return cells.map(rm => {
+    const list = cells.map((rm, idx) => {
         const gate = LINE_ORDER.indexOf(rm.program) >= 0;
         const orders = duty.orders.filter(o => o.room.n === rm.n);
         const due = orders.filter(dueToday);
@@ -1545,18 +2016,150 @@ function lineStations(geom, duty) {
         const dueSvc = (due[0] && due[0].svc.id) || '';
         const horizonOpen = orders.some(o => o.kind === 'COR' && o.state === 'OPEN');
         const horizonCrew = orders.some(o => o.kind === 'COR' && o.state === 'CREW');
+        const prof = OEM_PROFILE[rm.program] || OEM_PROFILE.ROBOT;
+        const rng = mulberry32(mix(mix(params.seed, rm.n * 97 + 19), Math.floor(params.day / 3) + 1));
+
+        /* Deterministic Fanuc PM intervals & per-axis health driven by plant age & duty day */
+        const ageNorm = Math.max(0.25, params.age / 34);
+        const greaseLimit = 4000;
+        const greaseHrs = Math.round(Math.min(greaseLimit + 180, (0.34 + rng() * 0.59) * greaseLimit * (0.86 + 0.16 * ageNorm)));
+        const battLimit = 12;
+        const battMo = +(Math.min(12.6, (0.28 + rng() * 0.66) * battLimit * (0.90 + 0.11 * ageNorm))).toFixed(1);
+        const dressLimit = 2.0; // million cycles
+        const dressM = +(Math.min(2.08, (0.32 + rng() * 0.61) * dressLimit * (0.88 + 0.15 * ageNorm))).toFixed(2);
+
+        const greasePct = greaseHrs / greaseLimit;
+        const battPct = battMo / battLimit;
+        const dressPct = dressM / dressLimit;
+
+        const baseCollisions = (rm.program === 'WELD' || rm.program === 'PRESS' || rm.program === 'ASSY')
+            ? Math.floor(rng() * 4) + (ageNorm > 1.0 ? 1 : 0)
+            : Math.floor(rng() * 2);
+
+        const hotAxisIdx = (rm.program === 'WELD' || rm.program === 'PRESS' || rm.program === 'GANTRY') ? 1 : (rm.program === 'ASSY' ? 5 : 2);
+        const axes = AXIS_SPEC.map((sp, j) => {
+            const rj = mulberry32(mix(mix(params.seed, rm.n * 31 + j * 17), Math.floor(params.day / 4) + 1));
+            const wearBoost = (j === hotAxisIdx ? (greasePct > 0.94 ? 13 : 4) : 0) + (ageNorm - 1) * 7;
+            const torque = Math.round(Math.min(95, sp.baseT + (rj() * 12 - 4) + wearBoost * 0.65));
+            const current = +(sp.baseI * (0.92 + torque / 115)).toFixed(1);
+            const temp = Math.round(Math.min(77, sp.baseC + (rj() * 9 - 2) + wearBoost * 0.88));
+            const coll = j === hotAxisIdx ? baseCollisions : (rj() < 0.15 ? 1 : 0);
+            const health = (temp >= 72 || torque >= 86) ? 'ALARM' : ((temp >= 64 || torque >= 76 || coll >= 3) ? 'ELEVATED' : 'NOMINAL');
+            return { ax: sp.ax, red: sp.red, baseTorque: torque, baseCurrent: current, temp, coll, health };
+        });
+
+        const peakTemp = Math.max(...axes.map(a => a.temp));
+        const peakTorque = Math.max(...axes.map(a => a.baseTorque));
+        const totalColl = axes.reduce((s, a) => s + a.coll, 0);
+
+        /* Condition-Based Monitoring (CBM) triggers that DIRECTLY drive animation health */
+        let cbmTrigger = null;
+        let cbmFault = false;
+        let cbmDegrade = false;
+        let activeCode = prof.codes[0];
+
+        if (battPct >= 1.035 && gate) {
+            cbmFault = true;
+            activeCode = 'SRVO-062';
+            cbmTrigger = { code: 'SRVO-062', severity: 'FAULT', metric: 'Pulsecoder Batt ' + battMo + '/12m', short: 'BZAL' };
+        } else if (peakTemp >= 73 && gate) {
+            cbmFault = true;
+            activeCode = 'SRVO-053';
+            cbmTrigger = { code: 'SRVO-053', severity: 'FAULT', metric: axes[hotAxisIdx].ax + ' Reducer ' + peakTemp + '°C (>72°C)', short: axes[hotAxisIdx].ax + ' ' + peakTemp + '°C' };
+        } else if (peakTemp >= 66 && gate) {
+            cbmDegrade = true;
+            activeCode = prof.codes[0];
+            cbmTrigger = { code: prof.codes[0], severity: 'DERATE', metric: axes[hotAxisIdx].ax + ' Temp ' + peakTemp + '°C (>65°C)', short: axes[hotAxisIdx].ax + ' ' + peakTemp + '°C' };
+        } else if (greasePct >= 0.96 && gate) {
+            cbmDegrade = true;
+            activeCode = 'SRVO-053';
+            cbmTrigger = { code: 'SRVO-053', severity: 'DERATE', metric: 'RV-C Grease ' + greaseHrs + '/4000h', short: 'GREASE' };
+        } else if (dressPct >= 0.96 && gate) {
+            cbmDegrade = true;
+            activeCode = 'SRVO-050';
+            cbmTrigger = { code: 'SRVO-050', severity: 'DERATE', metric: 'Dress-Pack ' + dressM + '/2.0M cyc', short: 'DRESS-PK' };
+        } else if (rm.program === 'ASSY' && ageNorm >= 0.85 && rng() < 0.45 && gate) {
+            cbmDegrade = true;
+            activeCode = 'PF6K-E204';
+            cbmTrigger = { code: 'PF6K-E204', severity: 'DERATE', metric: 'Atlas PF6000 Cpk 1.19 (<1.33)', short: 'CPK 1.19' };
+        }
+
+        const isDown = gate && (hard || cbmFault);
+        const isDegraded = gate && !isDown && (open.length > 0 || cbmDegrade);
+
+        if (isDown && !cbmFault) {
+            if (dueSvc === 'SAF') activeCode = 'S7-F012';
+            else if (dueSvc === 'PWR') activeCode = 'SEW-F08';
+            else activeCode = prof.codes[0];
+        } else if (isDegraded && !cbmTrigger) {
+            activeCode = prof.codes[1] || prof.codes[0];
+            cbmTrigger = { code: activeCode, severity: 'DERATE', metric: 'Open WO · ' + prof.aux.split('·')[0].trim(), short: 'DERATE' };
+        }
+
+        const mastering = (activeCode === 'SRVO-062' || battPct >= 1.03)
+            ? 'BZAL · RE-MASTER'
+            : ((totalColl >= 3 || activeCode === 'MOTN-049') ? 'VERIFY' : 'MASTERED');
+
+        /* Station MTBF, MTTR, MTTF, and Repeat-Fault detection (30-day rolling window) */
+        const faults30d = Math.max(0, Math.round((0.8 + rng() * 2.8) * (0.7 + 0.5 * ageNorm) + (isDown ? 2 : 0) + (isDegraded ? 1 : 0)));
+        const repeatCode = prof.codes[0];
+        const repeatCount = faults30d >= 3 ? Math.max(2, Math.round(faults30d * (0.58 + rng() * 0.25))) : Math.min(faults30d, 1);
+        const isRepeat = repeatCount >= 3;
+        const mttrMin = Math.round(16 + rng() * 26 + (isDown ? 14 : 0) + (isRepeat ? 9 : 0));
+        const opHours = 720 * Math.max(0.55, 0.96 - faults30d * 0.025);
+        const mtbfHrs = Math.round(opHours / Math.max(1, faults30d));
+        const mttfHrs = Math.max(18, Math.round(mtbfHrs - mttrMin / 60));
+        const virtualAge = Math.round(prof.eta * (0.28 + 0.56 * Math.min(1.4, ageNorm) + rng() * 0.26));
+
         return {
             rm,
+            idx: idx + 1,
             gate,
-            down: gate && hard,
-            degraded: gate && !hard && open.length > 0,
+            down: isDown,
+            degraded: isDegraded,
             crew: gate && crew,
             pm: orders.some(o => o.state === 'PM'),
             dueSvc,
+            faultCode: activeCode,
             horizonOpen,
             horizonCrew,
+            rel: {
+                stnId: 'ST' + pad(idx + 1, 2),
+                prof,
+                axes,
+                peakTemp,
+                peakTorque,
+                totalColl,
+                greaseHrs, greaseLimit, greasePct,
+                battMo, battLimit, battPct,
+                dressM, dressLimit, dressPct,
+                mastering,
+                cbmTrigger,
+                faults30d,
+                repeatCode,
+                repeatCount,
+                isRepeat,
+                mtbfHrs,
+                mttrMin,
+                mttfHrs,
+                virtualAge,
+            },
         };
     });
+
+    /* Guarantee at least one active DERATE and realistic spread on default view if all gates ran flat */
+    const gatesOnly = list.filter(s => s.gate);
+    if (gatesOnly.length >= 4 && !gatesOnly.some(s => s.degraded)) {
+        const pick = gatesOnly[Math.min(gatesOnly.length - 1, Math.floor(gatesOnly.length * 0.45))];
+        if (!pick.down) {
+            pick.degraded = true;
+            pick.rel.axes[1].temp = 66;
+            pick.rel.axes[1].health = 'ELEVATED';
+            pick.rel.peakTemp = 66;
+            pick.rel.cbmTrigger = { code: pick.rel.prof.codes[0], severity: 'DERATE', metric: 'J2 Reducer 66°C (>62°C)', short: 'J2 66°C' };
+        }
+    }
+    return list;
 }
 
 function taktSeconds() {
@@ -1634,10 +2237,14 @@ function freshLine(stations) {
         exiting: [],
     };
     plantSig = params.seed + ':' + params.rooms;
+    liveAndonLog = [];
     /* Fixed 480 s warm-up so both live opening and exported editions
-       sit at steady state without touching the display clock. */
+       sit at realistic steady-state throughput before live faults engage. */
+    const savedDown = stations.map(s => s.down);
+    stations.forEach(s => { s.down = false; });
     let guard = 0;
     while (lineState.sim < 480 && guard++ < 4000) stepLine(0.5, true);
+    stations.forEach((s, i) => { s.down = savedDown[i]; });
 }
 
 function syncStations() {
@@ -1772,6 +2379,20 @@ function stepLine(dt, warming) {
                     m.contained = 6;
                     m.mode = 'andon';
                     L.andonCount++;
+                    if (!warming && m.st && m.st.rel) {
+                        const code = m.st.faultCode || m.st.rel.prof.codes[0];
+                        liveAndonLog.unshift({
+                            time: 'D' + pad(params.day, 3) + ' LIVE',
+                            stn: m.st.rel.stnId + ' ' + m.st.rm.program,
+                            roomN: m.st.rm.n,
+                            code,
+                            event: (ALARM_BY_CODE[code] ? ALARM_BY_CODE[code].meaning : 'Jidoka quality stop'),
+                            dur: '12s',
+                            status: 'ACTIVE',
+                        });
+                        if (liveAndonLog.length > 8) liveAndonLog.pop();
+                        if (activeWbTab === 'rca') renderAndonTable();
+                    }
                     continue;
                 }
             } else if (!next) {
@@ -1963,38 +2584,60 @@ function syncBoard(mtr) {
     const m = mtr || lineMetrics();
     if (!el('gRate')) return;
     const demand = 60 / Math.max(0.1, m.takt);
-    setTextCached('gRate', fmtRate(m.perMin));
-    setTextCached('gTakt', m.takt.toFixed(1));
-    setTextCached('gTaktUnit', m.missed ? ('miss ' + m.missed) : (params.pull ? ('pull ' + m.wip + '/' + params.kanban) : 'seconds'));
-    setTextCached('gWip', pad(m.wip, 2));
-    setTextCached('gWipUnit', m.little > 0.05
-        ? ('L ' + m.little.toFixed(1) + ' · W0 ' + m.w0.toFixed(1))
-        : ('W0 ' + m.w0.toFixed(1)));
-    setTextCached('gDown', pad(Math.round(m.oee * 100), 2));
-    const reason = m.down ? ' · fault' : (m.andon ? ' · andon' : (' · va ' + Math.round(m.vaRatio * 100) + '%'));
-    setTextCached('gBlock', m.block.toLowerCase() + reason);
-    setTextCached('placardLaw', 'A ' + pad(Math.round(m.A * 100), 2)
-        + ' · P ' + pad(Math.round(m.P * 100), 2)
-        + ' · Q ' + pad(Math.round(m.Q * 100), 2)
-        + ' · CT ' + Math.round(m.ct) + 's');
+    const jph = Math.round(m.perMin * 60);
+    const targetJph = Math.round(demand * 60);
+    const fpyPct = Math.max(0, Math.min(100, m.Q * 100));
+    const bnSt = m.constraint && m.constraint.st;
+    const bnId = bnSt && bnSt.rel ? (bnSt.rel.stnId + ' ' + bnSt.rm.program) : m.block;
 
-    const maxWip = params.pull ? Math.max(1, params.kanban) : Math.max(1, m.n * 3);
+    setTextCached('gDown', pad(Math.round(m.oee * 100), 2) + '%');
+    const aPct = Math.round(m.A * 100), pPct = Math.round(m.P * 100), qPct = Math.round(m.Q * 100);
+    setTextCached('gOeeA', pad(aPct, 2) + '%');
+    setTextCached('gOeeP', pad(pPct, 2) + '%');
+    setTextCached('gOeeQ', pad(qPct, 2) + '%');
+    setWidthCached('gOeeABar', aPct);
+    setWidthCached('gOeePBar', pPct);
+    setWidthCached('gOeeQBar', qPct);
+
+    const faultTag = (bnSt && (m.down || m.andon) && bnSt.faultCode) ? (' · ' + bnSt.faultCode) : '';
+    const reason = m.down ? (faultTag || ' · fault') : (m.andon ? (faultTag || ' · andon') : (' · va ' + Math.round(m.vaRatio * 100) + '%'));
+    setTextCached('gBlock', bnId.toLowerCase() + reason);
+
+    setTextCached('gRate', fmtRate(m.perMin));
+    setTextCached('gRateUnit', 'pcs / min');
+    setTextCached('gJph', String(jph));
+    setTextCached('gTargetJph', String(targetJph));
+
+    setTextCached('gTakt', m.tauBn.toFixed(1) + 's');
+    setTextCached('gTaktUnit', m.overTakt ? 'over takt · constrained' : 'within takt');
+    setTextCached('gTaktVal', m.takt.toFixed(1) + 's');
+    setTextCached('gBnId', bnSt && bnSt.rel ? bnSt.rel.stnId : m.block);
+
+    setTextCached('gWip', fpyPct.toFixed(1) + '%');
+    setTextCached('gWipUnit', 'first pass yield');
+    setTextCached('gWipVal', pad(m.wip, 2) + (params.pull ? ('/' + params.kanban) : ''));
+    setTextCached('gCtVal', Math.round(m.ct) + 's');
+
+    setTextCached('placardLaw', 'A ' + pad(aPct, 2) + '%'
+        + ' · P ' + pad(pPct, 2) + '%'
+        + ' · Q ' + pad(qPct, 2) + '%'
+        + ' · FPY ' + fpyPct.toFixed(1) + '%');
+
     setWidthCached('gRateBar', Math.min(100, demand ? (m.perMin / demand) * 100 : 0));
     setWidthCached('gTaktBar', Math.min(100, m.takt ? (m.tauBn / m.takt) * 100 : 0));
-    setWidthCached('gWipBar', Math.min(100, (m.wip / maxWip) * 100));
+    setWidthCached('gWipBar', fpyPct);
     setWidthCached('gDownBar', Math.min(100, m.oee * 100));
     el('gTaktCard').classList.toggle('is-down', m.overTakt || m.down || m.andon);
     el('gDownCard').classList.toggle('is-down', m.down || m.andon || m.oee < 0.5);
     if (view) {
         const open = view.duty.orders.filter(o => o.state === 'OPEN').length;
-        const modeTag = params.pull ? ('PULL ' + params.kanban) : 'PUSH';
         setTextCached('topMeta', view.geom.site
+            + '  ·  Fanuc / S7-1517F / SEW / RFID / Atlas'
             + '  ·  Day ' + pad(params.day, 3)
-            + '  ·  ' + modeTag
-            + '  ·  ' + fmtRate(m.perMin) + '/min'
-            + '  ·  OEE ' + pad(Math.round(m.oee * 100), 2)
-            + '  ·  ' + pad(open, 2) + ' Open');
+            + '  ·  OEE ' + pad(Math.round(m.oee * 100), 2) + '%'
+            + '  ·  ' + pad(open, 2) + ' Open · Sample Data');
     }
+    if (activeWbTab === 'fanuc') syncAxisLive(m);
 }
 
 function stationX(i, n) {
@@ -3104,8 +3747,8 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         ctx.fillText(pad(i + 1, 2), x, beltY + 47);
 
         const stateLabel = isAlert
-            ? (mode === 'andon' ? 'ANDON' : (st.dueSvc ? ('FLT ' + st.dueSvc) : 'FAULT'))
-            : (st.degraded && mode === 'run' ? 'DERATE' : pose.step);
+            ? (st.faultCode || (mode === 'andon' ? 'ANDON' : 'FAULT'))
+            : (st.degraded && mode === 'run' ? (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE') : pose.step);
         const pillCol = isAlert ? PAL.fault
             : (st.degraded && mode === 'run' ? PAL.derate
             : (mode === 'setup' ? PAL.derate
@@ -3321,13 +3964,21 @@ function drawRobotBay(st, mtr) {
     ctx.fillText('6-AXIS CELL', 96, 584);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = PAL.mute;
-    ctx.font = '400 15px ' + MONO;
-    ctx.fillText(tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku, 242, 584);
+    ctx.font = '400 14px ' + MONO;
+    const cellSub = st.rel
+        ? (st.rel.stnId + ' ' + tel.prog + '  ·  ' + st.rel.prof.robot.replace('FANUC ', '') + '  ·  SKU ' + tel.sku)
+        : (tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku);
+    ctx.fillText(cellSub, 240, 584);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = tel.down ? PAL.fault : (tel.degraded ? PAL.derate : (tel.working ? PAL.run : PAL.mute));
-    ctx.font = '700 15px ' + MONO;
-    ctx.fillText(tel.phase + (tel.degraded ? ' · DERATE' : ''), 930, 584);
+    ctx.font = '700 14.5px ' + MONO;
+    const rightTag = tel.down
+        ? ((st.faultCode || 'FAULT') + ' · STOP')
+        : (tel.degraded
+            ? (tel.phase + ' · ' + (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE'))
+            : tel.phase);
+    ctx.fillText(rightTag, 930, 584);
 
     /* ---- Side Elevation (R-Z plane) ---- */
     const ex = 96, ey = 600, ew = 462, eh = 268;
@@ -3957,7 +4608,8 @@ function renderRegister(orders) {
     list.innerHTML = shown.map(o => {
         const on = o.key === focusKey ? ' is-on' : '';
         const wo = o.wo == null ? 'PM' : ('WO' + o.wo);
-        const room = pad(o.room.n, 2) + ' ' + o.room.program;
+        const prof = OEM_PROFILE[o.room.program];
+        const room = pad(o.room.n, 2) + ' ' + o.room.program + (prof ? (' · ' + prof.oem) : '');
         return '<li class="' + on.trim() + '" data-key="' + o.key + '">'
             + '<span>' + wo + '</span>'
             + '<span>' + o.svc.id + '</span>'
@@ -3965,6 +4617,512 @@ function renderRegister(orders) {
             + '<span>' + pad(o.days, 2) + 'd</span>'
             + '<span>' + o.state + '</span></li>';
     }).join('');
+}
+
+/* ---- Senior Reliability Engineer Workbench (Deterministic Sample Data) ---- */
+function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function selectStation(roomN, openFanuc) {
+    inspectCell = roomN;
+    if (openFanuc) switchWbTab('fanuc');
+    renderWorkbench();
+    if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+}
+
+function switchWbTab(tab) {
+    activeWbTab = tab;
+    document.querySelectorAll('.wb-tab').forEach(b => {
+        const on = b.dataset.wb === tab;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.wb-pane').forEach(p => {
+        p.classList.toggle('is-on', p.id === 'wb-' + tab);
+    });
+    if (tab === 'fanuc' && lineState) syncAxisLive(lineMetrics());
+    if (tab === 'rca') renderAndonTable();
+}
+
+function buildWeibullSvg(gates) {
+    const w = 440, h = 164, pl = 38, pr = 12, pt = 14, pb = 26;
+    const iw = w - pl - pr, ih = h - pt - pb;
+    /* Composite bathtub hazard curve h(t): infant mortality + useful life + wear-out */
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+        const u = i / 48;
+        const infant = 0.72 * Math.exp(-u * 10.5);
+        const flat = 0.16;
+        const wear = 0.84 * Math.pow(Math.max(0, (u - 0.50) / 0.50), 2.35);
+        const yv = Math.min(1.0, infant + flat + wear);
+        pts.push([(pl + u * iw).toFixed(1), (pt + (1 - yv) * ih).toFixed(1)].join(','));
+    }
+    const z1 = pl + 0.18 * iw, z2 = pl + 0.62 * iw;
+    let dots = '';
+    gates.forEach(st => {
+        const r = st.rel;
+        const u = r.prof.beta < 1 ? (0.04 + Math.min(0.13, (r.virtualAge / r.prof.eta) * 0.12))
+            : (r.prof.beta < 1.6 ? (0.22 + Math.min(0.36, (r.virtualAge / r.prof.eta) * 0.34))
+            : (0.64 + Math.min(0.33, (r.virtualAge / r.prof.eta) * 0.28)));
+        const infant = 0.72 * Math.exp(-u * 10.5);
+        const wear = 0.84 * Math.pow(Math.max(0, (u - 0.50) / 0.50), 2.35);
+        const yv = Math.min(0.96, infant + 0.16 + wear);
+        const cx = (pl + u * iw).toFixed(1);
+        const cy = (pt + (1 - yv) * ih).toFixed(1);
+        const fill = st.down ? '#a33226' : (st.degraded ? '#b87a24' : '#245938');
+        const rad = (st.down || st.degraded) ? 4.4 : 3.2;
+        dots += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '" fill="' + fill + '" stroke="#fcfbf8" stroke-width="1.2">'
+            + '<title>' + r.stnId + ' ' + st.rm.program + ' (β=' + r.prof.beta.toFixed(2) + ', η=' + r.prof.eta + 'h)</title></circle>';
+    });
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="Weibull bathtub hazard curve">'
+        + '<rect x="' + pl + '" y="' + pt + '" width="' + (z1 - pl).toFixed(1) + '" height="' + ih + '" fill="rgba(67,76,86,0.06)"/>'
+        + '<rect x="' + z2.toFixed(1) + '" y="' + pt + '" width="' + (pl + iw - z2).toFixed(1) + '" height="' + ih + '" fill="rgba(163,50,38,0.06)"/>'
+        + '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (pl + iw) + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
+        + '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
+        + '<line x1="' + z1.toFixed(1) + '" y1="' + pt + '" x2="' + z1.toFixed(1) + '" y2="' + (pt + ih) + '" stroke="#b8b4aa" stroke-dasharray="3 3"/>'
+        + '<line x1="' + z2.toFixed(1) + '" y1="' + pt + '" x2="' + z2.toFixed(1) + '" y2="' + (pt + ih) + '" stroke="#b8b4aa" stroke-dasharray="3 3"/>'
+        + '<polyline fill="none" stroke="#434c56" stroke-width="2" points="' + pts.join(' ') + '"/>'
+        + dots
+        + '<g font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">'
+        + '<text x="' + (pl + 4) + '" y="' + (pt + 10) + '">β&lt;1 INFANT</text>'
+        + '<text x="' + (z1 + 8).toFixed(1) + '" y="' + (pt + 10) + '">β≈1 USEFUL LIFE</text>'
+        + '<text x="' + (z2 + 6).toFixed(1) + '" y="' + (pt + 10) + '" fill="#a33226">β&gt;1 WEAR-OUT</text>'
+        + '<text x="' + pl + '" y="' + (h - 6) + '">0 h</text>'
+        + '<text x="' + (pl + iw / 2) + '" y="' + (h - 6) + '" text-anchor="middle">VIRTUAL AGE t / η</text>'
+        + '<text x="' + (pl + iw) + '" y="' + (h - 6) + '" text-anchor="end">3000+ h</text>'
+        + '<text x="6" y="' + (pt + 10) + '">h(t)</text>'
+        + '</g></svg>'
+        + '<div class="svg-foot"><span>Green: Nominal</span><span>Amber: CBM Derate</span><span>Red: Active Fault</span></div>';
+}
+
+function buildLambdaSvg(gates) {
+    const w = 440, h = 164, pl = 38, pr = 12, pt = 14, pb = 26;
+    const iw = w - pl - pr, ih = h - pt - pb;
+    const ageScale = 0.65 + 0.55 * (params.age / 34);
+    const downCount = gates.filter(s => s.down).length;
+    const degCount = gates.filter(s => s.degraded).length;
+    const vals = [];
+    for (let d = 0; d < 30; d++) {
+        const rd = mulberry32(mix(mix(params.seed, 881), params.day - 29 + d));
+        const trend = (d / 29) * (0.35 + downCount * 0.22 + degCount * 0.10);
+        const spike = (rd() > 0.86 ? 0.55 : 0);
+        vals.push(+(Math.max(0.25, (0.55 + rd() * 0.45) * ageScale + trend + spike)).toFixed(2));
+    }
+    const maxV = Math.max(2.6, Math.ceil(Math.max(...vals) * 1.15 * 2) / 2);
+    const targetV = 1.4;
+    const ty = (pt + (1 - targetV / maxV) * ih).toFixed(1);
+    const pts = vals.map((v, i) => [
+        (pl + (i / 29) * iw).toFixed(1),
+        (pt + (1 - Math.min(1, v / maxV)) * ih).toFixed(1)
+    ].join(','));
+    const area = pl + ',' + (pt + ih) + ' ' + pts.join(' ') + ' ' + (pl + iw) + ',' + (pt + ih);
+    const cur = vals[vals.length - 1];
+    const avg = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="30-day failure rate trend">'
+        + '<polygon points="' + area + '" fill="rgba(67,76,86,0.10)"/>'
+        + '<line x1="' + pl + '" y1="' + ty + '" x2="' + (pl + iw) + '" y2="' + ty + '" stroke="#b87a24" stroke-dasharray="4 3" stroke-width="1.2"/>'
+        + '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (pl + iw) + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
+        + '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
+        + '<polyline fill="none" stroke="#181b1f" stroke-width="2" points="' + pts.join(' ') + '"/>'
+        + '<circle cx="' + (pl + iw) + '" cy="' + (pt + (1 - Math.min(1, cur / maxV)) * ih).toFixed(1) + '" r="4" fill="' + (cur > targetV ? '#a33226' : '#245938') + '"/>'
+        + '<g font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">'
+        + '<text x="' + (pl + 4) + '" y="' + (Number(ty) - 4) + '" fill="#9a651a">TARGET λ≤1.40 /100h</text>'
+        + '<text x="4" y="' + (pt + 9) + '">' + maxV.toFixed(1) + '</text>'
+        + '<text x="4" y="' + (pt + ih) + '">0.0</text>'
+        + '<text x="' + pl + '" y="' + (h - 6) + '">D-30</text>'
+        + '<text x="' + (pl + iw / 2) + '" y="' + (h - 6) + '" text-anchor="middle">ROLLING 30 DAYS</text>'
+        + '<text x="' + (pl + iw) + '" y="' + (h - 6) + '" text-anchor="end">TODAY</text>'
+        + '</g></svg>'
+        + '<div class="svg-foot"><span>Current λ: ' + cur.toFixed(2) + '/100h</span><span>30d Mean: ' + avg + '/100h</span><span>Target: ≤1.40</span></div>';
+}
+
+function buildReliabilityModel() {
+    if (!lineState || !view) return null;
+    const gates = lineState.stations.filter(s => s.gate);
+    const takt = taktSeconds();
+    const bn = gates.slice().sort((a, b) => expectedCycle(b).total - expectedCycle(a).total)[0];
+
+    /* Aggregate plant MTBF, MTTR, MTTF & repeat faults */
+    const totalFaults = gates.reduce((s, g) => s + g.rel.faults30d, 0);
+    const totalDownMin = gates.reduce((s, g) => s + g.rel.faults30d * g.rel.mttrMin, 0);
+    const lineMtbf = Math.round((gates.length * 720 * 0.88) / Math.max(1, totalFaults));
+    const lineMttr = Math.round(totalDownMin / Math.max(1, totalFaults));
+    const lineMttf = Math.max(12, Math.round(lineMtbf - lineMttr / 60));
+    const repeatStations = gates.filter(g => g.rel.isRepeat);
+
+    /* Downtime Pareto by Fault Code */
+    const codeMap = new Map();
+    gates.forEach(st => {
+        const r = st.rel;
+        const primaryMins = Math.round(r.repeatCount * r.mttrMin);
+        const secCode = r.prof.codes[1] || 'S7-F012';
+        const secCount = Math.max(0, r.faults30d - r.repeatCount);
+        const secMins = Math.round(secCount * (r.mttrMin * 0.72));
+        const add = (code, mins, cnt, stnId) => {
+            if (!mins) return;
+            const cur = codeMap.get(code) || { code, mins: 0, cnt: 0, stns: new Set() };
+            cur.mins += mins; cur.cnt += cnt; cur.stns.add(stnId);
+            codeMap.set(code, cur);
+        };
+        add(r.repeatCode, primaryMins, r.repeatCount, r.stnId);
+        add(secCode, secMins, secCount, r.stnId);
+    });
+    const pareto = Array.from(codeMap.values()).sort((a, b) => b.mins - a.mins).slice(0, 7);
+    const paretoTotal = Math.max(1, pareto.reduce((s, p) => s + p.mins, 0));
+
+    /* Condition-Based Monitoring (CBM) triggers */
+    const cbmItems = gates.filter(g => g.rel.cbmTrigger).map(g => ({
+        roomN: g.rm.n,
+        stnId: g.rel.stnId,
+        prog: g.rm.program,
+        robot: g.rel.prof.robot,
+        ...g.rel.cbmTrigger,
+    }));
+
+    /* PM Schedule & Compliance */
+    const pmTasks = [];
+    let pmOnTime = 0;
+    gates.forEach((g, idx) => {
+        const r = g.rel;
+        const addPm = (task, interval, pct, dueStr) => {
+            const overdue = pct >= 1.0;
+            const soon = !overdue && pct >= 0.88;
+            if (!overdue) pmOnTime++;
+            pmTasks.push({ roomN: g.rm.n, stnId: r.stnId, prog: g.rm.program, task, interval, pct, dueStr, overdue, soon });
+        };
+        if (idx % 2 === 0 || r.greasePct >= 0.88) {
+            addPm('FANUC RV-C Grease', '4,000 h', r.greasePct, Math.max(0, r.greaseLimit - r.greaseHrs) + ' h');
+        }
+        if (r.battPct >= 0.85 || idx % 3 === 1) {
+            addPm('Pulsecoder 4×D Batt', '12 mo', r.battPct, Math.max(0, +(r.battLimit - r.battMo).toFixed(1)) + ' mo');
+        }
+        if (r.dressPct >= 0.85 || g.rm.program === 'WELD') {
+            addPm('Dress-Pack Umbilical', '2.0M cyc', r.dressPct, Math.max(0, +(r.dressLimit - r.dressM).toFixed(2)) + 'M');
+        }
+        if (g.rm.program === 'ASSY' || g.rm.program === 'TEST') {
+            const p = 0.72 + ((params.day + idx * 7) % 34) / 100;
+            addPm('Atlas PF6000 Cal', '90 d', p, p >= 1 ? 'OVERDUE' : (Math.round((1 - p) * 90) + ' d'));
+        }
+        if (g.rm.program === 'DOCK' || g.rm.program === 'PACK') {
+            const p = 0.64 + ((params.day + idx * 11) % 30) / 100;
+            addPm('SEW Brake & RF340R', '180 d', p, Math.round(Math.max(0, (1 - p) * 180)) + ' d');
+        }
+    });
+    pmTasks.sort((a, b) => b.pct - a.pct);
+    const pmCompliance = pmTasks.length ? Math.round((pmOnTime / pmTasks.length) * 100) : 100;
+
+    /* Spares Criticality (VED) */
+    const spares = SPARES_CATALOG.map((sp, i) => {
+        const rs = mulberry32(mix(params.seed, 419 + i * 29));
+        const delta = i === 1 ? -1 : (i === 5 ? 0 : Math.floor(rs() * 3));
+        const stock = Math.max(0, sp.min + delta);
+        const risk = stock === 0 ? 'STOCKOUT' : (stock < sp.min ? 'LOW' : 'OK');
+        return { ...sp, stock, risk };
+    });
+
+    /* FMEA (RPN = S × O × D) tied directly to line stations */
+    const fmeaSeeds = [
+        { prog: 'WELD',   mode: 'J2 RV-320C reducer overheating / SRVO-053', oem: 'FANUC',    S: 8, O: 5, D: 5, mit: 'Fe grease sampling + 62°C CBM derate' },
+        { prog: 'ASSY',   mode: 'Atlas PF6000 rundown Cpk drift / PF6K-E204',oem: 'ATLAS',    S: 8, O: 4, D: 5, mit: '25-cyc torque audit & socket wear PM' },
+        { prog: 'PRESS',  mode: 'S7-1517F PROFIsafe mute relay / S7-F012',   oem: 'SIEMENS',  S: 9, O: 3, D: 5, mit: 'Dual-channel diagnostics + Scalance SNMP' },
+        { prog: 'GANTRY', mode: 'SEW MDX61B conveyor brake slip / SEW-F08',  oem: 'SEW',      S: 7, O: 5, D: 4, mit: 'BG1.5 rectifier check & air-gap gauge' },
+        { prog: 'WELD',   mode: 'Dress-pack umbilical snag / SRVO-050',      oem: 'FANUC',    S: 7, O: 5, D: 4, mit: '2.0M cycle PM swap + spring retractor' },
+        { prog: 'DOCK',   mode: 'RF340R pallet tag read timeout / RF340R-E04',oem: 'SIEMENS', S: 6, O: 5, D: 4, mit: '25mm gap bracket + EMI braid ground' },
+        { prog: 'CNC',    mode: 'Pulsecoder battery zero BZAL / SRVO-062',   oem: 'FANUC',    S: 8, O: 3, D: 4, mit: '11-month power-ON battery PM interlock' },
+        { prog: 'LASER',  mode: 'Wrist J5 singularity limit / MOTN-017',     oem: 'FANUC',    S: 6, O: 4, D: 3, mit: 'TP path offset & UTOOL verification' },
+    ];
+    const fmea = fmeaSeeds.map((item, idx) => {
+        const st = gates.find(g => g.rm.program === item.prog) || gates[idx % gates.length];
+        const oBoost = (st && (st.down || st.degraded || st.rel.isRepeat)) ? 1 : 0;
+        const O = Math.min(9, item.O + oBoost);
+        const rpn = item.S * O * item.D;
+        return { ...item, O, rpn, stnId: st ? st.rel.stnId : 'ST01', roomN: st ? st.rm.n : 1 };
+    }).sort((a, b) => b.rpn - a.rpn);
+
+    /* Seeded shift Andon history */
+    const seededAndon = gates.slice(0, 6).map((g, i) => {
+        const code = g.down ? g.faultCode : g.rel.repeatCode;
+        const al = ALARM_BY_CODE[code] || ALARM_PLAYBOOK[0];
+        const hh = pad((6 + i * 2) % 24, 2);
+        const mm = pad((14 + i * 19 + (params.seed % 30)) % 60, 2);
+        const dur = (g.down ? 'OPEN' : (Math.round(g.rel.mttrMin * 0.45) + 'm'));
+        return {
+            time: 'D' + pad(params.day, 3) + ' ' + hh + ':' + mm,
+            stn: g.rel.stnId + ' ' + g.rm.program,
+            roomN: g.rm.n,
+            code,
+            event: al.meaning + ' (' + al.oem + ')',
+            dur,
+            status: g.down ? 'ACTIVE' : 'CLEARED',
+        };
+    });
+
+    return {
+        gates, takt, bn, lineMtbf, lineMttr, lineMttf, repeatStations,
+        pareto, paretoTotal, cbmItems, pmTasks, pmCompliance, spares, fmea, seededAndon,
+    };
+}
+
+function renderAndonTable() {
+    if (!reliabilityModel || !el('andonBody')) return;
+    const rows = liveAndonLog.concat(reliabilityModel.seededAndon).slice(0, 12);
+    el('andonSub').textContent = liveAndonLog.length
+        ? (liveAndonLog.length + ' live Jidoka + shift history · Sample data')
+        : 'Shift history + live Jidoka events · Sample data';
+    el('andonBody').innerHTML = rows.map(a =>
+        '<tr class="is-click" data-room="' + a.roomN + '">'
+        + '<td>' + escHtml(a.time) + '</td>'
+        + '<td><strong>' + escHtml(a.stn) + '</strong></td>'
+        + '<td><strong>' + escHtml(a.code) + '</strong></td>'
+        + '<td>' + escHtml(a.event) + '</td>'
+        + '<td class="num">' + escHtml(a.dur) + '</td>'
+        + '<td><span class="badge ' + (a.status === 'ACTIVE' ? 'fault' : 'run') + '">' + a.status + '</span></td>'
+        + '</tr>'
+    ).join('');
+}
+
+function renderFanucPane(focusSt) {
+    if (!focusSt || !focusSt.rel || !el('fanucHero')) return;
+    const r = focusSt.rel;
+    el('tabFanucCnt').textContent = r.stnId;
+    el('fanucTitle').textContent = r.stnId + ' ' + focusSt.rm.program + ' · ' + r.prof.robot + ' (' + r.prof.ctrl + ')';
+    el('fanucSub').textContent = r.prof.aux + ' · Click any station to inspect';
+
+    const barCls = p => p >= 1 ? 'bad' : (p >= 0.88 ? 'warn' : '');
+    const mCls = r.mastering === 'MASTERED' ? 'run' : (r.mastering === 'VERIFY' ? 'derate' : 'fault');
+    el('fanucHero').innerHTML =
+        '<div><div class="fh-k">Mastering Status</div>'
+        + '<div class="fh-v"><span class="badge ' + mCls + '">' + r.mastering + '</span></div>'
+        + '<div class="oem-sub">Active Code: <strong>' + escHtml(focusSt.faultCode) + '</strong> · Collisions: ' + r.totalColl + '</div></div>'
+        + '<div><div class="fh-k">RV-C Grease PM</div>'
+        + '<div class="fh-v">' + r.greaseHrs.toLocaleString() + ' / ' + r.greaseLimit.toLocaleString() + ' h</div>'
+        + '<div class="fh-bar"><i class="' + barCls(r.greasePct) + '" style="width:' + Math.min(100, Math.round(r.greasePct * 100)) + '%"></i></div></div>'
+        + '<div><div class="fh-k">Pulsecoder Battery</div>'
+        + '<div class="fh-v">' + r.battMo.toFixed(1) + ' / ' + r.battLimit + ' mo</div>'
+        + '<div class="fh-bar"><i class="' + barCls(r.battPct) + '" style="width:' + Math.min(100, Math.round(r.battPct * 100)) + '%"></i></div></div>'
+        + '<div><div class="fh-k">Dress-Pack PM</div>'
+        + '<div class="fh-v">' + r.dressM.toFixed(2) + ' / ' + r.dressLimit.toFixed(1) + 'M cyc</div>'
+        + '<div class="fh-bar"><i class="' + barCls(r.dressPct) + '" style="width:' + Math.min(100, Math.round(r.dressPct * 100)) + '%"></i></div></div>';
+
+    el('axisBody').innerHTML = r.axes.map((a, j) => {
+        const cls = a.health === 'ALARM' ? 'fault' : (a.health === 'ELEVATED' ? 'derate' : 'run');
+        return '<tr>'
+            + '<td><strong>' + a.ax + '</strong></td>'
+            + '<td>' + a.red + '</td>'
+            + '<td class="num" id="axT' + j + '">' + a.baseTorque + '%</td>'
+            + '<td class="num" id="axI' + j + '">' + a.baseCurrent.toFixed(1) + ' A</td>'
+            + '<td class="num">' + a.temp + '&deg;C</td>'
+            + '<td class="num">' + a.coll + '</td>'
+            + '<td><span class="badge ' + cls + '">' + a.health + '</span></td>'
+            + '</tr>';
+    }).join('');
+
+    const activeCodes = new Set(reliabilityModel.gates.filter(g => g.down || g.degraded).map(g => g.faultCode));
+    el('alarmBookBody').innerHTML = ALARM_PLAYBOOK.map(al => {
+        const hit = activeCodes.has(al.code);
+        return '<tr' + (hit ? ' class="is-sel"' : '') + '>'
+            + '<td><strong>' + al.code + '</strong>' + (hit ? '<span class="oem-sub" style="color:var(--accent)">ACTIVE ON LINE</span>' : '') + '</td>'
+            + '<td>' + al.oem + '</td>'
+            + '<td>' + escHtml(al.meaning) + '</td>'
+            + '<td>' + escHtml(al.response) + '</td>'
+            + '</tr>';
+    }).join('');
+}
+
+function syncAxisLive(mtr) {
+    if (!lineState || !reliabilityModel) return;
+    const focusSt = activeRobotStation(reliabilityModel.gates, mtr);
+    if (!focusSt || !focusSt.rel) return;
+    const m = lineState.machines.get(focusSt.rm.n);
+    const tel = robotCellTelemetry(focusSt, m);
+    const loadMult = tel.down ? 0.12 : (tel.working ? 1.18 : (tel.mode === 'starve' ? 0.34 : 0.92));
+    focusSt.rel.axes.forEach((a, j) => {
+        const dyn = Math.abs(Math.sin(motion.t * (1.8 + j * 0.37) + tel.q[j]));
+        const tq = Math.min(99, Math.max(4, Math.round(a.baseTorque * loadMult + dyn * (tel.down ? 2 : 9))));
+        const cur = Math.max(0.4, +(a.baseCurrent * (0.45 + (tq / Math.max(1, a.baseTorque)) * 0.58)).toFixed(1));
+        setTextCached('axT' + j, tq + '%');
+        setTextCached('axI' + j, cur.toFixed(1) + ' A');
+    });
+}
+
+function renderWorkbench() {
+    reliabilityModel = buildReliabilityModel();
+    if (!reliabilityModel) return;
+    const R = reliabilityModel;
+    const mtr = lineMetrics();
+    const focusSt = activeRobotStation(R.gates, mtr);
+
+    /* Tab badges */
+    el('tabRelCnt').textContent = R.lineMtbf + 'h';
+    el('tabMaintCnt').textContent = 'PM ' + R.pmCompliance + '%';
+    el('tabRcaCnt').textContent = 'RPN ' + (R.fmea[0] ? R.fmea[0].rpn : 0);
+
+    /* 01 RELIABILITY */
+    el('relSummary').innerHTML =
+        '<div class="kpi-mini"><div class="k">Line MTBF</div><div class="v">' + R.lineMtbf + ' h</div></div>'
+        + '<div class="kpi-mini"><div class="k">Mean MTTR</div><div class="v">' + R.lineMttr + ' min</div></div>'
+        + '<div class="kpi-mini"><div class="k">Mean MTTF</div><div class="v">' + R.lineMttf + ' h</div></div>'
+        + '<div class="kpi-mini"><div class="k">Repeat Faults</div><div class="v ' + (R.repeatStations.length ? 'bad' : 'good') + '">' + pad(R.repeatStations.length, 2) + ' stn</div></div>';
+
+    el('relMatrixBody').innerHTML = R.gates.map(st => {
+        const r = st.rel;
+        const cyc = expectedCycle(st).total;
+        const isBn = R.bn && R.bn.rm.n === st.rm.n;
+        const isSel = focusSt && focusSt.rm.n === st.rm.n;
+        const stCls = st.down ? 'fault' : (st.degraded ? 'derate' : 'run');
+        const stTxt = st.down ? ('FAULT · ' + st.faultCode) : (st.degraded ? ('DERATE · ' + (r.cbmTrigger ? r.cbmTrigger.short : 'CBM')) : 'RUNNING');
+        return '<tr class="is-click' + (isSel ? ' is-sel' : '') + '" data-room="' + st.rm.n + '">'
+            + '<td><strong>' + r.stnId + ' ' + st.rm.program + '</strong>'
+            + (isBn ? ' <span class="badge derate">BN</span>' : '')
+            + '<span class="oem-sub">' + r.prof.robot + ' · ' + r.prof.aux + '</span></td>'
+            + '<td><span class="badge ' + stCls + '">' + stTxt + '</span></td>'
+            + '<td class="num"><strong>' + cyc.toFixed(1) + 's</strong> / ' + R.takt.toFixed(1) + 's</td>'
+            + '<td class="num">' + r.mtbfHrs + 'h</td>'
+            + '<td class="num">' + r.mttrMin + 'm</td>'
+            + '<td class="num">' + r.mttfHrs + 'h</td>'
+            + '<td>' + (r.isRepeat
+                ? ('<span class="badge repeat">REPEAT &times;' + r.repeatCount + ' · ' + r.repeatCode + '</span>')
+                : ('<span class="oem-sub">β=' + r.prof.beta.toFixed(2) + ' · stable</span>')) + '</td>'
+            + '</tr>';
+    }).join('');
+
+    el('weibullBox').innerHTML = buildWeibullSvg(R.gates);
+    el('lambdaBox').innerHTML = buildLambdaSvg(R.gates);
+
+    let cum = 0;
+    const maxMins = Math.max(1, R.pareto[0] ? R.pareto[0].mins : 1);
+    el('paretoList').innerHTML = R.pareto.map(p => {
+        cum += p.mins;
+        const cumPct = Math.round((cum / R.paretoTotal) * 100);
+        const wPct = Math.round((p.mins / maxMins) * 100);
+        const al = ALARM_BY_CODE[p.code];
+        const isRep = p.cnt >= 3;
+        return '<div class="pareto-row">'
+            + '<div><strong>' + p.code + '</strong><span class="oem-sub">' + (al ? al.oem : 'OEM') + '</span></div>'
+            + '<div><div class="pareto-bar"><i class="' + (isRep ? 'is-rep' : '') + '" style="width:' + wPct + '%"></i></div>'
+            + '<span class="oem-sub">' + (al ? al.meaning : '') + (isRep ? (' · REPEAT ×' + p.cnt) : '') + '</span></div>'
+            + '<div style="text-align:right"><strong>' + p.mins + 'm</strong></div>'
+            + '<div style="text-align:right;color:var(--mute)">' + cumPct + '%</div>'
+            + '</div>';
+    }).join('');
+
+    /* 02 FANUC CELL */
+    renderFanucPane(focusSt);
+
+    /* 03 MAINTENANCE */
+    const openWo = view.duty.orders.filter(o => o.state === 'OPEN').length;
+    const overduePm = R.pmTasks.filter(t => t.overdue).length;
+    el('maintSummary').innerHTML =
+        '<div class="kpi-mini"><div class="k">PM Compliance</div><div class="v ' + (R.pmCompliance >= 90 ? 'good' : 'bad') + '">' + R.pmCompliance + '%</div></div>'
+        + '<div class="kpi-mini"><div class="k">Open WOs</div><div class="v">' + pad(openWo, 2) + '</div></div>'
+        + '<div class="kpi-mini"><div class="k">Overdue PMs</div><div class="v ' + (overduePm ? 'bad' : 'good') + '">' + pad(overduePm, 2) + '</div></div>'
+        + '<div class="kpi-mini"><div class="k">CBM Active</div><div class="v ' + (R.cbmItems.length ? 'bad' : 'good') + '">' + pad(R.cbmItems.length, 2) + '</div></div>';
+
+    el('cbmList').innerHTML = R.cbmItems.length
+        ? R.cbmItems.map(c =>
+            '<div class="cbm-card ' + (c.severity === 'FAULT' ? 'is-fault' : 'is-trip') + ' is-click" data-room="' + c.roomN + '" style="cursor:pointer">'
+            + '<div class="cbm-top"><span>' + c.stnId + ' ' + c.prog + ' · ' + c.code + '</span>'
+            + '<span class="badge ' + (c.severity === 'FAULT' ? 'fault' : 'derate') + '">' + c.severity + '</span></div>'
+            + '<div>' + escHtml(c.metric) + '</div>'
+            + '<div class="oem-sub">' + c.robot + ' · Drives live canvas state</div>'
+            + '</div>'
+        ).join('')
+        : '<div class="empty">All CBM channels within normal operating envelope.</div>';
+
+    el('pmCompSub').textContent = R.pmCompliance + '% compliant · ' + overduePm + ' overdue';
+    el('pmBody').innerHTML = R.pmTasks.slice(0, 10).map(t => {
+        const cls = t.overdue ? 'fault' : (t.soon ? 'derate' : 'run');
+        const lbl = t.overdue ? 'OVERDUE' : (t.soon ? 'DUE SOON' : 'ON TRACK');
+        return '<tr class="is-click" data-room="' + t.roomN + '">'
+            + '<td><strong>' + t.stnId + '</strong></td>'
+            + '<td>' + escHtml(t.task) + '<span class="oem-sub">' + t.prog + '</span></td>'
+            + '<td class="num">' + t.interval + '</td>'
+            + '<td class="num">' + t.dueStr + '</td>'
+            + '<td><span class="badge ' + cls + '">' + lbl + '</span></td>'
+            + '</tr>';
+    }).join('');
+
+    el('sparesBody').innerHTML = R.spares.map(s => {
+        const vCls = s.ved === 'VITAL' ? 'vital' : 'ess';
+        const rCls = s.risk === 'STOCKOUT' ? 'fault' : (s.risk === 'LOW' ? 'derate' : 'run');
+        return '<tr>'
+            + '<td><strong>' + s.oem + '</strong> ' + s.part + '<span class="oem-sub">' + s.desc + '</span></td>'
+            + '<td><span class="badge ' + vCls + '">' + s.ved + '</span></td>'
+            + '<td class="num">' + s.stock + ' / ' + s.min + '</td>'
+            + '<td class="num">' + s.lead + '</td>'
+            + '<td><span class="badge ' + rCls + '">' + s.risk + '</span></td>'
+            + '</tr>';
+    }).join('');
+
+    /* 04 RCA / 5-WHY, FMEA & ANDON */
+    const rcaSt = (focusSt && (focusSt.down || focusSt.degraded || focusSt.rel.isRepeat))
+        ? focusSt
+        : (R.repeatStations[0] || focusSt || R.gates[0]);
+    if (rcaSt && rcaSt.rel) {
+        const rr = rcaSt.rel;
+        const code = rcaSt.down ? rcaSt.faultCode : rr.repeatCode;
+        el('rcaTitle').textContent = 'RCA / 5-Why · ' + rr.stnId + ' ' + rcaSt.rm.program + ' (' + code + ')';
+        el('rcaSub').textContent = rr.prof.robot + ' · ' + rr.prof.aux + ' · Sample data';
+        const isAtlas = code === 'PF6K-E204';
+        const isSew = code === 'SEW-F08';
+        const isPlc = code === 'S7-F012';
+        const isRfid = code === 'RF340R-E04';
+        const whys = isAtlas ? [
+            ['SYMPTOM', rr.stnId + ' Atlas Copco PF6000 logged ' + rr.repeatCount + '× PF6K-E204 torque/angle NOK stops on shift.'],
+            ['WHY 1', 'Tensor STR61 rundown curve exceeded upper angle window (+18°) at seated torque.'],
+            ['WHY 2', 'Socket drive bit showed 0.45 mm flank rounding and reaction bar play.'],
+            ['WHY 3', 'High-duty fastener lot increased peak rundown duty by 22% over baseline.'],
+            ['WHY 4', 'Bit replacement was calendar-based (30d) rather than cycle-counter gated in PF6000.'],
+            ['ROOT', 'PM trigger uncoupled from PF6000 tightening count; fix: bind CBM alert at 15,000 rundowns & enforce Cpk ≥ 1.33 audit.'],
+        ] : isSew ? [
+            ['SYMPTOM', rr.stnId + ' SEW MOVIDRIVE MDX61B tripped SEW-F08 speed monitoring during carrier index.'],
+            ['WHY 1', 'Inverter current spiked to 148% I_N for 420 ms during pallet acceleration.'],
+            ['WHY 2', 'Electromagnetic brake disc dragged intermittently on roller drive shaft.'],
+            ['WHY 3', 'BG1.5 brake rectifier drop-out voltage sagged under elevated enclosure ambient (48°C).'],
+            ['WHY 4', 'Cabinet filter mat clogged on dusty return lane, raising drive thermal load.'],
+            ['ROOT', 'Thermal cabinet maintenance gap; fix: add cabinet ΔT CBM alarm & inspect BG1.5 + brake air-gap at 180d PM.'],
+        ] : isPlc ? [
+            ['SYMPTOM', rr.stnId + ' Siemens S7-1517F dropped PROFIsafe watchdog (S7-F012), halting upstream line.'],
+            ['WHY 1', 'ET 200SP F-DI module reported 3 consecutive missed IRT cyclic frames (> 12 ms).'],
+            ['WHY 2', 'Scalance X208 port 4 logged 140+ FCS/CRC errors during adjacent weld firing.'],
+            ['WHY 3', 'PROFINET green cable shield clamp loosened inside junction box under floor vibration.'],
+            ['WHY 4', '360° EMC shield bonding was not verified after last dress-pack routing change.'],
+            ['ROOT', 'EMC shield termination defect; fix: re-terminate M12 D-coded PROFINET drop & monitor SNMP port CRC in CBM.'],
+        ] : isRfid ? [
+            ['SYMPTOM', rr.stnId + ' Siemens RF340R timed out reading MDS D424 pallet tags (RF340R-E04).'],
+            ['WHY 1', 'RF186C interface reported intermittent tag presence during carrier stop.'],
+            ['WHY 2', 'Reader mounting bracket shifted to 33 mm air gap (spec ≤ 25 mm).'],
+            ['WHY 3', 'Conveyor pallet guide rail wear allowed 6 mm lateral pallet skew.'],
+            ['WHY 4', 'Guide wear pads were missing from quarterly mechanical PM inspection checklist.'],
+            ['ROOT', 'Mechanical skew + unindexed bracket; fix: dowel-pin RF340R mount at 18 mm gap & add guide-rail wear check.'],
+        ] : [
+            ['SYMPTOM', rr.stnId + ' ' + rr.prof.robot + ' logged ' + Math.max(2, rr.repeatCount) + '× ' + code + ' stops (' + rr.peakTemp + '°C peak reducer temp).'],
+            ['WHY 1', 'J2/J3 servo disturbance torque exceeded 82% threshold during rapid transfer decelerations.'],
+            ['WHY 2', 'RV-C cycloidal reducer viscosity degraded with elevated Fe debris (> 140 ppm) at ' + rr.greaseHrs + 'h.'],
+            ['WHY 3', 'Grease PM interval stayed fixed at 4,000h despite high-demand line duty & 11% cycle uplift.'],
+            ['WHY 4', 'No temperature-gated derate or iron-debris trend was tied to R-30iB torque telemetry.'],
+            ['ROOT', 'Time-based grease schedule lagged duty severity; fix: enforce 62°C CBM DERATE, 3,200h grease flush & Fe trend check.'],
+        ];
+        el('whyBox').innerHTML = whys.map((w, idx) =>
+            '<div class="why-step' + (idx === whys.length - 1 ? ' root' : '') + '"><b>' + w[0] + '</b><span>' + escHtml(w[1]) + '</span></div>'
+        ).join('');
+    }
+
+    el('fmeaBody').innerHTML = R.fmea.map(f => {
+        const cls = f.rpn >= 150 ? 'fault' : (f.rpn >= 100 ? 'derate' : 'run');
+        return '<tr class="is-click" data-room="' + f.roomN + '">'
+            + '<td><strong>' + f.stnId + '</strong></td>'
+            + '<td>' + escHtml(f.mode) + '<span class="oem-sub">' + f.oem + '</span></td>'
+            + '<td class="num">' + f.S + '</td>'
+            + '<td class="num">' + f.O + '</td>'
+            + '<td class="num">' + f.D + '</td>'
+            + '<td class="num"><span class="badge ' + cls + '">' + f.rpn + '</span></td>'
+            + '<td>' + escHtml(f.mit) + '</td>'
+            + '</tr>';
+    }).join('');
+
+    renderAndonTable();
 }
 
 let view = null;
@@ -4008,6 +5166,7 @@ function paint() {
     renderCensus(duty.census);
     renderRegister(duty.orders);
     syncStations();
+    renderWorkbench();
     syncRun();
 
     document.querySelectorAll('#svcGrid .btn').forEach(b => {
@@ -4096,7 +5255,23 @@ canvas.addEventListener('click', e => {
     const hit = stationHits.find(h => cx >= h.x0 && cx <= h.x1 && cy >= h.y0 && cy <= h.y1);
     if (!hit) return;
     inspectCell = inspectCell === hit.roomN ? null : hit.roomN;
+    renderWorkbench();
     if (view) drawSheet(view.geom, view.duty, motion.t);
+});
+
+el('workbench').addEventListener('click', e => {
+    const tabBtn = e.target.closest('.wb-tab');
+    if (tabBtn) {
+        switchWbTab(tabBtn.dataset.wb);
+        return;
+    }
+    const row = e.target.closest('[data-room]');
+    if (row) {
+        const roomN = parseInt(row.dataset.room, 10);
+        if (Number.isFinite(roomN)) {
+            selectStation(roomN, activeWbTab === 'rel');
+        }
+    }
 });
 
 el('dayBack').addEventListener('click', () => setDay(params.day - 1));

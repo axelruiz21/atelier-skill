@@ -107,6 +107,34 @@ the next integer to stand in the doorway. The export is an edition of
 that sheet, named with its seed, the way a work order is named with
 the plant it belongs to.
 
+Beneath the line board and 4-card KPI strip (OEE split into
+Availability, Performance, and Quality; Throughput in pcs/min and
+JPH; Cycle vs. Takt and Bottleneck; FPY and WIP), a four-tab Senior
+Reliability Engineer workbench surfaces deterministic sample plant
+data explicitly labeled `SAMPLE PLANT DATA` across Fanuc R-30iB Plus
+robots, Siemens S7-1517F / ET 200SP PLCs, SEW MOVIDRIVE / MOVIGEAR
+drives, Siemens RF340R / RF380R RFID readers, and Atlas Copco Power
+Focus 6000 / Tensor STR61 nutrunners:
+
+- **01 Reliability**: station MTBF, MTTR, MTTF, cycle vs. takt,
+  repeat-fault detection (`REPEAT ×N`), Weibull/bathtub hazard curve
+  `h(t)` across infant-mortality, useful-life, and wear-out regimes,
+  30-day failure-rate trend `λ(t)`, and top downtime Pareto by OEM
+  fault code.
+- **02 Fanuc Cell**: mastering status (`MASTERED` / `VERIFY` / `BZAL`),
+  RV-C grease, pulsecoder battery, and dress-pack PM intervals, live
+  J1–J6 reducer/servo telemetry (torque %, motor current, temperature,
+  `SRVO-050` collision counts), and an OEM alarm playbook (`SRVO-050`,
+  `SRVO-062`, `SRVO-053`, `SRVO-023`, `MOTN-017`, `MOTN-049`,
+  `S7-F012`, `SEW-F08`, `RF340R-E04`, `PF6K-E204`).
+- **03 Maintenance**: PM schedule and 90-day compliance %,
+  condition-based monitoring (CBM) triggers that directly drive live
+  canvas `DERATE` and `FAULT` animation states, spares criticality
+  (VED), and the live work-order backlog.
+- **04 RCA · FMEA**: 5-Why root-cause investigation tied to the
+  active repeat-fault or focused station, FMEA register ranked by
+  `RPN = S × O × D`, and shift + live Jidoka Andon history.
+
 Controls: stations, plant age, duty day, horizon, demand, crew,
 CONWIP pull, kanban cap, batch/Heijunka level, SMED setup, Jidoka
 Andon, service shift (air, power, coolant, safety), preventive marks,

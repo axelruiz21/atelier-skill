@@ -42,35 +42,50 @@ cause and cutting repeat scrap across the next six parts.
 
 Every station along the assembly line runs a Fanuc-style 6-axis
 articulated manipulator solved with closed-form Pieper inverse
-kinematics — bolted pedestal and rotating J1 waist drum, J2 shoulder
-yoke with rear counterbalance casting, tapered lower arm, rear J3
-elbow servo housing, J4 forearm roll collar, J5 spherical wrist
-clevis, and J6 rotating tool flange with process-specific end-of-arm
-tooling (MIG weld torch, fiber laser head, HVLP spray gun, nutrunner
-spindle, optical probe, or 2-jaw parallel gripper). Each active arm
-cycles continuously through four work steps — PICK from the conveyor,
-MOVE across the bay, WELD / PLACE / CUT / COAT / TORQ on the fixture,
-and return to HOME — while parts glide station-to-station along the
-moving conveyor rails and discharge off PACK.
+kinematics — chamfered floor baseplate with anchor bolts, J1 slewing
+turntable with live yaw cursor, J2 shoulder yoke with circular AC
+servo motor cap and hydraulic counterbalance cylinder, sculpted cast
+upper arm (Link 2) with recessed structural pocket and fasteners,
+rear-mounted J3 elbow servo motor pack with cooling fins, Link 3
+forearm with rotating J4 roll collar, J5 spherical wrist clevis, J6
+ISO bolt-circle tool flange, corrugated dress-pack cable bundles with
+live secondary sway, and process-specific end effectors (MIG swan-neck
+weld torch with warm arc glow, collimating fiber-laser head, HVLP
+spray gun with translucent mist fan, DC servo nutrunner, optical
+inspection head, or 2-jaw parallel gripper carrying beveled SKU
+parts). Perimeter wire-mesh safety guarding, 3-lens stack-light
+towers, station workholding fixtures, concrete bay expansion joints,
+and a scrolling cylindrical steel roller conveyor ground the line.
 
-Robot and station states read directly from the maintenance model:
-running arms cycle in full ink with active tool indicators (and a
-DERATE slowdown when an unattended air or coolant order is due),
-starved cells park upright at HOME in muted ink as IDLE, and faulted
-or Andon-stopped cells lock mid-pose in the single forest-green
-accent inside a dashed safety enclosure with the belt held. Clicking
-either a station on the process line or a row in the maintenance
-register focuses that cell in the 6-axis orthographic bay (annotated
-J1–J6 R–Z elevation, X–Y plan, and joint telemetry) without altering
-exported editions. Gravity and inertial joint torques (N·m), joint
-angular velocities (°/s), and kinematic manipulability
-(|sin J3 · sin J5|) are computed directly from the live pose.
+Each active arm cycles continuously through four work steps — PICK,
+MOVE, WELD / PLACE / CUT / COAT / TORQ, and HOME — using a
+critically-damped servo S-curve with subtle arrival overshoot/settle
+and deterministic per-station timing stagger so neighboring cells
+move organically out of phase while parts glide station-to-station
+along the rollers and discharge off PACK.
 
-For smooth mobile review on phones, the live canvas uses an opaque 2D
-context scaled to the viewport's device pixel ratio (restored to full
-1960×1260 for deterministic PNG export), caches 3D toolpath trails,
-throttles DOM gauge syncs to 10 Hz with dirty-checking, and pauses
-animation frames when backgrounded.
+Color follows a restrained 60-30-10 architectural drafting balance
+under consistent upper-left warm lighting and cool slate shadows:
+60% warm archival vellum paper (`#fcfbf8`) and architectural bay
+floor (`#f3f0e8`) with charcoal drafting ink (`#181b1f`); 30%
+desaturated Fanuc ochre-brass (`#e5ca80` / `#cba752` / `#9a7a33`)
+paired against cool machined gunmetal slate (`#c4cbd1` / `#434c56` /
+`#252b33`); and 10% harmonized status signals — atelier sage
+(`#245938`) for active run, warm ochre-amber (`#b87a24`) for
+derate/SMED, and industrial terracotta (`#a33226`) for fault/Andon.
+Value hierarchy ensures active running arms and faulted cells read
+first while starved IDLE cells recede into low-contrast warm stone
+(`#dedad0`) parked at HOME. Clicking either a station on the process
+line or a row in the maintenance register focuses that cell in the
+6-axis orthographic bay (annotated J1–J6 R–Z elevation, X–Y plan,
+and joint telemetry) without altering exported editions.
+
+For smooth mobile review on phones, the live canvas uses flat
+architectural cel-shading (zero per-frame gradient or shadowBlur
+allocations), batched guarding/roller paths, an opaque 2D context
+scaled to the viewport's device pixel ratio (restored to full
+1960×1260 for deterministic PNG export), cached 3D toolpath trails,
+10 Hz dirty-checked DOM gauge syncs, and background-tab pause.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon

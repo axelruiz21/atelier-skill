@@ -83,12 +83,14 @@
 -->
 <style>
     :root {
-        --ink: #111111;
-        --paper: #ffffff;
-        --line: #e4e4e1;
-        --line-strong: #111111;
-        --mute: #8a8a86;
-        --accent: #1f4a2b;
+        --ink: #181b1f;
+        --paper: #fcfbf8;
+        --line: #e2dfd7;
+        --line-strong: #181b1f;
+        --mute: #6b7178;
+        --accent: #a33226;
+        --run: #245938;
+        --ochre: #cba752;
         --grotesque: 'Helvetica Neue', 'Inter', Arial, sans-serif;
         --mono: 'Space Mono', 'Courier New', monospace;
     }
@@ -138,7 +140,7 @@
     .section { padding: 20px 28px; border-bottom: 1px solid var(--line); }
     .section:last-child { border-bottom: none; }
     .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; }
-    .section-head .idx   { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; }
+    .section-head .idx   { font-family: var(--mono); font-size: 11px; color: var(--run); font-weight: 700; }
     .section-head .title { font-size: 11px; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; }
     .section-head .count {
         margin-left: auto;
@@ -157,7 +159,7 @@
         display: flex; align-items: baseline; gap: 8px;
         font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
     }
-    .gauge-k span { font-family: var(--mono); color: var(--accent); font-weight: 700; letter-spacing: 0; }
+    .gauge-k span { font-family: var(--mono); color: var(--run); font-weight: 700; letter-spacing: 0; }
     .gauge-n {
         font-family: var(--mono); font-size: 32px; letter-spacing: 0.04em;
         line-height: 1.05; margin-top: 8px;
@@ -184,7 +186,7 @@
     }
     .placard-title { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
     .placard-line  { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--mute); }
-    .placard-line .accent { color: var(--accent); }
+    .placard-line .accent { color: var(--run); }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
@@ -238,7 +240,7 @@
         appearance: none; -webkit-appearance: none; width: 16px; height: 16px;
         border: 1px solid var(--ink); background: var(--paper); cursor: pointer; position: relative;
     }
-    .toggle input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+    .toggle input[type="checkbox"]:checked { background: var(--run); border-color: var(--run); }
     .toggle input[type="checkbox"]:checked::after {
         content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
         border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
@@ -576,10 +578,50 @@ const W = 1960, H = 1260;
 const PLAN = { x: 64, y: 48, w: 1832, h: 968 };
 const SANS = '"Helvetica Neue", Inter, Arial, sans-serif';
 const MONO = '"Space Mono", "Courier New", monospace';
-const INK = '#111111';
-const PAPER = '#ffffff';
-const MUTE = '#8a8a86';
-const ACCENT = '#1f4a2b';
+const INK = '#181b1f';
+const PAPER = '#fcfbf8';
+const MUTE = '#6b7178';
+const ACCENT = '#a33226';
+
+/* Restrained Atelier industrial palette (60% warm paper/floor, 30% desaturated
+   Fanuc ochre & cool machined slate, 10% sage run / terracotta fault / amber). */
+const PAL = {
+    paper:       '#fcfbf8',
+    floor:       '#f3f0e8',
+    floorDeep:   '#eae6dc',
+    floorLine:   '#ddd8cc',
+    guardLine:   '#cfd3d7',
+    guardPost:   '#464e57',
+    ink:         '#181b1f',
+    mute:        '#6b7178',
+    /* Desaturated Fanuc ochre (warm upper-left light -> mid -> warm-umber shadow) */
+    fanucHi:     '#e5ca80',
+    fanucMid:    '#cba752',
+    fanucSh:     '#9a7a33',
+    fanucLine:   '#242018',
+    /* Idle receded stone (low value contrast & chroma so active/fault read first) */
+    idleHi:      '#ece9e1',
+    idleMid:     '#dedad0',
+    idleSh:      '#c9c5bb',
+    idleSlate:   '#a8aeb5',
+    idleLine:    '#8c9299',
+    /* Cool machined steel & cast iron (cool shadows contrasting warm ochre) */
+    steelHi:     '#c4cbd1',
+    steelMid:    '#828b95',
+    slate:       '#434c56',
+    shadow:      '#252b33',
+    castShadow:  'rgba(35, 41, 48, 0.11)',
+    /* Status accents harmonized with the ochre/slate/vellum palette */
+    run:         '#245938',
+    runSoft:     'rgba(36, 89, 56, 0.16)',
+    fault:       '#a33226',
+    faultSoft:   'rgba(163, 50, 38, 0.11)',
+    faultSlate:  '#69727b',
+    derate:      '#b87a24',
+    arcCore:     '#d97b2e',
+    arcGlow:     'rgba(217, 123, 46, 0.24)',
+    mist:        'rgba(142, 152, 162, 0.26)',
+};
 
 const SITES = [
     'North Bay', 'River Line', 'Atlas Works', 'Ordinal Plant',
@@ -1225,30 +1267,44 @@ const CARRY_PROGS = {
 
 const HOME_POSE = { pos: [880, 0, 900], pitch: 0.22, yaw: 0, roll: 0 };
 
+/* Critically-damped industrial servo S-curve with subtle arrival overshoot & settle. */
+function servoEase(t, os) {
+    const x = Math.max(0, Math.min(1, t));
+    const base = x * x * x * (x * (x * 6 - 15) + 10);
+    if (!os || x <= 0.62) return base;
+    const u = (x - 0.62) / 0.38;
+    return base + os * Math.sin(u * Math.PI * 1.5) * Math.pow(1 - u, 0.9) * 2.2;
+}
+
 function sampleCellPose(prog, m, uOverride) {
     const mode = m ? m.mode : 'starve';
     const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
     const partId = (m && m.busy && m.busy.id) || 0;
+    const stN = (m && m.st && m.st.rm) ? m.st.rm.n : 0;
     const u = uOverride != null ? uOverride : (m ? m.u : 0);
 
     if (mode === 'starve') {
         return {
             pos: HOME_POSE.pos, pitch: HOME_POSE.pitch, yaw: 0, roll: 0,
             phase: 'IDLE', step: 'IDLE', holding: false, working: false,
+            sway: 0, toolPulse: 0,
         };
     }
     if (mode === 'block') {
         return {
             pos: [900, 390, 620], pitch: 0.14, yaw: 0.42, roll: 0.15,
             phase: 'BLOCKED', step: 'HOLD', holding: !!CARRY_PROGS[prog], working: false,
+            sway: 0, toolPulse: 0,
         };
     }
     if (mode === 'setup') {
         const s = Math.sin(Math.max(0, Math.min(1, u)) * Math.PI);
-        const pos = lerp3(HOME_POSE.pos, [710, -450, 840], quintic(s));
+        const es = servoEase(s, 0.02);
+        const pos = lerp3(HOME_POSE.pos, [710, -450, 840], es);
         return {
-            pos, pitch: 0.22 + 0.68 * s, yaw: -0.58 * s, roll: 1.57 * s,
+            pos, pitch: 0.22 + 0.68 * es, yaw: -0.58 * es, roll: 1.57 * es,
             phase: 'SMED', step: 'SMED', holding: false, working: false,
+            sway: Math.cos(u * Math.PI * 2) * 0.5, toolPulse: 0,
         };
     }
 
@@ -1259,35 +1315,48 @@ function sampleCellPose(prog, m, uOverride) {
     const pickNest = [880, -390, 500];
     const pickClear = [910, -330, 820];
     const placeClear = [920, 290, 840];
+
+    /* Subtle deterministic per-station timing stagger so neighboring arms
+       never hit pick/move/work/home inflections in robotic lockstep. */
+    const jit = (((stN * 37) % 7) - 3) * 0.008;
+    const pickEnd = 0.22 + jit;
+    const moveEnd = 0.42 + jit * 0.7;
+    const workEnd = 0.80 + jit * 0.5;
     let pose;
 
-    if (u < 0.22) {
-        /* 1. PICK: sweep from HOME to conveyor nest, grasp/align, lift clear. */
-        const t = u / 0.22;
-        let pos, pitch, yaw, roll;
+    if (u < pickEnd) {
+        /* 1. PICK: sweep from HOME to conveyor nest with damped settle, grasp, lift clear. */
+        const t = u / pickEnd;
+        let pos, pitch, yaw, roll, sway;
         if (t < 0.58) {
-            const s = quintic(t / 0.58);
+            const s = servoEase(t / 0.58, 0.026);
             pos = lerp3(HOME_POSE.pos, pickNest, s);
             pitch = HOME_POSE.pitch * (1 - s) + 0.10 * s;
             yaw = -0.34 * s;
             roll = 0;
+            sway = -0.65 * Math.sin((t / 0.58) * Math.PI);
         } else {
-            const s = quintic((t - 0.58) / 0.42);
+            const lt = (t - 0.58) / 0.42;
+            const s = servoEase(lt, 0.022);
             pos = lerp3(pickNest, pickClear, s);
             pitch = 0.10 + 0.08 * s;
             yaw = -0.34 + 0.14 * s;
             roll = 0.22 * s;
+            sway = 0.55 * Math.sin(lt * Math.PI);
         }
         pose = {
             pos, pitch, yaw, roll,
             phase: 'PICK', step: 'PICK',
-            holding: carries && t >= 0.56,
+            holding: carries && t >= 0.55,
             working: false,
+            sway,
+            toolPulse: t,
         };
-    } else if (u < 0.42) {
-        /* 2. MOVE: rotate J1 waist and carry part/tool across to fixture start. */
-        const s = quintic((u - 0.22) / 0.20);
-        const arc = Math.sin(s * Math.PI) * 95;
+    } else if (u < moveEnd) {
+        /* 2. MOVE: rapid J1 waist slew with subtle arrival overshoot & dress-pack cable whip. */
+        const mt = (u - pickEnd) / (moveEnd - pickEnd);
+        const s = servoEase(mt, 0.032);
+        const arc = Math.sin(Math.max(0, Math.min(1, mt)) * Math.PI) * 105;
         const p = lerp3(pickClear, startP.pos, s);
         pose = {
             pos: [p[0], p[1], p[2] + arc],
@@ -1297,42 +1366,52 @@ function sampleCellPose(prog, m, uOverride) {
             phase: 'MOVE', step: 'MOVE',
             holding: carries,
             working: false,
+            sway: 0.95 * Math.sin(mt * Math.PI) - 0.22 * Math.sin(mt * Math.PI * 2),
+            toolPulse: mt,
         };
-    } else if (u <= 0.80) {
-        /* 3. WELD / PLACE / CUT / COAT / TORQ: execute 3D fixture path. */
-        const pu = (u - 0.42) / 0.38;
+    } else if (u <= workEnd) {
+        /* 3. WELD / PLACE / CUT / COAT / TORQ: execute 3D fixture toolpath. */
+        const pu = (u - moveEnd) / (workEnd - moveEnd);
         pose = processPathPose(prog, pu, sku, partId);
         pose.phase = workStep;
         pose.step = workStep;
         pose.holding = carries && pu < 0.82;
         pose.working = true;
+        pose.sway = 0.34 * Math.sin(pu * Math.PI * 4);
+        pose.toolPulse = pu;
     } else {
-        /* 4. HOME: retract clear of fixture and park smoothly back at HOME. */
-        const t = (u - 0.80) / 0.20;
-        let pos, pitch, yaw, roll;
+        /* 4. HOME: retract clear of fixture and settle smoothly back at HOME. */
+        const t = (u - workEnd) / (1 - workEnd);
+        let pos, pitch, yaw, roll, sway;
         if (t < 0.45) {
-            const s = quintic(t / 0.45);
+            const rt = t / 0.45;
+            const s = servoEase(rt, 0.018);
             pos = lerp3(endP.pos, placeClear, s);
             pitch = endP.pitch * (1 - s) + 0.18 * s;
             yaw = endP.yaw * (1 - s) + 0.20 * s;
             roll = endP.roll * (1 - s);
+            sway = -0.45 * Math.sin(rt * Math.PI);
         } else {
-            const s = quintic((t - 0.45) / 0.55);
+            const ht = (t - 0.45) / 0.55;
+            const s = servoEase(ht, 0.025);
             pos = lerp3(placeClear, HOME_POSE.pos, s);
             pitch = 0.18 * (1 - s) + HOME_POSE.pitch * s;
             yaw = 0.20 * (1 - s);
             roll = 0;
+            sway = -0.78 * Math.sin(ht * Math.PI);
         }
         pose = {
             pos, pitch, yaw, roll,
             phase: 'HOME', step: 'HOME',
             holding: false,
             working: false,
+            sway,
+            toolPulse: t,
         };
     }
 
-    if (mode === 'down') { pose.phase = 'FAULT'; pose.step = 'FAULT'; pose.working = false; }
-    else if (mode === 'andon') { pose.phase = 'ANDON'; pose.step = 'ANDON'; pose.working = false; }
+    if (mode === 'down') { pose.phase = 'FAULT'; pose.step = 'FAULT'; pose.working = false; pose.sway = 0; }
+    else if (mode === 'andon') { pose.phase = 'ANDON'; pose.step = 'ANDON'; pose.working = false; pose.sway = 0; }
     return pose;
 }
 
@@ -1408,6 +1487,7 @@ function robotCellTelemetry(st, m) {
         prog, eoat: task.eoat, sku, mode,
         phase: pNow.phase, step: pNow.step,
         holding: pNow.holding, working: pNow.working,
+        sway: pNow.sway || 0, toolPulse: pNow.toolPulse || 0,
         q, dq, torques, fk, trail,
         mu: fk.mu,
         degraded: !!st.degraded,
@@ -1938,74 +2018,352 @@ function activeRobotStation(gates, mtr) {
     return robots[0] || gates[0];
 }
 
-function drawSkuPart(x, y, sz, sku, accent) {
+/* Detailed beveled SKU workpieces seated on dark-slate carrier pallets. */
+function drawSkuPart(x, y, sz, sku, fault) {
     const half = sz / 2;
     const rx = Math.round(x - half);
     const ry = Math.round(y - half);
-    const col = accent ? ACCENT : INK;
+
+    /* Subtle cast shadow + dark carrier pallet edge */
+    ctx.fillStyle = PAL.castShadow;
+    ctx.fillRect(rx + 2, ry + 2, sz, sz);
+    ctx.fillStyle = fault ? PAL.fault : PAL.shadow;
+    ctx.fillRect(rx - 1, ry - 1, sz + 2, sz + 2);
+
     if (sku === 'B') {
-        ctx.fillStyle = PAPER;
+        /* Machined brushed-steel frame with muted ochre inner insert */
+        ctx.fillStyle = PAL.steelHi;
         ctx.fillRect(rx, ry, sz, sz);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(rx + 1, ry + 1, sz - 2, sz - 2);
-        ctx.fillStyle = col;
-        ctx.fillRect(rx + 5, ry + 5, sz - 10, sz - 10);
+        ctx.fillStyle = PAL.steelMid;
+        ctx.fillRect(rx, ry + Math.round(sz * 0.65), sz, Math.ceil(sz * 0.35));
+        const inset = Math.max(3, Math.round(sz * 0.24));
+        ctx.fillStyle = fault ? PAL.fault : PAL.fanucMid;
+        ctx.fillRect(rx + inset, ry + inset, sz - inset * 2, sz - inset * 2);
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx + 0.5, ry + 0.5, sz - 1, sz - 1);
     } else if (sku === 'C') {
-        ctx.fillStyle = PAPER;
+        /* Angled cast housing: warm paper-steel face + slate diagonal flange */
+        ctx.fillStyle = PAL.paper;
         ctx.fillRect(rx, ry, sz, sz);
-        ctx.fillStyle = col;
+        ctx.fillStyle = fault ? PAL.fault : PAL.slate;
         ctx.beginPath();
         ctx.moveTo(rx, ry + sz);
         ctx.lineTo(rx + sz, ry);
         ctx.lineTo(rx + sz, ry + sz);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 1;
         ctx.strokeRect(rx + 0.5, ry + 0.5, sz - 1, sz - 1);
     } else {
-        ctx.fillStyle = col;
+        /* SKU A: chamfered dark-slate billet with top-left warm highlight & brass boss */
+        ctx.fillStyle = fault ? PAL.fault : PAL.slate;
         ctx.fillRect(rx, ry, sz, sz);
+        ctx.fillStyle = fault ? '#c96256' : PAL.steelHi;
+        ctx.fillRect(rx + 1, ry + 1, sz - 2, Math.max(2, Math.round(sz * 0.24)));
+        ctx.fillStyle = fault ? PAL.paper : PAL.fanucHi;
+        const b = Math.max(2, Math.round(sz * 0.22));
+        ctx.fillRect(Math.round(x - b / 2), Math.round(y - b / 2) + 1, b, b);
     }
 }
 
-/* Draw a tapered industrial casting/link between two 2D points. */
-function drawTaperLink(ax, ay, bx, by, w0, w1, strokeCol, fillCol, rib) {
+/* Value-hierarchy color theme for each robot state (active ochre, receded idle, terracotta fault). */
+function armTheme(mode) {
+    if (mode === 'down' || mode === 'andon') {
+        return {
+            hi: '#8b949d', mid: PAL.faultSlate, sh: '#4a525b',
+            metalHi: '#9ea6ae', metalMid: '#5b636c', slate: '#333a42',
+            line: PAL.fault, panel: 'rgba(163,50,38,0.45)',
+            bolt: PAL.paper, cable: '#333a42', cableRib: '#6e767f',
+            isFault: true, isIdle: false,
+        };
+    }
+    if (mode === 'starve') {
+        return {
+            hi: PAL.idleHi, mid: PAL.idleMid, sh: PAL.idleSh,
+            metalHi: '#d4d7da', metalMid: PAL.idleSlate, slate: '#989fa6',
+            line: PAL.idleLine, panel: 'rgba(120,126,132,0.38)',
+            bolt: PAL.paper, cable: '#a2a7ad', cableRib: '#c5c9cd',
+            isFault: false, isIdle: true,
+        };
+    }
+    return {
+        hi: PAL.fanucHi, mid: PAL.fanucMid, sh: PAL.fanucSh,
+        metalHi: PAL.steelHi, metalMid: PAL.steelMid, slate: PAL.slate,
+        line: PAL.ink, panel: 'rgba(36,32,24,0.42)',
+        bolt: PAL.steelHi, cable: PAL.shadow, cableRib: '#555e68',
+        isFault: false, isIdle: false,
+    };
+}
+
+/* Corrugated flexible dress-pack conduit bundle with live secondary sway. */
+function drawDressPack(x0, y0, cpx, cpy, x1, y1, width, theme) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.cable;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+    ctx.stroke();
+
+    /* Corrugated conduit ribbing highlight */
+    ctx.strokeStyle = theme.cableRib;
+    ctx.lineWidth = Math.max(1, width * 0.52);
+    ctx.setLineDash([Math.max(1.5, width * 0.45), Math.max(2, width * 0.65)]);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+}
+
+/* Machined AC servo motor cap with top-left highlight and concentric bolt circle. */
+function drawMotorCap(cx, cy, r, theme, isCell) {
+    ctx.fillStyle = theme.slate;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Warm upper-left lit bevel crescent */
+    ctx.strokeStyle = theme.metalHi;
+    ctx.lineWidth = isCell ? 1.8 : 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - (isCell ? 1.6 : 1), Math.PI * 0.9, Math.PI * 1.65);
+    ctx.stroke();
+
+    /* Outer housing ring */
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.6 : 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    /* Inner flange + bolt dots */
+    ctx.fillStyle = theme.metalMid;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = theme.line;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1.1, r * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isCell || r >= 4.2) {
+        const bolts = isCell ? 6 : 4;
+        const br = r * 0.78;
+        ctx.fillStyle = theme.bolt;
+        for (let b = 0; b < bolts; b++) {
+            const a = (b / bolts) * Math.PI * 2 + 0.35;
+            ctx.fillRect(cx + Math.cos(a) * br - 0.8, cy + Math.sin(a) * br - 0.8, 1.6, 1.6);
+        }
+    }
+}
+
+/* Sculpted cast-aluminum Fanuc link with consistent upper-left lighting, cool shadow bevel,
+   recessed structural pocket contour, panel seam, and fastener dots. */
+function drawSculptedLink(ax, ay, bx, by, w0, w1, theme, isCell, waisted) {
     const dx = bx - ax, dy = by - ay;
     const len = Math.hypot(dx, dy);
-    if (len < 0.5) return;
-    const nx = -dy / len, ny = dx / len;
+    if (len < 1) return;
+    const ux = dx / len, uy = dy / len;
+    /* Choose normal pointing upper-left (dot with [-0.707, -0.707] > 0) for consistent key light */
+    let nx = -uy, ny = ux;
+    if (nx * -0.707 + ny * -0.707 < 0) { nx = -nx; ny = -ny; }
+
+    const midX = (ax + bx) * 0.5, midY = (ay + by) * 0.5;
+    const wm = (w0 + w1) * 0.5 * (waisted ? 0.84 : 0.96);
+
+    /* 1. Cast midtone body (contoured silhouette) */
+    ctx.beginPath();
+    ctx.moveTo(ax + nx * w0, ay + ny * w0);
+    if (waisted) {
+        ctx.quadraticCurveTo(midX + nx * wm, midY + ny * wm, bx + nx * w1, by + ny * w1);
+        ctx.lineTo(bx - nx * w1, by - ny * w1);
+        ctx.quadraticCurveTo(midX - nx * wm, midY - ny * wm, ax - nx * w0, ay - ny * w0);
+    } else {
+        ctx.lineTo(bx + nx * w1, by + ny * w1);
+        ctx.lineTo(bx - nx * w1, by - ny * w1);
+        ctx.lineTo(ax - nx * w0, ay - ny * w0);
+    }
+    ctx.closePath();
+    ctx.fillStyle = theme.mid;
+    ctx.fill();
+
+    /* 2. Warm top-left lit facet strip */
     ctx.beginPath();
     ctx.moveTo(ax + nx * w0, ay + ny * w0);
     ctx.lineTo(bx + nx * w1, by + ny * w1);
+    ctx.lineTo(bx + nx * (w1 * 0.25), by + ny * (w1 * 0.25));
+    ctx.lineTo(ax + nx * (w0 * 0.25), ay + ny * (w0 * 0.25));
+    ctx.closePath();
+    ctx.fillStyle = theme.hi;
+    ctx.fill();
+
+    /* 3. Shadow underside bevel strip */
+    ctx.beginPath();
+    ctx.moveTo(ax - nx * (w0 * 0.35), ay - ny * (w0 * 0.35));
+    ctx.lineTo(bx - nx * (w1 * 0.35), by - ny * (w1 * 0.35));
     ctx.lineTo(bx - nx * w1, by - ny * w1);
     ctx.lineTo(ax - nx * w0, ay - ny * w0);
     ctx.closePath();
-    ctx.fillStyle = fillCol;
+    ctx.fillStyle = theme.sh;
     ctx.fill();
-    ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = rib ? 2 : 1.5;
-    ctx.stroke();
-    if (rib && len > 20) {
+
+    /* 4. Recessed cast structural pocket channel + panel seam & fasteners */
+    if (len > (isCell ? 34 : 18)) {
+        const p0x = ax + dx * 0.20, p0y = ay + dy * 0.20;
+        const p1x = ax + dx * 0.78, p1y = ay + dy * 0.78;
+        const pw0 = w0 * 0.36, pw1 = w1 * 0.36;
         ctx.beginPath();
-        ctx.moveTo(ax + dx * 0.16, ay + dy * 0.16);
-        ctx.lineTo(ax + dx * 0.84, ay + dy * 0.84);
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1;
+        ctx.moveTo(p0x + nx * pw0, p0y + ny * pw0);
+        ctx.lineTo(p1x + nx * pw1, p1y + ny * pw1);
+        ctx.lineTo(p1x - nx * pw1, p1y - ny * pw1);
+        ctx.lineTo(p0x - nx * pw0, p0y - ny * pw0);
+        ctx.closePath();
+        ctx.fillStyle = theme.sh;
+        ctx.fill();
+        ctx.strokeStyle = theme.panel;
+        ctx.lineWidth = isCell ? 1 : 0.75;
         ctx.stroke();
+
+        /* Subtle warm lower lip catch-light inside recessed pocket */
+        ctx.strokeStyle = theme.hi;
+        ctx.lineWidth = isCell ? 1 : 0.7;
+        ctx.beginPath();
+        ctx.moveTo(p0x - nx * (pw0 - 0.5), p0y - ny * (pw0 - 0.5));
+        ctx.lineTo(p1x - nx * (pw1 - 0.5), p1y - ny * (pw1 - 0.5));
+        ctx.stroke();
+
+        /* Access panel fastener dots */
+        if (isCell) {
+            ctx.fillStyle = theme.line;
+            [0.24, 0.74].forEach(f => {
+                const fx = ax + dx * f, fy = ay + dy * f;
+                const fw = (w0 * (1 - f) + w1 * f) * 0.62;
+                ctx.fillRect(fx + nx * fw - 0.9, fy + ny * fw - 0.9, 1.8, 1.8);
+                ctx.fillRect(fx - nx * fw - 0.9, fy - ny * fw - 0.9, 1.8, 1.8);
+            });
+        }
+    }
+
+    /* 5. Outer architectural drafting ink contour */
+    ctx.beginPath();
+    ctx.moveTo(ax + nx * w0, ay + ny * w0);
+    if (waisted) {
+        ctx.quadraticCurveTo(midX + nx * wm, midY + ny * wm, bx + nx * w1, by + ny * w1);
+        ctx.lineTo(bx - nx * w1, by - ny * w1);
+        ctx.quadraticCurveTo(midX - nx * wm, midY - ny * wm, ax - nx * w0, ay - ny * w0);
+    } else {
+        ctx.lineTo(bx + nx * w1, by + ny * w1);
+        ctx.lineTo(bx - nx * w1, by - ny * w1);
+        ctx.lineTo(ax - nx * w0, ay - ny * w0);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.8 : 1.25;
+    ctx.stroke();
+}
+
+/* Process-specific station workholding fixture table sitting beside the robot bay. */
+function drawStationFixture(x, floorY, prog, colSpan, isAlert, isIdle) {
+    const fw = Math.min(34, Math.max(18, colSpan * 0.22));
+    const fh = 15;
+    const fx = Math.round(x + Math.min(20, colSpan * 0.12));
+    const fy = floorY - fh;
+    const body = isIdle ? PAL.idleSlate : PAL.slate;
+    const hi = isIdle ? PAL.idleHi : PAL.steelHi;
+    const line = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.ink);
+
+    /* Floor cast shadow */
+    ctx.fillStyle = PAL.castShadow;
+    ctx.fillRect(fx + 3, floorY - 3, fw + 2, 5);
+
+    /* Fixture legs + machined bedplate */
+    ctx.fillStyle = body;
+    ctx.fillRect(fx + 2, fy + 4, 3, fh - 4);
+    ctx.fillRect(fx + fw - 5, fy + 4, 3, fh - 4);
+    ctx.fillStyle = hi;
+    ctx.fillRect(fx, fy, fw, 4.5);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(fx + 0.5, fy + 0.5, fw - 1, 4);
+
+    /* Program-specific tooling detail on top of fixture */
+    if (prog === 'WELD') {
+        /* Copper clamping toggle jaws */
+        ctx.fillStyle = isIdle ? PAL.idleMid : PAL.fanucSh;
+        ctx.fillRect(fx + 3, fy - 4, 4, 4);
+        ctx.fillRect(fx + fw - 7, fy - 4, 4, 4);
+    } else if (prog === 'LASER') {
+        /* Sawtooth cutting slats */
+        ctx.strokeStyle = line;
+        ctx.beginPath();
+        for (let sx = fx + 3; sx < fx + fw - 2; sx += 5) {
+            ctx.moveTo(sx, fy);
+            ctx.lineTo(sx + 2, fy - 3);
+            ctx.lineTo(sx + 4, fy);
+        }
+        ctx.stroke();
+    } else if (prog === 'PAINT') {
+        /* Rotary paint chuck */
+        ctx.fillStyle = body;
+        ctx.fillRect(fx + fw * 0.35, fy - 5, fw * 0.3, 5);
+    } else if (prog === 'PRESS') {
+        /* Die bolster uprights */
+        ctx.fillStyle = body;
+        ctx.fillRect(fx + 2, fy - 9, 3, 9);
+        ctx.fillRect(fx + fw - 5, fy - 9, 3, 9);
+        ctx.fillRect(fx + 1, fy - 11, fw - 2, 2.5);
+    } else {
+        /* Locating nest pins */
+        ctx.fillStyle = line;
+        ctx.fillRect(fx + 4, fy - 3, 2, 3);
+        ctx.fillRect(fx + fw - 6, fy - 3, 2, 3);
     }
 }
 
-/* Recognizable Fanuc-style 6-axis articulated robot renderer (J1 base through J6 flange + EOAT). */
+/* Slim 3-lens industrial stack-light tower mounted on each cell guarding stanchion. */
+function drawStackLight(x, topY, mode, degraded) {
+    const isFault = mode === 'down' || mode === 'andon';
+    const isRun = mode === 'run' || mode === 'block';
+    const isWarn = degraded || mode === 'setup';
+    ctx.fillStyle = PAL.guardPost;
+    ctx.fillRect(x - 1, topY - 17, 2, 17);
+    const lx = x - 2.5;
+    /* Top lens: Fault (terracotta) */
+    ctx.fillStyle = isFault ? PAL.fault : '#d8d5cd';
+    ctx.fillRect(lx, topY - 26, 5, 4);
+    /* Mid lens: Derate / SMED (ochre amber) */
+    ctx.fillStyle = isWarn ? PAL.derate : '#d8d5cd';
+    ctx.fillRect(lx, topY - 22, 5, 4);
+    /* Bottom lens: Run (atelier sage) */
+    ctx.fillStyle = isRun && !isFault ? PAL.run : '#d8d5cd';
+    ctx.fillRect(lx, topY - 18, 5, 4);
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(lx + 0.2, topY - 26, 4.6, 12);
+    if (isFault) {
+        ctx.fillStyle = PAL.faultSoft;
+        ctx.beginPath();
+        ctx.arc(x, topY - 24, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+/* Painstaking Fanuc-style 6-axis articulated robot renderer:
+   bolted baseplate, J1 turntable, J2 shoulder yoke + motor cap + counterbalance,
+   sculpted Link 2 casting, J3 rear servo pack, dress-pack cables with secondary sway,
+   Link 3 forearm + J4 roll collar, J5/J6 wrist flange, and process EOAT. */
 function drawFanucArm(opts) {
     const { fk, q, proj, prog, mode, working, holding, sku, detail } = opts;
+    const sway = opts.sway || 0;
+    const pulse = opts.toolPulse || 0;
     const isCell = detail === 'cell';
-    const isFault = mode === 'down' || mode === 'andon';
-    const isIdle = mode === 'starve';
-    const col = isFault ? ACCENT : (isIdle ? 'rgba(17,17,17,0.34)' : INK);
-    const fill = isFault ? 'rgba(31,74,43,0.12)' : (isIdle ? PAPER : 'rgba(17,17,17,0.06)');
-    const lw = isCell ? 2 : 1.5;
+    const theme = armTheme(mode);
+    const lw = isCell ? 1.8 : 1.25;
 
     const b0 = proj(fk.p0);
     const b1 = proj(fk.p1);
@@ -2014,160 +2372,351 @@ function drawFanucArm(opts) {
     const jw = proj(fk.pw);
     const tc = proj(fk.tcp);
 
-    /* ---- Baseplate & J1 Rotating Waist Turret ---- */
-    const baseW = isCell ? 26 : 11;
-    const baseH = isCell ? 9 : 4.5;
-    const drumW = isCell ? 17 : 7.5;
-    const drumTop = Math.min(b1[1], j2[1] + (isCell ? 4 : 2));
-    const drumH = Math.max(isCell ? 22 : 9, b0[1] - baseH - drumTop);
-
-    ctx.fillStyle = col;
-    ctx.fillRect(b0[0] - baseW, b0[1] - baseH, baseW * 2, baseH);
-    ctx.fillStyle = fill;
-    ctx.fillRect(b0[0] - drumW, drumTop, drumW * 2, drumH);
-    ctx.strokeStyle = col;
-    ctx.lineWidth = lw;
-    ctx.strokeRect(b0[0] - drumW, drumTop, drumW * 2, drumH);
-
-    /* J1 waist swivel ring + live yaw cursor mark driven by sin(q1) */
-    const ringY = drumTop + drumH * 0.56;
-    ctx.beginPath();
-    ctx.moveTo(b0[0] - drumW - (isCell ? 3 : 1.5), ringY);
-    ctx.lineTo(b0[0] + drumW + (isCell ? 3 : 1.5), ringY);
-    ctx.stroke();
-    const yawX = b0[0] + Math.sin(q[0]) * (drumW - (isCell ? 3 : 1.5));
-    ctx.fillStyle = col;
-    ctx.fillRect(yawX - (isCell ? 2.5 : 1.2), ringY - (isCell ? 5 : 2.5), isCell ? 5 : 2.4, isCell ? 10 : 5);
-
-    /* ---- J2 Shoulder Yoke + Rear Counterbalance Casting ---- */
-    const yokeW = isCell ? 12 : 5;
-    const cbDx = j2[0] - b0[0] >= 0 ? -1 : 1;
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = lw;
-    ctx.beginPath();
-    ctx.moveTo(b0[0] - drumW * 0.85, drumTop);
-    ctx.lineTo(j2[0] + cbDx * (isCell ? 18 : 7.5), j2[1] - (isCell ? 5 : 2));
-    ctx.lineTo(j2[0] + cbDx * (isCell ? 18 : 7.5), j2[1] + (isCell ? 10 : 4.5));
-    ctx.lineTo(j2[0] - cbDx * (isCell ? 6 : 2.5), j2[1] + (isCell ? 10 : 4.5));
-    ctx.lineTo(b0[0] + drumW * 0.85, drumTop);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    /* ---- Tapered Lower Arm (J2 → J3) ---- */
-    drawTaperLink(j2[0], j2[1], j3[0], j3[1], isCell ? 10.5 : 4.6, isCell ? 7.5 : 3.2, col, fill, isCell);
-
-    /* ---- J3 Rear Elbow Servo Motor Housing + Tapered Forearm (J3 → J5) ---- */
     const fdx = jw[0] - j3[0], fdy = jw[1] - j3[1];
     const flen = Math.hypot(fdx, fdy) || 1;
     const fux = fdx / flen, fuy = fdy / flen;
     const fnx = -fuy, fny = fux;
 
-    /* Distinctive Fanuc rear motor canister protruding aft of J3 */
-    const aft = isCell ? 24 : 9.5;
-    const mh = isCell ? 7.5 : 3.3;
+    const udx = j3[0] - j2[0], udy = j3[1] - j2[1];
+    const ulen = Math.hypot(udx, udy) || 1;
+    const uux = udx / ulen, uuy = udy / ulen;
+    const unx = -uuy, uny = uux;
+
+    /* ---- 0. Grounded Cool Cast Floor Shadow (upper-left key light) ---- */
+    const baseW = isCell ? 32 : 14;
+    const baseH = isCell ? 9 : 4.5;
+    ctx.fillStyle = PAL.castShadow;
     ctx.beginPath();
-    ctx.moveTo(j3[0] + fnx * mh, j3[1] + fny * mh);
-    ctx.lineTo(j3[0] - fux * aft + fnx * (mh * 0.82), j3[1] - fuy * aft + fny * (mh * 0.82));
-    ctx.lineTo(j3[0] - fux * aft - fnx * (mh * 0.82), j3[1] - fuy * aft - fny * (mh * 0.82));
-    ctx.lineTo(j3[0] - fnx * mh, j3[1] - fny * mh);
-    ctx.closePath();
-    ctx.fillStyle = isFault ? ACCENT : (isIdle ? PAPER : INK);
+    ctx.ellipse(b0[0] + (isCell ? 12 : 6), b0[1] + (isCell ? 1.5 : 1), baseW * 1.18, isCell ? 5.5 : 2.8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = col;
+
+    /* ---- 1. Bolted Floor Baseplate & J1 Slewing Pedestal ---- */
+    const drumW = isCell ? 20 : 9;
+    const drumTop = Math.min(b1[1], j2[1] + (isCell ? 5 : 2.5));
+    const drumH = Math.max(isCell ? 26 : 12, b0[1] - baseH - drumTop);
+    const ringY = drumTop + drumH * 0.54;
+
+    /* Baseplate shadow & top lit steel flange */
+    ctx.fillStyle = theme.slate;
+    ctx.fillRect(b0[0] - baseW, b0[1] - baseH, baseW * 2, baseH);
+    ctx.fillStyle = theme.metalHi;
+    ctx.fillRect(b0[0] - baseW + 1, b0[1] - baseH, baseW * 1.4, isCell ? 2.5 : 1.5);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(b0[0] - baseW + 0.5, b0[1] - baseH + 0.5, baseW * 2 - 1, baseH - 1);
+
+    /* Anchor bolt pattern along baseplate */
+    const boltOffsets = isCell ? [-26, -15, 15, 26] : [-11, -5.5, 5.5, 11];
+    ctx.fillStyle = theme.metalHi;
+    for (let k = 0; k < boltOffsets.length; k++) {
+        const bx = b0[0] + boltOffsets[k];
+        const bw = isCell ? 4.2 : 2.2;
+        const bh = isCell ? 3.2 : 1.8;
+        ctx.fillRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
+    }
+
+    /* Lower pedestal casting (cool slate below slewing ring) */
+    const lowerH = Math.max(4, b0[1] - baseH - ringY);
+    ctx.fillStyle = theme.slate;
+    ctx.fillRect(b0[0] - drumW * 1.05, ringY, drumW * 2.1, lowerH);
+    ctx.fillStyle = theme.metalMid;
+    ctx.fillRect(b0[0] - drumW * 1.05, ringY, drumW * 0.62, lowerH);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(b0[0] - drumW * 1.05, ringY, drumW * 2.1, lowerH);
+
+    /* Rear J1 cable junction box */
+    const jbx = b0[0] - drumW * 1.05 - (isCell ? 10 : 5);
+    const jby = ringY + (isCell ? 3 : 1.5);
+    ctx.fillStyle = theme.slate;
+    ctx.fillRect(jbx, jby, isCell ? 10 : 5, isCell ? 14 : 7);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.2 : 0.9;
+    ctx.strokeRect(jbx, jby, isCell ? 10 : 5, isCell ? 14 : 7);
+
+    /* ---- 2. Lower Dress-Pack Cable Bundle (J1 Junction → Upper Arm with Secondary Sway) ---- */
+    const clamp1x = j2[0] + udx * 0.34 - unx * (isCell ? 8 : 3.5);
+    const clamp1y = j2[1] + udy * 0.34 - uny * (isCell ? 8 : 3.5);
+    const sag1x = (jbx + clamp1x) * 0.5 - (isCell ? 20 : 9) + sway * (isCell ? 9 : 4.5);
+    const sag1y = (jby + clamp1y) * 0.5 + (isCell ? 12 : 6) + Math.abs(sway) * (isCell ? 3 : 1.5);
+    drawDressPack(jbx + 2, jby + 3, sag1x, sag1y, clamp1x, clamp1y, isCell ? 4.4 : 2.1, theme);
+
+    /* ---- 3. Rotating J1 Turntable & J2 Shoulder Yoke Housing ---- */
+    const upperH = Math.max(6, ringY - drumTop);
+    ctx.fillStyle = theme.mid;
+    ctx.fillRect(b0[0] - drumW, drumTop, drumW * 2, upperH);
+    ctx.fillStyle = theme.hi;
+    ctx.fillRect(b0[0] - drumW, drumTop, drumW * 0.65, upperH);
+    ctx.fillStyle = theme.sh;
+    ctx.fillRect(b0[0] + drumW * 0.48, drumTop, drumW * 0.52, upperH);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(b0[0] - drumW, drumTop, drumW * 2, upperH);
+
+    /* Machined J1 slewing bearing collar + live sin(q1) yaw index */
+    ctx.fillStyle = theme.metalMid;
+    ctx.fillRect(b0[0] - drumW - (isCell ? 3 : 1.5), ringY - (isCell ? 3 : 1.5), (drumW + (isCell ? 3 : 1.5)) * 2, isCell ? 6 : 3);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.2 : 0.9;
+    ctx.strokeRect(b0[0] - drumW - (isCell ? 3 : 1.5), ringY - (isCell ? 3 : 1.5), (drumW + (isCell ? 3 : 1.5)) * 2, isCell ? 6 : 3);
+
+    const yawX = b0[0] + Math.sin(q[0]) * (drumW - (isCell ? 3.5 : 1.8));
+    ctx.fillStyle = theme.isFault ? PAL.fault : PAL.ink;
+    ctx.fillRect(yawX - (isCell ? 2.5 : 1.3), ringY - (isCell ? 5.5 : 2.8), isCell ? 5 : 2.6, isCell ? 11 : 5.6);
+
+    /* Sculpted J2 Shoulder Yoke + Rear Counterbalance Cheek */
+    const cbDx = j2[0] - b0[0] >= 0 ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(b0[0] - drumW * 0.9, drumTop);
+    ctx.lineTo(j2[0] + cbDx * (isCell ? 22 : 10), j2[1] - (isCell ? 7 : 3));
+    ctx.lineTo(j2[0] + cbDx * (isCell ? 24 : 11), j2[1] + (isCell ? 9 : 4.5));
+    ctx.lineTo(j2[0] - cbDx * (isCell ? 9 : 4), j2[1] + (isCell ? 11 : 5));
+    ctx.lineTo(b0[0] + drumW * 0.9, drumTop);
+    ctx.closePath();
+    ctx.fillStyle = theme.mid;
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
     ctx.lineWidth = lw;
     ctx.stroke();
 
-    /* Tapered tubular forearm */
-    drawTaperLink(j3[0], j3[1], jw[0], jw[1], isCell ? 7.2 : 3.2, isCell ? 4.8 : 2.1, col, fill, isCell);
-
-    /* ---- J4 Forearm Roll Collar (live sin(q4) index notch) ---- */
-    const j4x = j3[0] + fdx * 0.48, j4y = j3[1] + fdy * 0.48;
-    const j4w = isCell ? 7.5 : 3.4;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = isCell ? 2.5 : 1.5;
+    /* Counterbalance cylinder linking J2 rear cheek to lower arm root */
+    const cbRootX = j2[0] + cbDx * (isCell ? 15 : 6.5);
+    const cbRootY = j2[1] + (isCell ? 4 : 2);
+    const cbPinX = j2[0] + udx * 0.28 + cbDx * (isCell ? 5 : 2.2);
+    const cbPinY = j2[1] + udy * 0.28;
+    const cbMidX = cbRootX + (cbPinX - cbRootX) * 0.55;
+    const cbMidY = cbRootY + (cbPinY - cbRootY) * 0.55;
+    ctx.strokeStyle = theme.slate;
+    ctx.lineWidth = isCell ? 5 : 2.4;
     ctx.beginPath();
-    ctx.moveTo(j4x + fnx * j4w, j4y + fny * j4w);
-    ctx.lineTo(j4x - fnx * j4w, j4y - fny * j4w);
+    ctx.moveTo(cbRootX, cbRootY);
+    ctx.lineTo(cbMidX, cbMidY);
     ctx.stroke();
+    ctx.strokeStyle = theme.metalHi;
+    ctx.lineWidth = isCell ? 2.2 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cbMidX, cbMidY);
+    ctx.lineTo(cbPinX, cbPinY);
+    ctx.stroke();
+
+    /* ---- 4. Upper Arm (Link 2) with Cast Contours, Pocket & Fasteners ---- */
+    drawSculptedLink(j2[0], j2[1], j3[0], j3[1], isCell ? 11.5 : 5.6, isCell ? 8.2 : 4.0, theme, isCell, true);
+
+    /* ---- 5. Upper Dress-Pack Cable Loop (J3 Rear Guide → J5 Wrist with Secondary Motion) ---- */
+    const rearGuideX = j3[0] - fux * (isCell ? 10 : 5) - fnx * (isCell ? 9 : 4.5);
+    const rearGuideY = j3[1] - fuy * (isCell ? 10 : 5) - fny * (isCell ? 9 : 4.5);
+    const wristClampX = jw[0] - fux * (isCell ? 8 : 3.5) - fnx * (isCell ? 5 : 2.4);
+    const wristClampY = jw[1] - fuy * (isCell ? 8 : 3.5) - fny * (isCell ? 5 : 2.4);
+    /* Arc over the top of the forearm with inertial lift/sag from sway */
+    const topSign = fny < 0 ? 1 : -1;
+    const archH = (isCell ? 22 : 11) + sway * (isCell ? 8 : 4);
+    const cpx2 = (rearGuideX + wristClampX) * 0.5 + fnx * topSign * archH + fux * sway * (isCell ? 6 : 3);
+    const cpy2 = (rearGuideY + wristClampY) * 0.5 + fny * topSign * archH + fuy * sway * (isCell ? 6 : 3);
+    drawDressPack(rearGuideX, rearGuideY, cpx2, cpy2, wristClampX, wristClampY, isCell ? 3.8 : 1.9, theme);
+
+    /* ---- 6. J3 Rear Servo Motor Pack + Counterbalance Fin Housing ---- */
+    const aft = isCell ? 30 : 14;
+    const mh = isCell ? 8.8 : 4.4;
+    ctx.beginPath();
+    ctx.moveTo(j3[0] + fnx * mh, j3[1] + fny * mh);
+    ctx.lineTo(j3[0] - fux * aft + fnx * (mh * 0.84), j3[1] - fuy * aft + fny * (mh * 0.84));
+    ctx.lineTo(j3[0] - fux * (aft + (isCell ? 4 : 2)) + fnx * (mh * 0.55), j3[1] - fuy * (aft + (isCell ? 4 : 2)) + fny * (mh * 0.55));
+    ctx.lineTo(j3[0] - fux * (aft + (isCell ? 4 : 2)) - fnx * (mh * 0.55), j3[1] - fuy * (aft + (isCell ? 4 : 2)) - fny * (mh * 0.55));
+    ctx.lineTo(j3[0] - fux * aft - fnx * (mh * 0.84), j3[1] - fuy * aft - fny * (mh * 0.84));
+    ctx.lineTo(j3[0] - fnx * mh, j3[1] - fny * mh);
+    ctx.closePath();
+    ctx.fillStyle = theme.slate;
+    ctx.fill();
+    /* Lit top bevel along rear J3 motor pack */
+    const topM = (fnx * -0.707 + fny * -0.707 >= 0) ? 1 : -1;
+    ctx.fillStyle = theme.metalMid;
+    ctx.beginPath();
+    ctx.moveTo(j3[0] + fnx * topM * mh, j3[1] + fny * topM * mh);
+    ctx.lineTo(j3[0] - fux * aft + fnx * topM * (mh * 0.84), j3[1] - fuy * aft + fny * topM * (mh * 0.84));
+    ctx.lineTo(j3[0] - fux * aft + fnx * topM * (mh * 0.22), j3[1] - fuy * aft + fny * topM * (mh * 0.22));
+    ctx.lineTo(j3[0] + fnx * topM * (mh * 0.22), j3[1] + fny * topM * (mh * 0.22));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    /* Cooling fins on J3 servo motor housing */
+    if (isCell) {
+        ctx.strokeStyle = theme.metalHi;
+        ctx.lineWidth = 1;
+        for (let k = 1; k <= 3; k++) {
+            const d = aft * (0.28 + k * 0.18);
+            ctx.beginPath();
+            ctx.moveTo(j3[0] - fux * d + fnx * (mh * 0.72), j3[1] - fuy * d + fny * (mh * 0.72));
+            ctx.lineTo(j3[0] - fux * d - fnx * (mh * 0.72), j3[1] - fuy * d - fny * (mh * 0.72));
+            ctx.stroke();
+        }
+    }
+
+    /* ---- 7. Forearm (Link 3) + J4 Machined Roll Collar ---- */
+    drawSculptedLink(j3[0], j3[1], jw[0], jw[1], isCell ? 8.2 : 4.0, isCell ? 5.4 : 2.6, theme, isCell, false);
+
+    const j4x = j3[0] + fdx * 0.46, j4y = j3[1] + fdy * 0.46;
+    const j4w = isCell ? 8.6 : 4.2;
+    const j4t = isCell ? 4.2 : 2.1;
+    ctx.beginPath();
+    ctx.moveTo(j4x - fux * j4t + fnx * j4w, j4y - fuy * j4t + fny * j4w);
+    ctx.lineTo(j4x + fux * j4t + fnx * j4w, j4y + fuy * j4t + fny * j4w);
+    ctx.lineTo(j4x + fux * j4t - fnx * j4w, j4y + fuy * j4t - fny * j4w);
+    ctx.lineTo(j4x - fux * j4t - fnx * j4w, j4y - fuy * j4t - fny * j4w);
+    ctx.closePath();
+    ctx.fillStyle = theme.metalMid;
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.4 : 1;
+    ctx.stroke();
+
     const rollShift = Math.sin(q[3]) * (j4w * 0.72);
-    ctx.fillStyle = col;
+    ctx.fillStyle = theme.isFault ? PAL.fault : PAL.ink;
     ctx.beginPath();
     ctx.arc(j4x + fnx * rollShift, j4y + fny * rollShift, isCell ? 2.6 : 1.4, 0, Math.PI * 2);
     ctx.fill();
 
-    /* ---- J5 Wrist Clevis & J6 Rotating Tool Flange + EOAT ---- */
+    /* ---- 8. J5 Spherical Wrist Clevis & J6 ISO Bolt-Circle Tool Flange ---- */
     const wdx = tc[0] - jw[0], wdy = tc[1] - jw[1];
     const wlen = Math.hypot(wdx, wdy) || 1;
     const wux = wdx / wlen, wuy = wdy / wlen;
     const wnx = -wuy, wny = wux;
 
-    drawTaperLink(jw[0], jw[1], jw[0] + wdx * 0.68, jw[1] + wdy * 0.68, isCell ? 4.8 : 2.1, isCell ? 3.8 : 1.8, col, fill, false);
-
-    /* J6 flange plate + rotating bolt-circle index driven by sin(q6) */
-    const flx = jw[0] + wdx * 0.70, fly = jw[1] + wdy * 0.70;
-    const flW = isCell ? 7 : 3.4;
-    ctx.strokeStyle = col;
-    ctx.lineWidth = isCell ? 3 : 1.8;
+    /* Dark-slate J5 wrist snout */
+    const flx = jw[0] + wdx * 0.66, fly = jw[1] + wdy * 0.66;
     ctx.beginPath();
-    ctx.moveTo(flx + wnx * flW, fly + wny * flW);
-    ctx.lineTo(flx - wnx * flW, fly - wny * flW);
+    ctx.moveTo(jw[0] + wnx * (isCell ? 5.2 : 2.6), jw[1] + wny * (isCell ? 5.2 : 2.6));
+    ctx.lineTo(flx + wnx * (isCell ? 4.2 : 2.1), fly + wny * (isCell ? 4.2 : 2.1));
+    ctx.lineTo(flx - wnx * (isCell ? 4.2 : 2.1), fly - wny * (isCell ? 4.2 : 2.1));
+    ctx.lineTo(jw[0] - wnx * (isCell ? 5.2 : 2.6), jw[1] - wny * (isCell ? 5.2 : 2.6));
+    ctx.closePath();
+    ctx.fillStyle = theme.slate;
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.4 : 1;
     ctx.stroke();
-    const spinShift = Math.sin(q[5]) * (flW * 0.75);
-    ctx.fillStyle = isFault ? ACCENT : col;
+
+    /* J6 ISO Tool Flange + Rotating Bolt-Circle Pin */
+    const flW = isCell ? 7.8 : 3.9;
+    const flT = isCell ? 2.6 : 1.4;
     ctx.beginPath();
-    ctx.arc(flx + wnx * spinShift, fly + wny * spinShift, isCell ? 2.2 : 1.2, 0, Math.PI * 2);
+    ctx.moveTo(flx - wux * flT + wnx * flW, fly - wuy * flT + wny * flW);
+    ctx.lineTo(flx + wux * flT + wnx * flW, fly + wuy * flT + wny * flW);
+    ctx.lineTo(flx + wux * flT - wnx * flW, fly + wuy * flT - wny * flW);
+    ctx.lineTo(flx - wux * flT - wnx * flW, fly - wuy * flT - wny * flW);
+    ctx.closePath();
+    ctx.fillStyle = theme.metalHi;
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = isCell ? 1.4 : 1;
+    ctx.stroke();
+
+    const spinShift = Math.sin(q[5]) * (flW * 0.72);
+    ctx.fillStyle = theme.isFault ? PAL.fault : PAL.ink;
+    ctx.beginPath();
+    ctx.arc(flx + wnx * spinShift, fly + wny * spinShift, isCell ? 2.1 : 1.15, 0, Math.PI * 2);
     ctx.fill();
 
-    /* Process-specific End-Of-Arm Tooling (EOAT) */
-    const toolCol = working ? ACCENT : col;
+    /* ---- 9. Process-Specific End Effector (EOAT) ---- */
     if (prog === 'WELD') {
-        /* MIG weld swan-neck torch */
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 2.5 : 1.6;
+        /* Articulated MIG weld swan-neck torch + copper gas nozzle cup */
+        const bendX = flx + wux * (isCell ? 7 : 3.5) + wnx * (isCell ? 4 : 2);
+        const bendY = fly + wuy * (isCell ? 7 : 3.5) + wny * (isCell ? 4 : 2);
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 3.6 : 2;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
+        ctx.lineTo(bendX, bendY);
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
-        if (working && !isFault) {
-            const rArc = isCell ? 13 : 6.5;
-            ctx.strokeStyle = ACCENT;
+        /* Copper gas shroud tip */
+        ctx.strokeStyle = theme.isIdle ? PAL.idleLine : PAL.fanucSh;
+        ctx.lineWidth = isCell ? 4.4 : 2.4;
+        ctx.beginPath();
+        ctx.moveTo(tc[0] - wux * (isCell ? 5 : 2.5), tc[1] - wuy * (isCell ? 5 : 2.5));
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !theme.isFault) {
+            const flicker = 0.8 + 0.35 * Math.sin(pulse * 47 + q[5] * 3);
+            const rGlow = (isCell ? 15 : 8) * flicker;
+            ctx.fillStyle = PAL.arcGlow;
+            ctx.beginPath();
+            ctx.arc(tc[0], tc[1], rGlow, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = PAL.arcCore;
             ctx.lineWidth = isCell ? 1.8 : 1.3;
             for (let k = 0; k < 5; k++) {
-                const ang = (k / 5) * Math.PI * 2 + q[5] * 2;
+                const ang = (k / 5) * Math.PI * 2 + pulse * 14;
+                const rIn = rGlow * 0.25, rOut = rGlow * (0.85 + 0.3 * (k % 2));
                 ctx.beginPath();
-                ctx.moveTo(tc[0] + Math.cos(ang) * (rArc * 0.3), tc[1] + Math.sin(ang) * (rArc * 0.3));
-                ctx.lineTo(tc[0] + Math.cos(ang) * rArc, tc[1] + Math.sin(ang) * rArc);
+                ctx.moveTo(tc[0] + Math.cos(ang) * rIn, tc[1] + Math.sin(ang) * rIn);
+                ctx.lineTo(tc[0] + Math.cos(ang) * rOut, tc[1] + Math.sin(ang) * rOut);
                 ctx.stroke();
             }
+            ctx.fillStyle = PAL.paper;
+            ctx.beginPath();
+            ctx.arc(tc[0], tc[1], isCell ? 3.2 : 1.8, 0, Math.PI * 2);
+            ctx.fill();
         }
     } else if (prog === 'LASER') {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 3 : 1.8;
+        /* Collimating fiber-laser optics barrel + copper nozzle */
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 5.5 : 2.8;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
+        ctx.lineTo(flx + wux * (isCell ? 9 : 4.5), fly + wuy * (isCell ? 9 : 4.5));
+        ctx.stroke();
+        ctx.strokeStyle = theme.isIdle ? PAL.idleLine : PAL.fanucSh;
+        ctx.lineWidth = isCell ? 3 : 1.7;
+        ctx.beginPath();
+        ctx.moveTo(flx + wux * (isCell ? 9 : 4.5), fly + wuy * (isCell ? 9 : 4.5));
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
-        if (working && !isFault) {
-            ctx.strokeStyle = ACCENT;
+        if (working && !theme.isFault) {
+            const beamLen = isCell ? 18 : 10;
+            ctx.strokeStyle = PAL.arcCore;
             ctx.lineWidth = isCell ? 2 : 1.4;
             ctx.beginPath();
             ctx.moveTo(tc[0], tc[1]);
-            ctx.lineTo(tc[0] + wux * (isCell ? 16 : 8), tc[1] + wuy * (isCell ? 16 : 8));
+            ctx.lineTo(tc[0] + wux * beamLen, tc[1] + wuy * beamLen);
             ctx.stroke();
+            ctx.fillStyle = PAL.arcGlow;
+            ctx.beginPath();
+            ctx.arc(tc[0] + wux * beamLen, tc[1] + wuy * beamLen, isCell ? 6.5 : 3.5, 0, Math.PI * 2);
+            ctx.fill();
         }
     } else if (prog === 'PAINT') {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 2.4 : 1.5;
+        /* HVLP spray gun body + overhead cup + air cap */
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 3.8 : 2;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
-        if (working && !isFault) {
-            const fanL = isCell ? 18 : 8.5, fanW = isCell ? 10 : 4.5;
-            ctx.strokeStyle = ACCENT;
-            ctx.lineWidth = 1.2;
+        ctx.fillStyle = theme.metalHi;
+        ctx.beginPath();
+        ctx.arc(flx + wux * (isCell ? 5 : 2.5) - wnx * (isCell ? 5 : 2.5), fly + wuy * (isCell ? 5 : 2.5) - wny * (isCell ? 5 : 2.5), isCell ? 3.6 : 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        if (working && !theme.isFault) {
+            const fanL = (isCell ? 24 : 13) * (0.9 + 0.14 * Math.sin(pulse * 18));
+            const fanW = isCell ? 13 : 7;
+            ctx.fillStyle = PAL.mist;
+            ctx.beginPath();
+            ctx.moveTo(tc[0], tc[1]);
+            ctx.lineTo(tc[0] + wux * fanL + wnx * fanW, tc[1] + wuy * fanL + wny * fanW);
+            ctx.lineTo(tc[0] + wux * fanL - wnx * fanW, tc[1] + wuy * fanL - wny * fanW);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(67,76,86,0.38)';
+            ctx.lineWidth = 1;
             ctx.setLineDash([3, 3]);
             ctx.beginPath();
             ctx.moveTo(tc[0], tc[1]);
@@ -2178,92 +2727,105 @@ function drawFanucArm(opts) {
             ctx.setLineDash([]);
         }
     } else if (prog === 'ASSY') {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 3.2 : 1.8;
+        /* Inline DC servo nutrunner spindle + reaction arm + rotating socket */
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 5 : 2.6;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
-        if (working && !isFault) {
-            ctx.strokeStyle = ACCENT;
-            ctx.lineWidth = 1.4;
+        ctx.strokeStyle = theme.metalHi;
+        ctx.lineWidth = isCell ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(flx + wux * 3, fly + wuy * 3);
+        ctx.lineTo(tc[0] - wux * 2, tc[1] - wuy * 2);
+        ctx.stroke();
+        if (working && !theme.isFault) {
+            ctx.strokeStyle = PAL.run;
+            ctx.lineWidth = isCell ? 1.8 : 1.2;
             ctx.beginPath();
-            ctx.arc(tc[0], tc[1], isCell ? 7 : 3.8, q[5], q[5] + Math.PI * 1.3);
+            ctx.arc(tc[0], tc[1], isCell ? 7.5 : 4.2, q[5], q[5] + Math.PI * 1.35);
             ctx.stroke();
         }
     } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 2.2 : 1.4;
+        /* Dual-barrel optical inspection sensor + hairline triangulation scan cone */
+        const bw = isCell ? 6.5 : 3.4;
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 4.4 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(flx + wnx * (bw * 0.5), fly + wny * (bw * 0.5));
+        ctx.lineTo(flx - wnx * (bw * 0.5), fly - wny * (bw * 0.5));
+        ctx.stroke();
+        ctx.lineWidth = isCell ? 2.2 : 1.3;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
-        if (working && !isFault) {
-            ctx.strokeStyle = ACCENT;
-            ctx.lineWidth = 1.3;
-            ctx.strokeRect(tc[0] - (isCell ? 5 : 2.8), tc[1] - (isCell ? 5 : 2.8), isCell ? 10 : 5.6, isCell ? 10 : 5.6);
+        if (working && !theme.isFault) {
+            const sl = isCell ? 16 : 9, sw = isCell ? 7 : 4;
+            ctx.fillStyle = PAL.runSoft;
+            ctx.beginPath();
+            ctx.moveTo(tc[0], tc[1]);
+            ctx.lineTo(tc[0] + wux * sl + wnx * sw, tc[1] + wuy * sl + wny * sw);
+            ctx.lineTo(tc[0] + wux * sl - wnx * sw, tc[1] + wuy * sl - wny * sw);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = PAL.run;
+            ctx.lineWidth = 1;
+            ctx.stroke();
         }
     } else {
-        /* 2-jaw parallel gripper (closes around carried SKU part during PICK/MOVE/PLACE) */
-        const jawSpread = holding ? (isCell ? 5 : 3) : (isCell ? 9.5 : 5);
-        const jawLen = isCell ? 11 : 5.5;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isCell ? 2 : 1.4;
+        /* Pneumatic 2-jaw parallel gripper (actuator rail + machined fingers + carried SKU) */
+        const jawSpread = holding ? (isCell ? 5.6 : 3.2) : (isCell ? 10.5 : 5.6);
+        const jawLen = isCell ? 13 : 6.8;
+        /* Actuator guide block */
+        ctx.strokeStyle = theme.slate;
+        ctx.lineWidth = isCell ? 4.2 : 2.3;
+        ctx.beginPath();
+        ctx.moveTo(flx + wnx * (jawSpread + 1.5), fly + wny * (jawSpread + 1.5));
+        ctx.lineTo(flx - wnx * (jawSpread + 1.5), fly - wny * (jawSpread + 1.5));
+        ctx.stroke();
+        /* Machined L-fingers */
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = isCell ? 2.2 : 1.4;
         ctx.beginPath();
         ctx.moveTo(flx + wnx * jawSpread, fly + wny * jawSpread);
         ctx.lineTo(flx + wnx * jawSpread + wux * jawLen, fly + wny * jawSpread + wuy * jawLen);
         ctx.moveTo(flx - wnx * jawSpread, fly - wny * jawSpread);
         ctx.lineTo(flx - wnx * jawSpread + wux * jawLen, fly - wny * jawSpread + wuy * jawLen);
         ctx.stroke();
-        if (holding && !isIdle) {
-            drawSkuPart(tc[0], tc[1], isCell ? 14 : 9, sku || 'A', isFault);
+        if (holding && !theme.isIdle) {
+            drawSkuPart(tc[0], tc[1], isCell ? 15 : 10, sku || 'A', theme.isFault);
         }
     }
 
-    /* ---- Concentric Joint Bearings (J2, J3, J5) ---- */
-    const joints = [
-        [j2, isCell ? 8 : 3.6],
-        [j3, isCell ? 6.8 : 3.1],
-        [jw, isCell ? 5 : 2.4],
-    ];
-    for (let k = 0; k < joints.length; k++) {
-        const pt = joints[k][0], rad = joints[k][1];
-        ctx.fillStyle = PAPER;
-        ctx.beginPath();
-        ctx.arc(pt[0], pt[1], rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.stroke();
-        if (isCell) {
-            ctx.fillStyle = col;
-            ctx.beginPath();
-            ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
+    /* ---- 10. Circular Servo Motor Caps on J2, J3, J5 ---- */
+    drawMotorCap(j2[0], j2[1], isCell ? 11.2 : 5.4, theme, isCell);
+    drawMotorCap(j3[0], j3[1], isCell ? 9.2 : 4.5, theme, isCell);
+    drawMotorCap(jw[0], jw[1], isCell ? 6.0 : 3.0, theme, isCell);
 
-    /* ---- Explicit J1..J6 Drafting Callout Labels in 6-AXIS CELL view ---- */
+    /* ---- 11. Explicit J1..J6 Architectural Callouts in 6-AXIS CELL ---- */
     if (isCell) {
         ctx.font = '700 11px ' + MONO;
-        ctx.fillStyle = isFault ? ACCENT : MUTE;
-        ctx.textAlign = 'right';
-        ctx.fillText('J1', b0[0] - drumW - 6, ringY + 4);
-        ctx.fillText('J2', j2[0] - 16, j2[1] - 10);
-        ctx.textAlign = 'center';
-        const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 13) : (j3[1] - 13);
-        ctx.fillText('J3', j3[0] + 10, j3LabelY);
-        ctx.fillText('J4', j4x + fnx * 16, j4y + fny * 16 + 3);
+        ctx.fillStyle = theme.isFault ? PAL.fault : PAL.mute;
         ctx.textAlign = 'left';
-        ctx.fillText('J5', jw[0] + 10, jw[1] - 7);
-        ctx.fillStyle = toolCol;
-        ctx.fillText('J6', tc[0] + 11, tc[1] + 4);
+        ctx.fillText('J1', b0[0] + drumW + 8, ringY + 4);
+        ctx.textAlign = 'right';
+        ctx.fillText('J2', j2[0] - 18, j2[1] - 12);
+        ctx.textAlign = 'center';
+        const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 14) : (j3[1] - 14);
+        ctx.fillText('J3', j3[0] + 10, j3LabelY);
+        ctx.fillText('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText('J5', jw[0] + 11, jw[1] - 7);
+        ctx.fillStyle = working && !theme.isFault ? PAL.arcCore : (theme.isFault ? PAL.fault : PAL.mute);
+        ctx.fillText('J6', tc[0] + 12, tc[1] + 4);
     }
 }
 
 function drawLineBoard(geom, duty, t, mtrIn) {
     ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = PAL.paper;
     ctx.fillRect(0, 0, W, H);
     ctx.setLineDash([]);
     ctx.lineCap = 'butt';
@@ -2277,140 +2839,243 @@ function drawLineBoard(geom, duty, t, mtrIn) {
     const n = Math.max(1, gates.length);
     const mtr = mtrIn || lineMetrics();
     const focusSt = activeRobotStation(gates, mtr);
-    const beltY = 260;
-    const armBaseY = 232;
+    const colSpan = 1768 / n;
+    const guardTopY = 128;
+    const armBaseY = 266;
+    const beltY = 298;
     const bufCap = params.pull ? 1 : 2;
     const beltPos = lineState.beltPos || 0;
     const lineFault = mtr.down || mtr.andon;
 
-    ctx.fillStyle = INK;
+    /* ---- Section Header ---- */
+    ctx.fillStyle = PAL.ink;
     ctx.font = '600 18px ' + SANS;
     ctx.letterSpacing = '6px';
     ctx.textAlign = 'left';
-    ctx.fillText('PROCESS LINE', 96, 66);
+    ctx.fillText('PROCESS LINE', 96, 56);
     ctx.letterSpacing = '0px';
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 15px ' + MONO;
     ctx.textAlign = 'right';
     const leanTag = (params.pull ? ('PULL ' + params.kanban) : 'PUSH')
         + '  ·  ' + (params.batch === 1 ? 'HEIJUNKA' : ('BATCH ' + params.batch))
         + '  ·  SMED ' + params.smed + 'S'
         + '  ·  ' + geom.site.toUpperCase();
-    ctx.fillText(leanTag, 1864, 64);
+    ctx.fillText(leanTag, 1864, 54);
 
-    /* ---- Moving Conveyor Bed, Drive Rollers, and Cleats ---- */
-    ctx.strokeStyle = lineFault ? ACCENT : INK;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(96.5, beltY - 22.5, 1768, 44);
+    /* ---- 1. Architectural Bay Floor, Safety Perimeter Guarding & Expansion Joints ---- */
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(96, guardTopY, 1768, armBaseY - guardTopY + 14);
+    ctx.fillStyle = PAL.floorDeep;
+    ctx.fillRect(96, armBaseY - 8, 1768, 22);
 
-    /* Left & right conveyor drive rollers with live rotation spoke */
-    const rollAng = beltPos * 0.08;
-    [110, 1850].forEach(rx => {
-        ctx.fillStyle = PAPER;
+    /* Batched perimeter wire-mesh safety guarding backdrop (1 draw call!) */
+    ctx.strokeStyle = PAL.guardLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 108; gx < 1860; gx += 18) {
+        ctx.moveTo(gx, guardTopY + 4);
+        ctx.lineTo(gx, armBaseY - 8);
+    }
+    for (let gy = guardTopY + 26; gy < armBaseY - 12; gy += 28) {
+        ctx.moveTo(96, gy);
+        ctx.lineTo(1864, gy);
+    }
+    ctx.stroke();
+
+    /* Horizontal steel guard top rail & dado rail */
+    ctx.fillStyle = PAL.steelMid;
+    ctx.fillRect(96, guardTopY, 1768, 4);
+    ctx.fillStyle = PAL.steelHi;
+    ctx.fillRect(96, guardTopY, 1768, 1.5);
+    ctx.strokeStyle = PAL.floorLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(96, armBaseY - 8.5);
+    ctx.lineTo(1864, armBaseY - 8.5);
+    ctx.moveTo(96, armBaseY + 1.5);
+    ctx.lineTo(1864, armBaseY + 1.5);
+    ctx.stroke();
+
+    /* Guarding stanchion posts & concrete floor expansion joints between bays */
+    for (let i = 0; i <= n; i++) {
+        const px = Math.round(96 + i * colSpan);
+        ctx.fillStyle = PAL.guardPost;
+        ctx.fillRect(px - 2.5, guardTopY - 2, 5, armBaseY - guardTopY - 4);
+        ctx.fillStyle = PAL.steelHi;
+        ctx.fillRect(px - 2.5, guardTopY - 2, 1.6, armBaseY - guardTopY - 4);
+        /* Foot baseplate with subtle safety ochre stripe */
+        ctx.fillStyle = PAL.fanucMid;
+        ctx.fillRect(px - 4.5, armBaseY - 12, 9, 4);
+        ctx.strokeStyle = PAL.floorLine;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(rx, beltY, 13, 0, Math.PI * 2);
+        ctx.moveTo(px + 0.5, armBaseY - 8);
+        ctx.lineTo(px + 0.5, armBaseY + 14);
+        ctx.stroke();
+    }
+
+    /* ---- 2. Detailed Cylindrical Roller Conveyor ---- */
+    /* Cool cast floor shadow beneath conveyor frame */
+    ctx.fillStyle = PAL.castShadow;
+    ctx.fillRect(102, beltY + 24, 1764, 7);
+
+    /* Conveyor recess bed */
+    ctx.fillStyle = '#dfe3e7';
+    ctx.fillRect(96, beltY - 22, 1768, 44);
+
+    /* Closely spaced scrolling cylindrical steel rollers (batched highlights + shadows) */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(128, beltY - 16, 1704, 32);
+    ctx.clip();
+    const rollerPitch = 16;
+    const rOff = beltPos % rollerPitch;
+    /* Roller body cylinders */
+    ctx.fillStyle = '#aeb6be';
+    for (let rx = 122 + rOff; rx < 1838; rx += rollerPitch) {
+        ctx.fillRect(rx, beltY - 15, 10, 30);
+    }
+    /* Warm top-left specular sheen on each roller */
+    ctx.fillStyle = '#dde2e6';
+    for (let rx = 123 + rOff; rx < 1838; rx += rollerPitch) {
+        ctx.fillRect(rx, beltY - 15, 3, 30);
+    }
+    /* Cool underside shadow on each roller */
+    ctx.fillStyle = '#68717b';
+    for (let rx = 129 + rOff; rx < 1838; rx += rollerPitch) {
+        ctx.fillRect(rx, beltY - 15, 3, 30);
+    }
+    /* Center guide wear strips */
+    ctx.fillStyle = lineFault ? 'rgba(163,50,38,0.22)' : 'rgba(37,43,51,0.16)';
+    ctx.fillRect(128, beltY - 10, 1704, 2);
+    ctx.fillRect(128, beltY + 8, 1704, 2);
+    ctx.restore();
+
+    /* Extruded brushed-aluminum upper & lower conveyor side rails */
+    const railColor = lineFault ? PAL.fault : PAL.slate;
+    const railHi = lineFault ? '#cc6c62' : PAL.steelHi;
+    [beltY - 23, beltY + 17].forEach(ry => {
+        ctx.fillStyle = railColor;
+        ctx.fillRect(96, ry, 1768, 6);
+        ctx.fillStyle = railHi;
+        ctx.fillRect(96, ry, 1768, 2);
+        ctx.strokeStyle = lineFault ? PAL.fault : PAL.ink;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(96.5, ry + 0.5, 1767, 5);
+    });
+
+    /* Left & right machined drive-head end housings with rotating spoked pulleys */
+    const rollAng = beltPos * 0.085;
+    [112, 1848].forEach(rx => {
+        ctx.fillStyle = PAL.slate;
+        ctx.fillRect(rx - 16, beltY - 23, 32, 46);
+        ctx.fillStyle = PAL.steelMid;
+        ctx.fillRect(rx - 15, beltY - 22, 10, 44);
+        ctx.strokeStyle = lineFault ? PAL.fault : PAL.ink;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(rx - 15.5, beltY - 22.5, 31, 45);
+        /* Rotating spoked drive drum */
+        ctx.fillStyle = PAL.paper;
+        ctx.beginPath();
+        ctx.arc(rx, beltY, 11.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = lineFault ? ACCENT : INK;
+        ctx.strokeStyle = lineFault ? PAL.fault : PAL.ink;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(rx - Math.cos(rollAng) * 9, beltY - Math.sin(rollAng) * 9);
-        ctx.lineTo(rx + Math.cos(rollAng) * 9, beltY + Math.sin(rollAng) * 9);
+        for (let sp = 0; sp < 2; sp++) {
+            const a = rollAng + sp * (Math.PI / 2);
+            ctx.moveTo(rx - Math.cos(a) * 8.5, beltY - Math.sin(a) * 8.5);
+            ctx.lineTo(rx + Math.cos(a) * 8.5, beltY + Math.sin(a) * 8.5);
+        }
         ctx.stroke();
+        ctx.fillStyle = lineFault ? PAL.fault : PAL.slate;
+        ctx.beginPath();
+        ctx.arc(rx, beltY, 3, 0, Math.PI * 2);
+        ctx.fill();
     });
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(126, beltY - 19, 1708, 38);
-    ctx.clip();
-    ctx.strokeStyle = lineFault ? 'rgba(31,74,43,0.45)' : 'rgba(17,17,17,0.75)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([12, 20]);
-    ctx.lineDashOffset = -(beltPos % 32);
-    ctx.beginPath();
-    ctx.moveTo(116, beltY - 8);
-    ctx.lineTo(1856, beltY - 8);
-    ctx.moveTo(116, beltY + 8);
-    ctx.lineTo(1856, beltY + 8);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    /* Moving vertical conveyor slat cleats */
-    ctx.strokeStyle = lineFault ? 'rgba(31,74,43,0.22)' : 'rgba(17,17,17,0.16)';
-    ctx.lineWidth = 1;
-    const cleatStep = 44;
-    const offset = beltPos % cleatStep;
-    ctx.beginPath();
-    for (let cx = 126 + offset; cx < 1836; cx += cleatStep) {
-        ctx.moveTo(cx, beltY - 18);
-        ctx.lineTo(cx, beltY + 18);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    /* Floor plinth rule under the row of Fanuc arms */
-    ctx.strokeStyle = 'rgba(17,17,17,0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(96, armBaseY + 0.5);
-    ctx.lineTo(1864, armBaseY + 0.5);
-    ctx.stroke();
-
+    /* ---- 3. Stations: Stack Lights, Fixtures, Fanuc 6-Axis Arms & Status Labels ---- */
     stationHits = [];
-    const colSpan = 1768 / n;
-    const armScale = Math.min(0.080, Math.max(0.054, colSpan / 1920));
+    const armScale = Math.min(0.098, Math.max(0.066, colSpan / 1540));
     const poses = new Array(n);
 
     gates.forEach((st, i) => {
         const x = stationX(i, n);
-        const bw = Math.max(24, Math.min(82, colSpan - 20));
+        const bw = Math.max(26, Math.min(86, colSpan - 22));
         const m = lineState.machines.get(st.rm.n);
         const mode = m ? m.mode : 'starve';
         const isAlert = mode === 'down' || mode === 'andon';
         const isIdle = mode === 'starve';
         const isFocus = focusSt && focusSt.rm.n === st.rm.n;
+        const postX = Math.round(96 + i * colSpan) + 12;
 
-        stationHits.push({ x0: x - colSpan / 2, x1: x + colSpan / 2, y0: 82, y1: 336, roomN: st.rm.n });
+        stationHits.push({ x0: x - colSpan / 2, x1: x + colSpan / 2, y0: 72, y1: 382, roomN: st.rm.n });
 
-        /* Fault bay safety enclosure outline */
+        /* Fault bay illuminated safety light-curtain zone with fine diagonal hatch */
         if (isAlert) {
-            ctx.strokeStyle = 'rgba(31,74,43,0.55)';
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([4, 4]);
-            ctx.strokeRect(x - colSpan * 0.44, 118.5, colSpan * 0.88, 114);
+            const bx0 = x - colSpan * 0.45, by0 = guardTopY + 3, bW = colSpan * 0.90, bH = armBaseY - guardTopY + 4;
+            ctx.fillStyle = PAL.faultSoft;
+            ctx.fillRect(bx0, by0, bW, bH);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(bx0, by0, bW, bH);
+            ctx.clip();
+            ctx.strokeStyle = 'rgba(163,50,38,0.20)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let d = -bH; d < bW + bH; d += 12) {
+                ctx.moveTo(bx0 + d, by0 + bH);
+                ctx.lineTo(bx0 + d + bH, by0);
+            }
+            ctx.stroke();
+            ctx.restore();
+            ctx.strokeStyle = PAL.fault;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 4]);
+            ctx.strokeRect(bx0 + 0.5, by0 + 0.5, bW - 1, bH - 1);
             ctx.setLineDash([]);
         }
 
+        /* 3-lens industrial stack-light tower on station guarding post */
+        drawStackLight(postX, guardTopY, mode, st.degraded);
+
+        /* Station name + cycle progress track */
         if (params.showNames) {
-            ctx.fillStyle = isAlert ? ACCENT : (isIdle ? MUTE : INK);
+            ctx.fillStyle = isAlert ? PAL.fault : (isIdle ? PAL.mute : PAL.ink);
             ctx.font = (n > 13 ? '600 12px ' : '600 14px ') + SANS;
             ctx.textAlign = 'center';
             ctx.letterSpacing = n > 12 ? '0.5px' : '2px';
-            ctx.fillText(st.rm.program, x, 96);
+            ctx.fillText(st.rm.program, x, 84);
             ctx.letterSpacing = '0px';
         }
 
-        /* Cycle progress track */
-        ctx.strokeStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.3)' : INK);
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x - bw / 2 + 0.5, 103.5, bw, 6);
+        ctx.fillStyle = PAL.floor;
+        ctx.fillRect(x - bw / 2, 92, bw, 6);
+        ctx.strokeStyle = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.slate);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x - bw / 2 + 0.5, 92.5, bw - 1, 5);
         let fill = 0;
         if (mode === 'down' || mode === 'andon' || mode === 'block') fill = 1;
         else if (mode === 'run' || mode === 'setup') fill = Math.max(0, Math.min(1, m.u));
         if (fill > 0) {
-            ctx.fillStyle = isAlert ? ACCENT : (mode === 'setup' ? 'rgba(17,17,17,0.38)' : INK);
-            ctx.fillRect(x - bw / 2 + 0.5, 103.5, Math.max(0, bw * fill), 6);
+            ctx.fillStyle = isAlert ? PAL.fault : (mode === 'setup' ? PAL.derate : (st.degraded ? PAL.derate : PAL.fanucMid));
+            ctx.fillRect(x - bw / 2 + 1, 93, Math.max(0, (bw - 2) * fill), 4);
         }
 
-        /* Solve live 6-axis pose and draw recognizable Fanuc articulated arm */
+        /* Station workholding fixture beside the robot pedestal */
+        drawStationFixture(x, armBaseY, st.rm.program, colSpan, isAlert, isIdle);
+
+        /* Solve live 6-axis pose and render painstaking Fanuc articulated arm */
         const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
         poses[i] = pose;
         const q = ik6(pose.pos, pose.pitch, pose.yaw, pose.roll);
         const fk = fk6(q);
         const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
-        const baseX = x - Math.min(22, colSpan * 0.14);
+        const baseX = x - Math.min(34, colSpan * 0.21);
         const projLine = p => [
-            baseX + (p[0] * 0.44 + p[1] * 0.68) * armScale,
+            baseX + (p[0] * 0.56 + p[1] * 0.34) * armScale,
             armBaseY - p[2] * armScale,
         ];
         drawFanucArm({
@@ -2419,65 +3084,73 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             mode,
             working: pose.working,
             holding: pose.holding,
+            sway: pose.sway,
+            toolPulse: pose.toolPulse,
             sku,
             detail: 'line',
         });
 
-        /* Live work-step & maintenance state label under conveyor */
-        ctx.strokeStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.3)' : INK);
+        /* Station index + crisp status readout below conveyor */
+        ctx.strokeStyle = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.slate);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(x, beltY + 22);
-        ctx.lineTo(x, beltY + 34);
+        ctx.moveTo(x, beltY + 23);
+        ctx.lineTo(x, beltY + 33);
         ctx.stroke();
 
-        ctx.fillStyle = isAlert ? ACCENT : (isFocus ? INK : MUTE);
+        ctx.fillStyle = isAlert ? PAL.fault : (isFocus ? PAL.ink : PAL.mute);
         ctx.font = '700 13px ' + MONO;
         ctx.textAlign = 'center';
-        ctx.fillText(pad(i + 1, 2), x, beltY + 49);
+        ctx.fillText(pad(i + 1, 2), x, beltY + 47);
 
         const stateLabel = isAlert
             ? (mode === 'andon' ? 'ANDON' : (st.dueSvc ? ('FLT ' + st.dueSvc) : 'FAULT'))
             : (st.degraded && mode === 'run' ? 'DERATE' : pose.step);
-        ctx.fillStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.42)' : (pose.working ? INK : MUTE));
-        ctx.font = (isAlert ? '700 ' : '700 ') + (n > 13 ? '10.5px ' : '12px ') + MONO;
-        ctx.fillText(stateLabel, x, beltY + 65);
+        const pillCol = isAlert ? PAL.fault
+            : (st.degraded && mode === 'run' ? PAL.derate
+            : (mode === 'setup' ? PAL.derate
+            : (isIdle ? PAL.idleLine
+            : (pose.working ? PAL.run : PAL.slate))));
+        ctx.fillStyle = pillCol;
+        ctx.font = '700 ' + (n > 13 ? '10.5px ' : '11.5px ') + MONO;
+        ctx.fillText(stateLabel, x, beltY + 63);
 
-        /* Subtle maintenance horizon / PM cue tied to register orders */
+        /* Maintenance horizon / PM indicator bar */
         if (isAlert) {
-            ctx.fillStyle = ACCENT;
-            ctx.fillRect(x - 16, beltY + 70, 32, 3);
+            ctx.fillStyle = PAL.fault;
+            ctx.fillRect(x - 18, beltY + 68, 36, 3);
         } else if (st.crew || st.horizonCrew) {
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(x - 5.5, beltY + 69.5, 11, 5);
+            ctx.strokeStyle = PAL.slate;
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(x - 5.5, beltY + 67.5, 11, 5);
         } else if (st.degraded || st.horizonOpen) {
-            ctx.fillStyle = 'rgba(17,17,17,0.55)';
-            ctx.fillRect(x - 10, beltY + 70, 20, 2.5);
+            ctx.fillStyle = PAL.derate;
+            ctx.fillRect(x - 11, beltY + 68, 22, 2.5);
         } else if (st.pm) {
-            ctx.strokeStyle = 'rgba(17,17,17,0.45)';
+            ctx.strokeStyle = PAL.mute;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(x - 5, beltY + 72);
-            ctx.lineTo(x + 5, beltY + 72);
-            ctx.moveTo(x, beltY + 69);
-            ctx.lineTo(x, beltY + 75);
+            ctx.moveTo(x - 5, beltY + 70);
+            ctx.lineTo(x + 5, beltY + 70);
+            ctx.moveTo(x, beltY + 67);
+            ctx.lineTo(x, beltY + 73);
             ctx.stroke();
         }
 
+        /* Active cell selection bracket */
         if (isFocus) {
-            ctx.strokeStyle = isAlert ? ACCENT : INK;
+            ctx.strokeStyle = isAlert ? PAL.fault : PAL.ink;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(x - 20, 333);
-            ctx.lineTo(x - 20, 338);
-            ctx.lineTo(x + 20, 338);
-            ctx.lineTo(x + 20, 333);
+            ctx.moveTo(x - 22, beltY + 74);
+            ctx.lineTo(x - 22, beltY + 79);
+            ctx.lineTo(x + 22, beltY + 79);
+            ctx.lineTo(x + 22, beltY + 74);
             ctx.stroke();
         }
     });
 
-    /* Supermarket queue slots and parts seated at stations on the belt */
+    /* ---- 4. Supermarket Queue Slots & Parts Seated on the Roller Conveyor ---- */
     gates.forEach((st, i) => {
         const m = lineState.machines.get(st.rm.n);
         if (!m) return;
@@ -2485,28 +3158,28 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         const pose = poses[i];
         for (let k = 0; k < bufCap; k++) {
             const qx = x - 34 - k * 20;
-            if (qx < 126) continue;
-            ctx.strokeStyle = 'rgba(17,17,17,0.22)';
+            if (qx < 130) continue;
+            ctx.strokeStyle = 'rgba(24,27,31,0.28)';
             ctx.lineWidth = 1;
             ctx.strokeRect(Math.round(qx - 9) + 0.5, beltY - 9.5, 18, 18);
         }
-        /* Hide belt part while a pick-and-place arm is physically lifting/carrying it */
+        /* Hide conveyor part while a pick-and-place arm is physically carrying it */
         if (m.busy && !(pose && pose.holding)) {
             drawSkuPart(x, beltY, 20, m.busy.sku, m.mode === 'down' || m.mode === 'andon');
         }
         m.queue.forEach((part, k) => {
             const qx = x - 34 - k * 20;
-            if (qx < 126) return;
+            if (qx < 130) return;
             drawSkuPart(qx, beltY, 16, part.sku, false);
         });
         if (lineState.marks.some(mark => mark.i === i)) {
-            ctx.strokeStyle = ACCENT;
+            ctx.strokeStyle = PAL.fault;
             ctx.lineWidth = 2;
-            ctx.strokeRect(x - 8.5, beltY - 40.5, 16, 16);
+            ctx.strokeRect(x - 8.5, beltY - 38.5, 16, 16);
         }
     });
 
-    /* Parts actively riding the moving conveyor station-to-station */
+    /* Parts actively riding the moving roller conveyor station-to-station */
     const inTransit = lineState.inTransit || [];
     for (let k = 0; k < inTransit.length; k++) {
         const tr = inTransit[k];
@@ -2523,16 +3196,16 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         const ex = exiting[k];
         const xFrom = stationX(ex.fromI, n) + 14;
         const frac = Math.max(0, Math.min(1, ex.elapsed / Math.max(0.05, ex.dur)));
-        const px = xFrom + (1836 - xFrom) * frac;
+        const px = xFrom + (1828 - xFrom) * frac;
         drawSkuPart(px, beltY, 17, ex.part.sku, false);
     }
 
-    /* CONWIP pull signal return loop from PACK back to DOCK. */
+    /* CONWIP pull signal return loop from PACK back to DOCK */
     if (params.pull) {
-        const yLoop = 354;
+        const yLoop = 394;
         const xStart = stationX(n - 1, n);
         const xEnd = stationX(0, n);
-        ctx.strokeStyle = 'rgba(17,17,17,0.38)';
+        ctx.strokeStyle = 'rgba(24,27,31,0.32)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([8, 8]);
         ctx.beginPath();
@@ -2540,7 +3213,7 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         ctx.lineTo(xEnd, yLoop);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = PAL.slate;
         ctx.beginPath();
         ctx.moveTo(xEnd + 10, yLoop - 5);
         ctx.lineTo(xEnd, yLoop);
@@ -2552,12 +3225,12 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             const cx = xEnd + 24 + k * 14;
             if (cx > xStart - 240) break;
             if (k < mtr.wip) {
-                ctx.fillStyle = INK;
+                ctx.fillStyle = PAL.slate;
                 ctx.fillRect(cx, yLoop - 4, 8, 8);
             } else {
-                ctx.fillStyle = PAPER;
+                ctx.fillStyle = PAL.paper;
                 ctx.fillRect(cx, yLoop - 4, 8, 8);
-                ctx.strokeStyle = INK;
+                ctx.strokeStyle = PAL.slate;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(cx + 0.5, yLoop - 3.5, 7, 7);
             }
@@ -2565,9 +3238,9 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         const label = 'CONWIP  ' + pad(mtr.wip, 2) + '/' + pad(params.kanban, 2) + '  (' + freeCards + ' FREE)';
         ctx.font = '400 13px ' + MONO;
         const tw = ctx.measureText(label).width;
-        ctx.fillStyle = PAPER;
+        ctx.fillStyle = PAL.paper;
         ctx.fillRect(xStart - tw - 22, yLoop - 9, tw + 20, 18);
-        ctx.fillStyle = MUTE;
+        ctx.fillStyle = PAL.mute;
         ctx.textAlign = 'right';
         ctx.fillText(label, xStart - 10, yLoop + 4);
     }
@@ -2588,8 +3261,8 @@ function drawFigures(m) {
         ['03  WIP', pad(m.wip, 2), (m.little > 0.05 ? ('L ' + m.little.toFixed(1)) : 'ON LINE') + '  ·  W0 ' + m.w0.toFixed(1), Math.min(1, m.wip / maxWip), false],
         ['04  OEE', pad(Math.round(m.oee * 100), 2), m.block + (m.down ? ' · FAULT' : (m.andon ? ' · ANDON' : (' · VA ' + Math.round(m.vaRatio * 100) + '%'))), m.oee, m.down || m.andon || m.oee < 0.5],
     ];
-    const y = 374;
-    ctx.strokeStyle = INK;
+    const y = 414;
+    ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(96, y);
@@ -2598,67 +3271,69 @@ function drawFigures(m) {
     cards.forEach((c, i) => {
         const x = 96 + i * 442;
         if (i) {
-            ctx.strokeStyle = 'rgba(17,17,17,0.18)';
+            ctx.strokeStyle = PAL.floorLine;
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(x - 24, y + 20);
-            ctx.lineTo(x - 24, y + 148);
+            ctx.moveTo(x - 24, y + 16);
+            ctx.lineTo(x - 24, y + 124);
             ctx.stroke();
         }
-        ctx.fillStyle = MUTE;
-        ctx.font = '600 15px ' + SANS;
+        ctx.fillStyle = PAL.mute;
+        ctx.font = '600 14px ' + SANS;
         ctx.textAlign = 'left';
         ctx.letterSpacing = '3px';
-        ctx.fillText(c[0], x, y + 40);
+        ctx.fillText(c[0], x, y + 32);
         ctx.letterSpacing = '0px';
-        ctx.fillStyle = c[4] ? ACCENT : INK;
-        ctx.font = '700 58px ' + MONO;
-        ctx.fillText(c[1], x, y + 106);
-        ctx.fillStyle = MUTE;
-        ctx.font = '400 15px ' + MONO;
-        ctx.fillText(c[2], x, y + 134);
+        ctx.fillStyle = c[4] ? PAL.fault : PAL.ink;
+        ctx.font = '700 50px ' + MONO;
+        ctx.fillText(c[1], x, y + 88);
+        ctx.fillStyle = PAL.mute;
+        ctx.font = '400 14px ' + MONO;
+        ctx.fillText(c[2], x, y + 112);
         const bw = 280;
-        ctx.fillStyle = 'rgba(17,17,17,0.12)';
-        ctx.fillRect(x, y + 148, bw, 4);
-        ctx.fillStyle = c[4] ? ACCENT : INK;
-        ctx.fillRect(x, y + 148, Math.max(0, bw * c[3]), 4);
+        ctx.fillStyle = PAL.floorDeep;
+        ctx.fillRect(x, y + 124, bw, 4);
+        ctx.fillStyle = c[4] ? PAL.fault : (i === 0 ? PAL.run : PAL.slate);
+        ctx.fillRect(x, y + 124, Math.max(0, bw * c[3]), 4);
     });
 }
 
 function drawRobotBay(st, mtr) {
-    const topY = 552;
-    ctx.strokeStyle = INK;
+    const topY = 556;
+    ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(96, topY);
     ctx.lineTo(1864, topY);
     ctx.moveTo(954, topY);
-    ctx.lineTo(954, 1026);
+    ctx.lineTo(954, 1028);
     ctx.stroke();
 
     if (!st) return;
     const m = lineState.machines.get(st.rm.n);
     const tel = robotCellTelemetry(st, m);
-    const col = tel.down ? ACCENT : INK;
+    const theme = armTheme(tel.mode);
 
-    ctx.fillStyle = INK;
+    ctx.fillStyle = PAL.ink;
     ctx.font = '600 16px ' + SANS;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
-    ctx.fillText('6-AXIS CELL', 96, 580);
+    ctx.fillText('6-AXIS CELL', 96, 584);
     ctx.letterSpacing = '0px';
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 15px ' + MONO;
-    ctx.fillText(tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku, 242, 580);
+    ctx.fillText(tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku, 242, 584);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = tel.down ? ACCENT : (tel.working ? INK : MUTE);
+    ctx.fillStyle = tel.down ? PAL.fault : (tel.degraded ? PAL.derate : (tel.working ? PAL.run : PAL.mute));
     ctx.font = '700 15px ' + MONO;
-    ctx.fillText(tel.phase + (tel.degraded ? ' · DERATE' : ''), 930, 580);
+    ctx.fillText(tel.phase + (tel.degraded ? ' · DERATE' : ''), 930, 584);
 
     /* ---- Side Elevation (R-Z plane) ---- */
-    const ex = 96, ey = 598, ew = 460, eh = 268;
-    ctx.strokeStyle = tel.down ? ACCENT : INK;
+    const ex = 96, ey = 600, ew = 462, eh = 268;
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(ex, ey, ew, eh);
+    ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(ex + 0.5, ey + 0.5, ew, eh);
 
@@ -2667,17 +3342,36 @@ function drawRobotBay(st, mtr) {
     ctx.rect(ex + 1, ey + 1, ew - 2, eh - 2);
     ctx.clip();
 
-    const ox = ex + 66, oy = ey + eh - 30;
-    const sc = 0.165;
+    const ox = ex + 74, oy = ey + eh - 30;
+    const sc = 0.168;
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
 
-    /* Floor datum and reach envelope */
-    ctx.strokeStyle = 'rgba(17,17,17,0.16)';
+    /* Architectural bay floor band & subtle reference drafting grid */
+    ctx.fillStyle = PAL.floorDeep;
+    ctx.fillRect(ex + 1, oy, ew - 2, ey + eh - oy - 1);
+    ctx.strokeStyle = PAL.floorLine;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(ex + 12, oy);
-    ctx.lineTo(ex + ew - 12, oy);
+    for (let gx = ex + 44; gx < ex + ew; gx += 44) {
+        ctx.moveTo(gx, ey + 1);
+        ctx.lineTo(gx, oy);
+    }
+    for (let gy = oy - 44; gy > ey + 4; gy -= 44) {
+        ctx.moveTo(ex + 1, gy);
+        ctx.lineTo(ex + ew - 1, gy);
+    }
     ctx.stroke();
+
+    /* Floor datum + reach envelope arc */
+    ctx.strokeStyle = PAL.steelMid;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ex + 8, oy + 0.5);
+    ctx.lineTo(ex + ew - 8, oy + 0.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(67,76,86,0.22)';
+    ctx.lineWidth = 1;
     ctx.setLineDash([5, 6]);
     ctx.beginPath();
     const reachR = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * sc;
@@ -2685,20 +3379,41 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Fixture table + workpiece */
+    /* Fault safety-curtain hatch overlay inside cell elevation */
+    if (tel.down) {
+        ctx.fillStyle = PAL.faultSoft;
+        ctx.fillRect(ex + 1, ey + 1, ew - 2, oy - ey - 1);
+    }
+
+    /* Detailed machined fixture table + cast shadow + workpiece */
     const fx0 = ox + 840 * sc, fx1 = ox + 1240 * sc, fy = oy - 470 * sc;
-    ctx.strokeStyle = 'rgba(17,17,17,0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(fx0, fy, fx1 - fx0, oy - fy);
+    const fw = fx1 - fx0;
+    ctx.fillStyle = PAL.castShadow;
+    ctx.fillRect(fx0 + 10, oy - 3, fw + 4, 6);
+    /* Steel legs & cross brace */
+    ctx.fillStyle = PAL.slate;
+    ctx.fillRect(fx0 + 4, fy + 8, 7, oy - fy - 8);
+    ctx.fillRect(fx1 - 11, fy + 8, 7, oy - fy - 8);
+    ctx.fillRect(fx0 + 11, oy - 24, fw - 22, 5);
+    /* Machined top anvil plate */
+    ctx.fillStyle = PAL.steelMid;
+    ctx.fillRect(fx0, fy, fw, 9);
+    ctx.fillStyle = PAL.steelHi;
+    ctx.fillRect(fx0, fy, fw, 3);
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(fx0 + 0.5, fy + 0.5, fw - 1, 8);
+    /* Clamping nests */
+    ctx.fillStyle = PAL.fanucSh;
+    ctx.fillRect(fx0 + 6, fy - 7, 6, 7);
+    ctx.fillRect(fx1 - 12, fy - 7, 6, 7);
     if (!tel.holding) {
-        ctx.fillStyle = 'rgba(17,17,17,0.08)';
-        ctx.fillRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
-        ctx.strokeRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
+        drawSkuPart((fx0 + fx1) * 0.5, fy - 11, 20, tel.sku, tel.down);
     }
 
     /* Process path trail projected to R-Z */
-    ctx.strokeStyle = 'rgba(17,17,17,0.32)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(67,76,86,0.38)';
+    ctx.lineWidth = 1.4;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
@@ -2709,7 +3424,7 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Full Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
+    /* Hero Full-Anatomy Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
     drawFanucArm({
         fk: tel.fk,
         q: tel.q,
@@ -2718,6 +3433,8 @@ function drawRobotBay(st, mtr) {
         mode: tel.mode,
         working: tel.working,
         holding: tel.holding,
+        sway: tel.sway,
+        toolPulse: tel.toolPulse,
         sku: tel.sku,
         detail: 'cell',
         topLimit: ey,
@@ -2725,12 +3442,12 @@ function drawRobotBay(st, mtr) {
 
     const tc = projRZ(tel.fk.tcp);
     if (tel.working && !tel.down) {
-        ctx.strokeStyle = ACCENT;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(Math.round(tc[0] - 9) + 0.5, Math.round(tc[1] - 9) + 0.5, 18, 18);
+        ctx.strokeStyle = PAL.arcCore;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(Math.round(tc[0] - 10) + 0.5, Math.round(tc[1] - 10) + 0.5, 20, 20);
     }
 
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 13px ' + MONO;
     ctx.textAlign = 'left';
     const tcp = tel.fk.tcp;
@@ -2738,8 +3455,10 @@ function drawRobotBay(st, mtr) {
     ctx.restore();
 
     /* ---- Top Plan View (X-Y plane) ---- */
-    const px0 = 574, py0 = 598, pw = 356, ph = 268;
-    ctx.strokeStyle = tel.down ? ACCENT : INK;
+    const px0 = 576, py0 = 600, pw = 354, ph = 268;
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(px0, py0, pw, ph);
+    ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(px0 + 0.5, py0 + 0.5, pw, ph);
 
@@ -2753,38 +3472,55 @@ function drawRobotBay(st, mtr) {
     const projXY = p => [pcx + p[0] * psc, pcy - p[1] * psc];
 
     /* Safety light curtain perimeter */
-    ctx.strokeStyle = tel.down ? ACCENT : 'rgba(17,17,17,0.22)';
-    ctx.lineWidth = tel.down ? 2 : 1;
-    ctx.setLineDash([6, 6]);
+    if (tel.down) {
+        ctx.fillStyle = PAL.faultSoft;
+        ctx.fillRect(px0 + 12, py0 + 12, pw - 24, ph - 40);
+    }
+    ctx.strokeStyle = tel.down ? PAL.fault : 'rgba(67,76,86,0.28)';
+    ctx.lineWidth = tel.down ? 2 : 1.1;
+    ctx.setLineDash([6, 5]);
     ctx.strokeRect(px0 + 12.5, py0 + 12.5, pw - 25, ph - 40);
     ctx.setLineDash([]);
 
-    /* Conveyor pass-through and workpiece footprint */
+    /* Conveyor roller lane pass-through */
     const convX = pcx + 1040 * psc;
-    ctx.strokeStyle = 'rgba(17,17,17,0.22)';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#e5e7ea';
+    ctx.fillRect(convX - 34, py0 + 14, 68, ph - 42);
+    ctx.strokeStyle = PAL.guardLine;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(convX - 36, py0 + 14);
-    ctx.lineTo(convX - 36, py0 + ph - 28);
-    ctx.moveTo(convX + 36, py0 + 14);
-    ctx.lineTo(convX + 36, py0 + ph - 28);
+    for (let cy = py0 + 22; cy < py0 + ph - 30; cy += 12) {
+        ctx.moveTo(convX - 32, cy);
+        ctx.lineTo(convX + 32, cy);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = PAL.slate;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(convX - 34, py0 + 14);
+    ctx.lineTo(convX - 34, py0 + ph - 28);
+    ctx.moveTo(convX + 34, py0 + 14);
+    ctx.lineTo(convX + 34, py0 + ph - 28);
     ctx.stroke();
 
     /* SMED tool-changer dock rack */
     const rack = projXY([690, -470, 0]);
-    ctx.strokeStyle = 'rgba(17,17,17,0.45)';
-    ctx.strokeRect(rack[0] - 10, rack[1] - 7, 20, 14);
+    ctx.fillStyle = PAL.steelHi;
+    ctx.fillRect(rack[0] - 11, rack[1] - 7, 22, 14);
+    ctx.strokeStyle = PAL.slate;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(rack[0] - 11, rack[1] - 7, 22, 14);
 
     /* J1 waist sweep arc */
-    ctx.strokeStyle = 'rgba(17,17,17,0.22)';
+    ctx.strokeStyle = 'rgba(67,76,86,0.24)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65);
     ctx.stroke();
 
     /* Process path projected to X-Y */
-    ctx.strokeStyle = 'rgba(17,17,17,0.32)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(67,76,86,0.38)';
+    ctx.lineWidth = 1.4;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
@@ -2795,52 +3531,77 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Top-down Fanuc arm links + J1 turret yaw index + J6 flange spin cross */
-    const planCol = tel.down ? ACCENT : (tel.mode === 'starve' ? 'rgba(17,17,17,0.36)' : INK);
+    /* Top-down Fanuc arm links (ochre/slate) + J1 turret yaw index + J6 flange spin cross */
     const q0 = projXY(tel.fk.p0);
     const q2 = projXY(tel.fk.p2);
     const q3 = projXY(tel.fk.p3);
     const qw = projXY(tel.fk.pw);
     const qt = projXY(tel.fk.tcp);
 
-    ctx.strokeStyle = planCol;
-    ctx.fillStyle = PAPER;
-    ctx.lineWidth = 2;
+    /* Top-down base cast shadow */
+    ctx.fillStyle = PAL.castShadow;
     ctx.beginPath();
-    ctx.arc(q0[0], q0[1], 16, 0, Math.PI * 2);
+    ctx.arc(q0[0] + 4, q0[1] + 4, 21, 0, Math.PI * 2);
     ctx.fill();
+
+    /* Bolted square floor baseplate in plan */
+    ctx.fillStyle = theme.slate;
+    ctx.fillRect(q0[0] - 18, q0[1] - 18, 36, 36);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(q0[0] - 18, q0[1] - 18, 36, 36);
+
+    /* J1 circular turntable in plan */
+    ctx.fillStyle = theme.mid;
+    ctx.beginPath();
+    ctx.arc(q0[0], q0[1], 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
     /* J1 waist orientation pointer on top-down turret */
     ctx.beginPath();
     ctx.moveTo(q0[0], q0[1]);
-    ctx.lineTo(q0[0] + Math.cos(-tel.q[0]) * 16, q0[1] + Math.sin(-tel.q[0]) * 16);
+    ctx.lineTo(q0[0] + Math.cos(-tel.q[0]) * 14.5, q0[1] + Math.sin(-tel.q[0]) * 14.5);
     ctx.stroke();
 
-    ctx.lineWidth = 5;
+    /* Top-down ochre Link 2 + Link 3 + slate wrist */
     ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 9;
     ctx.beginPath();
     ctx.moveTo(q0[0], q0[1]);
     ctx.lineTo(q2[0], q2[1]);
     ctx.lineTo(q3[0], q3[1]);
     ctx.stroke();
-    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = theme.mid;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 6.5;
     ctx.beginPath();
     ctx.moveTo(q3[0], q3[1]);
     ctx.lineTo(qw[0], qw[1]);
     ctx.stroke();
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.hi;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.lineWidth = 2.6;
     ctx.lineCap = 'butt';
+    ctx.strokeStyle = theme.slate;
     ctx.beginPath();
     ctx.moveTo(qw[0], qw[1]);
     ctx.lineTo(qt[0], qt[1]);
     ctx.stroke();
 
     /* J6 rotating flange cross on top-down TCP */
-    const r6 = 7;
+    const r6 = 7.5;
     const c6 = Math.cos(tel.q[5]) * r6, s6 = Math.sin(tel.q[5]) * r6;
-    ctx.strokeStyle = tel.working ? ACCENT : planCol;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = tel.working && !tel.down ? PAL.arcCore : theme.line;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(qt[0] - c6, qt[1] - s6);
     ctx.lineTo(qt[0] + c6, qt[1] + s6);
@@ -2848,10 +3609,10 @@ function drawRobotBay(st, mtr) {
     ctx.lineTo(qt[0] - s6, qt[1] + c6);
     ctx.stroke();
 
-    ctx.fillStyle = tel.working ? ACCENT : planCol;
+    ctx.fillStyle = tel.working && !tel.down ? PAL.arcCore : (tel.down ? PAL.fault : PAL.ink);
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
 
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 13px ' + MONO;
     ctx.textAlign = 'left';
     ctx.fillText('PLAN X-Y  ·  μ ' + tel.mu.toFixed(2) + (tel.mu < 0.18 ? ' SINGULAR' : ' CLEAR'), px0 + 12, py0 + ph - 10);
@@ -2860,7 +3621,7 @@ function drawRobotBay(st, mtr) {
     /* ---- 6-Axis Joint Telemetry Strip (J1..J6) ---- */
     const jy = 884;
     const jwCol = 834 / 6;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(96, jy);
@@ -2871,11 +3632,11 @@ function drawRobotBay(st, mtr) {
         const spec = JOINT_SPEC[j];
         const x = 96 + j * jwCol;
         if (j) {
-            ctx.strokeStyle = 'rgba(17,17,17,0.14)';
+            ctx.strokeStyle = PAL.floorLine;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(x, jy + 10);
-            ctx.lineTo(x, 1022);
+            ctx.lineTo(x, 1024);
             ctx.stroke();
         }
         const deg = tel.q[j] * 180 / Math.PI;
@@ -2886,27 +3647,27 @@ function drawRobotBay(st, mtr) {
         const hot = tel.down || tFrac > 0.85 || (j === 4 && Math.abs(Math.sin(tel.q[4])) < 0.16);
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = hot ? ACCENT : INK;
+        ctx.fillStyle = hot ? PAL.fault : PAL.ink;
         ctx.font = '700 13px ' + MONO;
         ctx.fillText(spec.id, x + 8, jy + 26);
-        ctx.fillStyle = MUTE;
+        ctx.fillStyle = PAL.mute;
         ctx.font = '600 11px ' + SANS;
         ctx.fillText(spec.role, x + 36, jy + 26);
 
         const sign = deg >= 0 ? '+' : '−';
         const degStr = sign + String(Math.round(Math.abs(deg))).padStart(3, '0') + '°';
-        ctx.fillStyle = hot ? ACCENT : INK;
+        ctx.fillStyle = hot ? PAL.fault : PAL.ink;
         ctx.font = '700 22px ' + MONO;
         ctx.fillText(degStr, x + 8, jy + 60);
 
         /* Joint velocity utilization track */
         const bw = jwCol - 20;
-        ctx.fillStyle = 'rgba(17,17,17,0.12)';
+        ctx.fillStyle = PAL.floorDeep;
         ctx.fillRect(x + 8, jy + 74, bw, 4);
-        ctx.fillStyle = hot ? ACCENT : INK;
+        ctx.fillStyle = hot ? PAL.fault : PAL.fanucMid;
         ctx.fillRect(x + 8, jy + 74, Math.max(0, bw * wFrac), 4);
 
-        ctx.fillStyle = MUTE;
+        ctx.fillStyle = PAL.mute;
         ctx.font = '400 13px ' + MONO;
         ctx.fillText(Math.round(trq) + ' Nm', x + 8, jy + 100);
         ctx.fillText(Math.round(wDeg) + ' °/s', x + 8, jy + 120);
@@ -2915,25 +3676,25 @@ function drawRobotBay(st, mtr) {
 
 function drawYamazumi(gates, mtr) {
     const x0 = 978, x1 = 1864, w = x1 - x0;
-    const y = 580;
-    const plotY = 602, plotH = 180;
+    const y = 584;
+    const plotY = 604, plotH = 180;
     const n = gates.length || 1;
     const maxCol = Math.max(mtr.takt * 1.6, ...gates.map(st => expectedCycle(st).total), 1) * 1.15;
 
-    ctx.fillStyle = INK;
+    ctx.fillStyle = PAL.ink;
     ctx.font = '600 16px ' + SANS;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
     ctx.fillText('YAMAZUMI', x0, y);
     ctx.letterSpacing = '0px';
 
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 14px ' + MONO;
     ctx.textAlign = 'right';
     ctx.fillText('VA · NVA · SMED   ·   VA RATIO ' + Math.round(mtr.vaRatio * 100) + '%', x1, y);
 
     /* Plot frame bottom baseline */
-    ctx.strokeStyle = 'rgba(17,17,17,0.22)';
+    ctx.strokeStyle = PAL.floorLine;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x0, plotY + plotH);
@@ -2942,13 +3703,13 @@ function drawYamazumi(gates, mtr) {
 
     /* Horizontal Takt line */
     const taktY = plotY + plotH - (mtr.takt / maxCol) * plotH;
-    ctx.strokeStyle = mtr.overTakt ? ACCENT : INK;
+    ctx.strokeStyle = mtr.overTakt ? PAL.fault : PAL.slate;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x0 + 88, taktY);
     ctx.lineTo(x1, taktY);
     ctx.stroke();
-    ctx.fillStyle = mtr.overTakt ? ACCENT : MUTE;
+    ctx.fillStyle = mtr.overTakt ? PAL.fault : PAL.mute;
     ctx.font = '700 12px ' + MONO;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -2972,18 +3733,20 @@ function drawYamazumi(gates, mtr) {
         const hSmed = (brk.smed / maxCol) * plotH;
         const base = plotY + plotH;
 
-        /* VA slice (solid ink or accent on stop) */
-        ctx.fillStyle = isAlert ? ACCENT : INK;
+        /* VA slice (deep machined slate, or terracotta on fault) */
+        ctx.fillStyle = isAlert ? PAL.fault : PAL.slate;
         ctx.fillRect(bx, base - hVa, bw, hVa);
 
-        /* NVA slice (diagonal hatch) */
+        /* NVA slice (warm parchment with crisp diagonal hatch) */
         const nvaTop = base - hVa - hNva;
+        ctx.fillStyle = PAL.floor;
+        ctx.fillRect(bx, nvaTop, bw, hNva);
         ctx.save();
         ctx.beginPath();
         ctx.rect(bx, nvaTop, bw, hNva);
         ctx.clip();
-        ctx.strokeStyle = isAlert ? ACCENT : INK;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isAlert ? PAL.fault : PAL.steelMid;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         for (let d = -hNva; d < bw + hNva; d += 7) {
             ctx.moveTo(bx + d, nvaTop + hNva);
@@ -2991,22 +3754,22 @@ function drawYamazumi(gates, mtr) {
         }
         ctx.stroke();
         ctx.restore();
-        ctx.strokeStyle = isAlert ? ACCENT : INK;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isAlert ? PAL.fault : PAL.slate;
+        ctx.lineWidth = 1.3;
         ctx.strokeRect(bx + 0.5, nvaTop + 0.5, bw - 1, hNva);
 
-        /* SMED / Wear slice (open cap) */
+        /* SMED / Wear cap (desaturated Fanuc ochre tint) */
         if (hSmed > 1.5) {
             const smedTop = nvaTop - hSmed;
-            ctx.fillStyle = PAPER;
+            ctx.fillStyle = isAlert ? PAL.faultSoft : PAL.fanucHi;
             ctx.fillRect(bx, smedTop, bw, hSmed);
-            ctx.strokeStyle = (brk.total > mtr.takt + 0.05 || isAlert) ? ACCENT : INK;
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = (brk.total > mtr.takt + 0.05 || isAlert) ? PAL.fault : PAL.fanucSh;
+            ctx.lineWidth = 1.3;
             ctx.strokeRect(bx + 0.5, smedTop + 0.5, bw - 1, hSmed);
         }
 
         /* Station short label */
-        ctx.fillStyle = isAlert ? ACCENT : MUTE;
+        ctx.fillStyle = isAlert ? PAL.fault : PAL.mute;
         ctx.font = '700 11px ' + MONO;
         ctx.textAlign = 'center';
         ctx.fillText(st.rm.program.slice(0, 6), cx, plotY + plotH + 18);
@@ -3015,22 +3778,24 @@ function drawYamazumi(gates, mtr) {
 
 function drawFlowTrace(mtr) {
     const x0 = 978, x1 = 1864, w = x1 - x0;
-    const y = 848;
-    const boxY = 866, h = 156;
+    const y = 850;
+    const boxY = 868, h = 156;
 
-    ctx.fillStyle = INK;
+    ctx.fillStyle = PAL.ink;
     ctx.font = '600 16px ' + SANS;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
     ctx.fillText('FLOW TRACE', x0, y);
     ctx.letterSpacing = '0px';
 
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 14px ' + MONO;
     ctx.textAlign = 'right';
     ctx.fillText('CT ' + Math.round(mtr.ct) + 's  ·  FPY ' + Math.round(mtr.Q * 100) + '%  ·  W0 ' + mtr.w0.toFixed(1), x1, y);
 
-    ctx.strokeStyle = INK;
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(x0, boxY, w, h);
+    ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x0 + 0.5, boxY + 0.5, w, h);
 
@@ -3040,7 +3805,7 @@ function drawFlowTrace(mtr) {
 
     /* Bottleneck capacity reference line */
     const capY = boxY + h - (cap / maxV) * (h - 24) - 8;
-    ctx.strokeStyle = 'rgba(17,17,17,0.32)';
+    ctx.strokeStyle = 'rgba(67,76,86,0.34)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
@@ -3048,7 +3813,7 @@ function drawFlowTrace(mtr) {
     ctx.lineTo(x1 - 2, capY);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = MUTE;
+    ctx.fillStyle = PAL.mute;
     ctx.font = '400 12px ' + MONO;
     ctx.textAlign = 'left';
     ctx.fillText('CAP ' + fmtRate(cap) + '/m', x0 + 10, capY - 6);
@@ -3060,16 +3825,17 @@ function drawFlowTrace(mtr) {
         return [px, py];
     });
 
+    const isFault = mtr.down || mtr.andon;
     ctx.beginPath();
     ctx.moveTo(pts[0][0], boxY + h - 1);
     pts.forEach(([px, py]) => ctx.lineTo(px, py));
     ctx.lineTo(pts[pts.length - 1][0], boxY + h - 1);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(17,17,17,0.06)';
+    ctx.fillStyle = isFault ? PAL.faultSoft : PAL.runSoft;
     ctx.fill();
 
-    ctx.strokeStyle = (mtr.down || mtr.andon) ? ACCENT : INK;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isFault ? PAL.fault : PAL.run;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     pts.forEach(([px, py], i) => {
         if (i === 0) ctx.moveTo(px, py);

@@ -318,6 +318,17 @@
         .gauge:nth-child(4) { border-top: 1px solid var(--line); }
         .gauge:nth-child(odd) { border-left: none; }
     }
+
+    @media (max-width: 720px) {
+        .topbar { padding: 12px 14px; gap: 6px 12px; }
+        .topbar .brand { font-size: 12px; letter-spacing: 0.24em; }
+        .topbar .meta { font-size: 9.5px; letter-spacing: 0.08em; }
+        .stage { padding: 14px 12px 16px; gap: 12px; }
+        .gauge { padding: 10px 10px 12px; }
+        .gauge-n { font-size: 26px; }
+        .section { padding: 16px 16px; }
+        .reg-head, .register li { grid-template-columns: 74px 40px 1fr 44px 54px; gap: 6px; }
+    }
 </style>
 </head>
 <body>
@@ -608,8 +619,30 @@ const SERVICES = [
 ];
 
 const canvas = document.getElementById('sheet');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 const el = id => document.getElementById(id);
+
+let canvasScale = 1;
+function syncCanvasSize(forceFull) {
+    if (forceFull) {
+        if (canvas.width !== W || canvas.height !== H) {
+            canvas.width = W;
+            canvas.height = H;
+        }
+        canvasScale = 1;
+        return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width || 980;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.min(W, Math.max(760, Math.round(cssW * dpr)));
+    const targetH = Math.round((targetW * H) / W);
+    if (Math.abs(canvas.width - targetW) > 16) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
+    canvasScale = canvas.width / W;
+}
 
 const params = {
     seed: 4271,
@@ -1179,6 +1212,19 @@ function processPathPose(prog, p, sku, partId) {
     return { pos: [x, y, z], pitch: 0.18, yaw: 0.35 * Math.sin(s * Math.PI), roll: s * 1.57 };
 }
 
+const WORK_VERB = {
+    WELD: 'WELD', PAINT: 'COAT', LASER: 'CUT', ASSY: 'TORQ',
+    PRESS: 'PLACE', CNC: 'PLACE', PACK: 'PLACE', ROBOT: 'PLACE',
+    GANTRY: 'PLACE', DOCK: 'PLACE', KITT: 'PLACE', ASRS: 'PLACE',
+    METRO: 'SCAN', VISION: 'SCAN', TEST: 'TEST',
+};
+
+const CARRY_PROGS = {
+    ROBOT: 1, GANTRY: 1, PACK: 1, DOCK: 1, KITT: 1, ASRS: 1, PRESS: 1, CNC: 1,
+};
+
+const HOME_POSE = { pos: [880, 0, 900], pitch: 0.22, yaw: 0, roll: 0 };
+
 function sampleCellPose(prog, m, uOverride) {
     const mode = m ? m.mode : 'starve';
     const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
@@ -1186,42 +1232,124 @@ function sampleCellPose(prog, m, uOverride) {
     const u = uOverride != null ? uOverride : (m ? m.u : 0);
 
     if (mode === 'starve') {
-        return { pos: [880, 0, 910], pitch: 0.22, yaw: 0, roll: 0, phase: 'STARVED' };
+        return {
+            pos: HOME_POSE.pos, pitch: HOME_POSE.pitch, yaw: 0, roll: 0,
+            phase: 'IDLE', step: 'IDLE', holding: false, working: false,
+        };
     }
     if (mode === 'block') {
-        return { pos: [900, 410, 640], pitch: 0.14, yaw: 0.4, roll: 0.2, phase: 'BLOCKED' };
+        return {
+            pos: [900, 390, 620], pitch: 0.14, yaw: 0.42, roll: 0.15,
+            phase: 'BLOCKED', step: 'HOLD', holding: !!CARRY_PROGS[prog], working: false,
+        };
     }
     if (mode === 'setup') {
         const s = Math.sin(Math.max(0, Math.min(1, u)) * Math.PI);
-        const pos = lerp3([880, 0, 910], [690, -470, 860], quintic(s));
-        return { pos, pitch: 0.22 + 0.72 * s, yaw: -0.6 * s, roll: 1.57 * s, phase: 'SMED SWAP' };
+        const pos = lerp3(HOME_POSE.pos, [710, -450, 840], quintic(s));
+        return {
+            pos, pitch: 0.22 + 0.68 * s, yaw: -0.58 * s, roll: 1.57 * s,
+            phase: 'SMED', step: 'SMED', holding: false, working: false,
+        };
     }
 
-    const task = CELL_TASK[prog] || CELL_TASK.ROBOT;
-    const vaFrac = Math.max(0.35, Math.min(0.84, task.va));
-    const appEnd = (1 - vaFrac) * 0.5;
-    const vaEnd = appEnd + vaFrac;
+    const workStep = WORK_VERB[prog] || 'PLACE';
+    const carries = !!CARRY_PROGS[prog];
     const startP = processPathPose(prog, 0, sku, partId);
     const endP = processPathPose(prog, 1, sku, partId);
+    const pickNest = [880, -390, 500];
+    const pickClear = [910, -330, 820];
+    const placeClear = [920, 290, 840];
     let pose;
-    if (u < appEnd) {
-        const s = quintic(u / Math.max(0.01, appEnd));
-        const mid = [940, -210, 880];
-        const pos = s < 0.5 ? lerp3([860, -420, 620], mid, s * 2) : lerp3(mid, startP.pos, (s - 0.5) * 2);
-        pose = { pos, pitch: 0.15 + (startP.pitch - 0.15) * s, yaw: startP.yaw * s, roll: startP.roll * s, phase: 'APPROACH' };
-    } else if (u <= vaEnd) {
-        const pu = (u - appEnd) / Math.max(0.01, vaEnd - appEnd);
+
+    if (u < 0.22) {
+        /* 1. PICK: sweep from HOME to conveyor nest, grasp/align, lift clear. */
+        const t = u / 0.22;
+        let pos, pitch, yaw, roll;
+        if (t < 0.58) {
+            const s = quintic(t / 0.58);
+            pos = lerp3(HOME_POSE.pos, pickNest, s);
+            pitch = HOME_POSE.pitch * (1 - s) + 0.10 * s;
+            yaw = -0.34 * s;
+            roll = 0;
+        } else {
+            const s = quintic((t - 0.58) / 0.42);
+            pos = lerp3(pickNest, pickClear, s);
+            pitch = 0.10 + 0.08 * s;
+            yaw = -0.34 + 0.14 * s;
+            roll = 0.22 * s;
+        }
+        pose = {
+            pos, pitch, yaw, roll,
+            phase: 'PICK', step: 'PICK',
+            holding: carries && t >= 0.56,
+            working: false,
+        };
+    } else if (u < 0.42) {
+        /* 2. MOVE: rotate J1 waist and carry part/tool across to fixture start. */
+        const s = quintic((u - 0.22) / 0.20);
+        const arc = Math.sin(s * Math.PI) * 95;
+        const p = lerp3(pickClear, startP.pos, s);
+        pose = {
+            pos: [p[0], p[1], p[2] + arc],
+            pitch: 0.18 * (1 - s) + startP.pitch * s,
+            yaw: -0.20 * (1 - s) + startP.yaw * s,
+            roll: 0.22 * (1 - s) + startP.roll * s,
+            phase: 'MOVE', step: 'MOVE',
+            holding: carries,
+            working: false,
+        };
+    } else if (u <= 0.80) {
+        /* 3. WELD / PLACE / CUT / COAT / TORQ: execute 3D fixture path. */
+        const pu = (u - 0.42) / 0.38;
         pose = processPathPose(prog, pu, sku, partId);
-        pose.phase = 'PROCESS';
+        pose.phase = workStep;
+        pose.step = workStep;
+        pose.holding = carries && pu < 0.82;
+        pose.working = true;
     } else {
-        const s = quintic((u - vaEnd) / Math.max(0.01, 1 - vaEnd));
-        const mid = [940, 210, 880];
-        const pos = s < 0.5 ? lerp3(endP.pos, mid, s * 2) : lerp3(mid, [900, 410, 640], (s - 0.5) * 2);
-        pose = { pos, pitch: endP.pitch * (1 - s) + 0.14 * s, yaw: endP.yaw * (1 - s) + 0.4 * s, roll: endP.roll * (1 - s), phase: 'RETRACT' };
+        /* 4. HOME: retract clear of fixture and park smoothly back at HOME. */
+        const t = (u - 0.80) / 0.20;
+        let pos, pitch, yaw, roll;
+        if (t < 0.45) {
+            const s = quintic(t / 0.45);
+            pos = lerp3(endP.pos, placeClear, s);
+            pitch = endP.pitch * (1 - s) + 0.18 * s;
+            yaw = endP.yaw * (1 - s) + 0.20 * s;
+            roll = endP.roll * (1 - s);
+        } else {
+            const s = quintic((t - 0.45) / 0.55);
+            pos = lerp3(placeClear, HOME_POSE.pos, s);
+            pitch = 0.18 * (1 - s) + HOME_POSE.pitch * s;
+            yaw = 0.20 * (1 - s);
+            roll = 0;
+        }
+        pose = {
+            pos, pitch, yaw, roll,
+            phase: 'HOME', step: 'HOME',
+            holding: false,
+            working: false,
+        };
     }
-    if (mode === 'down') pose.phase = 'E-STOP';
-    else if (mode === 'andon') pose.phase = 'ANDON';
+
+    if (mode === 'down') { pose.phase = 'FAULT'; pose.step = 'FAULT'; pose.working = false; }
+    else if (mode === 'andon') { pose.phase = 'ANDON'; pose.step = 'ANDON'; pose.working = false; }
     return pose;
+}
+
+const trailCache = new Map();
+function getProcessTrail(prog, sku, partId) {
+    const slot = prog === 'PACK' ? (partId || 0) % 6 : 0;
+    const key = prog + ':' + sku + ':' + slot;
+    let trail = trailCache.get(key);
+    if (!trail) {
+        trail = [];
+        for (let k = 0; k <= 24; k++) {
+            trail.push(processPathPose(prog, k / 24, sku, slot).pos);
+        }
+        if (trailCache.size > 64) trailCache.clear();
+        trailCache.set(key, trail);
+    }
+    return trail;
 }
 
 function robotCellTelemetry(st, m) {
@@ -1261,7 +1389,7 @@ function robotCellTelemetry(st, m) {
     const g2 = g * (m2 * (a2 * 0.5) * s2 + m3 * (a2 * s2 + (d4 * 0.5) * s23) + mp * (a2 * s2 + d4 * s23 + d6 * toolR));
     const g3 = g * (m3 * (d4 * 0.5) * s23 + mp * (d4 * s23 + d6 * toolR));
     const g5 = g * mp * d6 * toolR;
-    const procLoad = pNow.phase === 'PROCESS' && prog === 'ASSY' ? 18 : (pNow.phase === 'PROCESS' ? 4 : 0);
+    const procLoad = pNow.working && prog === 'ASSY' ? 18 : (pNow.working ? 4 : 0);
 
     const torques = [
         Math.abs(JOINT_SPEC[0].inertia * ddq[0] + 2.4 * dq[0]),
@@ -1274,13 +1402,12 @@ function robotCellTelemetry(st, m) {
 
     const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
     const partId = (m && m.busy && m.busy.id) || 0;
-    const trail = [];
-    for (let k = 0; k <= 24; k++) {
-        trail.push(processPathPose(prog, k / 24, sku, partId).pos);
-    }
+    const trail = getProcessTrail(prog, sku, partId);
 
     return {
-        prog, eoat: task.eoat, sku, mode, phase: pNow.phase,
+        prog, eoat: task.eoat, sku, mode,
+        phase: pNow.phase, step: pNow.step,
+        holding: pNow.holding, working: pNow.working,
         q, dq, torques, fk, trail,
         mu: fk.mu,
         degraded: !!st.degraded,
@@ -1302,9 +1429,11 @@ const PROCESS = {
     LASER: 11.2, WELD: 12.8, ROBOT: 8.4, GANTRY: 7.2, ASSY: 10.6,
     PAINT: 13.4, VISION: 3.6, METRO: 5.4, TEST: 8.8, PACK: 4.2,
 };
-/* Wall time to process time: 14× keeps an 18 s bottleneck cycle readable
-   at ~1.3 s so all 6 articulated joints track smoothly in real time. */
-const TIME_SCALE = 14;
+/* Wall time to process time: 11× keeps each PICK→MOVE→WORK→HOME cycle
+   crisp and readable on mobile while tracking all 6 articulated joints. */
+const TIME_SCALE = 11;
+/* Conveyor transfer travel time between adjacent stations (process seconds). */
+const TRANSIT_TIME = 1.45;
 /* Rolling horizon for rate, Little's law, FPY, and OEE (process seconds). */
 const WINDOW = 120;
 
@@ -1328,17 +1457,24 @@ function lineStations(geom, duty) {
     const dueToday = o => o.kind === 'COR' && o.days >= 0 && o.days < 1;
     return cells.map(rm => {
         const gate = LINE_ORDER.indexOf(rm.program) >= 0;
-        const due = duty.orders.filter(o => o.room.n === rm.n && dueToday(o));
+        const orders = duty.orders.filter(o => o.room.n === rm.n);
+        const due = orders.filter(dueToday);
         const crew = due.some(o => o.state === 'CREW');
         const open = due.filter(o => o.state === 'OPEN');
         const hard = crew || open.some(o => o.svc.id === 'SAF' || o.svc.id === 'PWR');
+        const dueSvc = (due[0] && due[0].svc.id) || '';
+        const horizonOpen = orders.some(o => o.kind === 'COR' && o.state === 'OPEN');
+        const horizonCrew = orders.some(o => o.kind === 'COR' && o.state === 'CREW');
         return {
             rm,
             gate,
             down: gate && hard,
             degraded: gate && !hard && open.length > 0,
             crew: gate && crew,
-            pm: duty.orders.some(o => o.room.n === rm.n && o.state === 'PM'),
+            pm: orders.some(o => o.state === 'PM'),
+            dueSvc,
+            horizonOpen,
+            horizonCrew,
         };
     });
 }
@@ -1413,6 +1549,9 @@ function freshLine(stations) {
         upWindow: [],
         bnWindow: [],
         marks: [],
+        beltPos: 0,
+        inTransit: [],
+        exiting: [],
     };
     plantSig = params.seed + ':' + params.rooms;
     /* Fixed 480 s warm-up so both live opening and exported editions
@@ -1471,6 +1610,40 @@ function stepLine(dt, warming) {
         return m;
     });
 
+    /* Advance parts physically traveling along the moving conveyor rails. */
+    const anyFault = machines.some(m => m.down || m.andonRemain > 0);
+    if (!anyFault) L.beltPos += simDt * 34;
+
+    if (L.inTransit.length) {
+        const stillMoving = [];
+        for (let k = 0; k < L.inTransit.length; k++) {
+            const tr = L.inTransit[k];
+            if (!anyFault) tr.elapsed += simDt;
+            if (tr.elapsed >= tr.dur) {
+                const dest = machines[tr.toI];
+                if (dest) dest.queue.push(tr.part);
+            } else {
+                stillMoving.push(tr);
+            }
+        }
+        L.inTransit = stillMoving;
+    }
+    if (L.exiting.length) {
+        const stillOut = [];
+        for (let k = 0; k < L.exiting.length; k++) {
+            const ex = L.exiting[k];
+            if (!anyFault) ex.elapsed += simDt;
+            if (ex.elapsed < ex.dur) stillOut.push(ex);
+        }
+        L.exiting = stillOut;
+    }
+
+    const incomingTo = new Array(machines.length).fill(0);
+    for (let k = 0; k < L.inTransit.length; k++) {
+        const idx = L.inTransit[k].toI;
+        if (idx >= 0 && idx < incomingTo.length) incomingTo[idx]++;
+    }
+
     for (let i = machines.length - 1; i >= 0; i--) {
         const m = machines[i];
         if (m.down) {
@@ -1526,9 +1699,11 @@ function stepLine(dt, warming) {
                 L.outcomes.push({ t: L.sim, good: 1 });
                 L.exitsAt.push(L.sim);
                 L.sojourns.push({ t: L.sim, ct: L.sim - part.born, va: part.vaAcc });
+                L.exiting.push({ part, fromI: i, elapsed: 0, dur: 1.1 });
                 m.busy = null;
-            } else if (next.queue.length < bufCap) {
-                next.queue.push(part);
+            } else if (next.queue.length + incomingTo[i + 1] < bufCap) {
+                L.inTransit.push({ part, fromI: i, toI: i + 1, elapsed: 0, dur: TRANSIT_TIME });
+                incomingTo[i + 1]++;
                 m.busy = null;
             } else {
                 m.remain = 0;
@@ -1564,7 +1739,7 @@ function stepLine(dt, warming) {
         }
     }
 
-    let wipNow = 0;
+    let wipNow = L.inTransit.length;
     machines.forEach(m => { wipNow += m.queue.length + (m.busy ? 1 : 0); });
 
     const takt = taktSeconds();
@@ -1574,7 +1749,7 @@ function stepLine(dt, warming) {
     while (L.sim >= L.nextRelease && guard++ < 8) {
         L.nextRelease += takt;
         const capOk = !params.pull || wipNow < params.kanban;
-        if (capOk && head && !head.down && head.andonRemain <= 0 && head.queue.length < bufCap) {
+        if (capOk && head && !head.down && head.andonRemain <= 0 && head.queue.length + incomingTo[0] < bufCap) {
             const sku = SKUS[Math.floor(L.seq / Math.max(1, params.batch)) % SKUS.length];
             head.queue.push({ id: ++L.seq, sku, born: L.sim, vaAcc: 0, scoredAt: 0 });
             wipNow++;
@@ -1614,7 +1789,7 @@ function lineMetrics() {
     const L = lineState;
     const gates = L ? L.stations.filter(s => s.gate) : [];
     const machines = gates.map(st => L.machines.get(st.rm.n)).filter(Boolean);
-    let wip = 0;
+    let wip = L ? L.inTransit.length : 0;
     machines.forEach(m => { wip += m.queue.length + (m.busy ? 1 : 0); });
     const perMin = L ? (L.exitsAt.length / WINDOW) * 60 : 0;
     const stay = L ? L.sojourns : [];
@@ -1689,44 +1864,56 @@ function fmtRate(x) {
     return x.toFixed(1);
 }
 
-function syncBoard() {
-    const m = lineMetrics();
-    const rate = el('gRate');
-    if (!rate) return;
+const domCache = {};
+function setTextCached(id, val) {
+    if (domCache[id] === val) return;
+    domCache[id] = val;
+    const node = el(id);
+    if (node) node.textContent = val;
+}
+function setWidthCached(id, pct) {
+    const val = Math.round(pct) + '%';
+    if (domCache[id] === val) return;
+    domCache[id] = val;
+    const node = el(id);
+    if (node) node.style.width = val;
+}
+
+function syncBoard(mtr) {
+    const m = mtr || lineMetrics();
+    if (!el('gRate')) return;
     const demand = 60 / Math.max(0.1, m.takt);
-    rate.textContent = fmtRate(m.perMin);
-    el('gTakt').textContent = m.takt.toFixed(1);
-    el('gTaktUnit').textContent = m.missed ? ('miss ' + m.missed) : (params.pull ? ('pull ' + m.wip + '/' + params.kanban) : 'seconds');
-    el('gWip').textContent = pad(m.wip, 2);
-    el('gWipUnit').textContent = m.little > 0.05
+    setTextCached('gRate', fmtRate(m.perMin));
+    setTextCached('gTakt', m.takt.toFixed(1));
+    setTextCached('gTaktUnit', m.missed ? ('miss ' + m.missed) : (params.pull ? ('pull ' + m.wip + '/' + params.kanban) : 'seconds'));
+    setTextCached('gWip', pad(m.wip, 2));
+    setTextCached('gWipUnit', m.little > 0.05
         ? ('L ' + m.little.toFixed(1) + ' · W0 ' + m.w0.toFixed(1))
-        : ('W0 ' + m.w0.toFixed(1));
-    el('gDown').textContent = pad(Math.round(m.oee * 100), 2);
-    const reason = m.down ? ' · e-stop' : (m.andon ? ' · andon' : (' · va ' + Math.round(m.vaRatio * 100) + '%'));
-    el('gBlock').textContent = m.block.toLowerCase() + reason;
-    const law = el('placardLaw');
-    if (law) {
-        law.textContent = 'A ' + pad(Math.round(m.A * 100), 2)
-            + ' · P ' + pad(Math.round(m.P * 100), 2)
-            + ' · Q ' + pad(Math.round(m.Q * 100), 2)
-            + ' · CT ' + Math.round(m.ct) + 's';
-    }
+        : ('W0 ' + m.w0.toFixed(1)));
+    setTextCached('gDown', pad(Math.round(m.oee * 100), 2));
+    const reason = m.down ? ' · fault' : (m.andon ? ' · andon' : (' · va ' + Math.round(m.vaRatio * 100) + '%'));
+    setTextCached('gBlock', m.block.toLowerCase() + reason);
+    setTextCached('placardLaw', 'A ' + pad(Math.round(m.A * 100), 2)
+        + ' · P ' + pad(Math.round(m.P * 100), 2)
+        + ' · Q ' + pad(Math.round(m.Q * 100), 2)
+        + ' · CT ' + Math.round(m.ct) + 's');
+
     const maxWip = params.pull ? Math.max(1, params.kanban) : Math.max(1, m.n * 3);
-    el('gRateBar').style.width = Math.min(100, demand ? (m.perMin / demand) * 100 : 0) + '%';
-    el('gTaktBar').style.width = Math.min(100, m.takt ? (m.tauBn / m.takt) * 100 : 0) + '%';
-    el('gWipBar').style.width = Math.min(100, (m.wip / maxWip) * 100) + '%';
-    el('gDownBar').style.width = Math.min(100, m.oee * 100) + '%';
+    setWidthCached('gRateBar', Math.min(100, demand ? (m.perMin / demand) * 100 : 0));
+    setWidthCached('gTaktBar', Math.min(100, m.takt ? (m.tauBn / m.takt) * 100 : 0));
+    setWidthCached('gWipBar', Math.min(100, (m.wip / maxWip) * 100));
+    setWidthCached('gDownBar', Math.min(100, m.oee * 100));
     el('gTaktCard').classList.toggle('is-down', m.overTakt || m.down || m.andon);
     el('gDownCard').classList.toggle('is-down', m.down || m.andon || m.oee < 0.5);
     if (view) {
         const open = view.duty.orders.filter(o => o.state === 'OPEN').length;
         const modeTag = params.pull ? ('PULL ' + params.kanban) : 'PUSH';
-        el('topMeta').textContent = view.geom.site
+        setTextCached('topMeta', view.geom.site
             + '  ·  Day ' + pad(params.day, 3)
             + '  ·  ' + modeTag
             + '  ·  ' + fmtRate(m.perMin) + '/min'
             + '  ·  OEE ' + pad(Math.round(m.oee * 100), 2)
-            + '  ·  ' + pad(open, 2) + ' Open';
+            + '  ·  ' + pad(open, 2) + ' Open');
     }
 }
 
@@ -1783,37 +1970,299 @@ function drawSkuPart(x, y, sz, sku, accent) {
     }
 }
 
-function drawMiniRobot(x, baseY, q, accent) {
-    const l1 = 24, l2 = 22, l3 = 8;
-    const a1 = q[1] - Math.PI / 2;
-    const a2 = q[1] + q[2] - Math.PI / 2;
-    const j2x = x - 14, j2y = baseY - 12;
-    const j3x = j2x + Math.cos(a1) * l1;
-    const j3y = j2y + Math.sin(a1) * l1;
-    const wX = j3x + Math.cos(a2) * l2;
-    const wY = j3y + Math.sin(a2) * l2;
-    const col = accent ? ACCENT : INK;
-    ctx.strokeStyle = col;
-    ctx.fillStyle = PAPER;
-    ctx.lineWidth = 2;
+/* Draw a tapered industrial casting/link between two 2D points. */
+function drawTaperLink(ax, ay, bx, by, w0, w1, strokeCol, fillCol, rib) {
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.5) return;
+    const nx = -dy / len, ny = dx / len;
     ctx.beginPath();
-    ctx.moveTo(j2x - 7, baseY);
-    ctx.lineTo(j2x + 7, baseY);
-    ctx.moveTo(j2x, baseY);
-    ctx.lineTo(j2x, j2y);
-    ctx.lineTo(j3x, j3y);
-    ctx.lineTo(wX, wY);
-    ctx.lineTo(wX, wY + l3);
+    ctx.moveTo(ax + nx * w0, ay + ny * w0);
+    ctx.lineTo(bx + nx * w1, by + ny * w1);
+    ctx.lineTo(bx - nx * w1, by - ny * w1);
+    ctx.lineTo(ax - nx * w0, ay - ny * w0);
+    ctx.closePath();
+    ctx.fillStyle = fillCol;
+    ctx.fill();
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = rib ? 2 : 1.5;
     ctx.stroke();
-    [[j2x, j2y, 3], [j3x, j3y, 2.5], [wX, wY, 2]].forEach(([px, py, r]) => {
+    if (rib && len > 20) {
         ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(ax + dx * 0.16, ay + dy * 0.16);
+        ctx.lineTo(ax + dx * 0.84, ay + dy * 0.84);
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1;
         ctx.stroke();
-    });
+    }
 }
 
-function drawLineBoard(geom, duty, t) {
+/* Recognizable Fanuc-style 6-axis articulated robot renderer (J1 base through J6 flange + EOAT). */
+function drawFanucArm(opts) {
+    const { fk, q, proj, prog, mode, working, holding, sku, detail } = opts;
+    const isCell = detail === 'cell';
+    const isFault = mode === 'down' || mode === 'andon';
+    const isIdle = mode === 'starve';
+    const col = isFault ? ACCENT : (isIdle ? 'rgba(17,17,17,0.34)' : INK);
+    const fill = isFault ? 'rgba(31,74,43,0.12)' : (isIdle ? PAPER : 'rgba(17,17,17,0.06)');
+    const lw = isCell ? 2 : 1.5;
+
+    const b0 = proj(fk.p0);
+    const b1 = proj(fk.p1);
+    const j2 = proj(fk.p2);
+    const j3 = proj(fk.p3);
+    const jw = proj(fk.pw);
+    const tc = proj(fk.tcp);
+
+    /* ---- Baseplate & J1 Rotating Waist Turret ---- */
+    const baseW = isCell ? 26 : 11;
+    const baseH = isCell ? 9 : 4.5;
+    const drumW = isCell ? 17 : 7.5;
+    const drumTop = Math.min(b1[1], j2[1] + (isCell ? 4 : 2));
+    const drumH = Math.max(isCell ? 22 : 9, b0[1] - baseH - drumTop);
+
+    ctx.fillStyle = col;
+    ctx.fillRect(b0[0] - baseW, b0[1] - baseH, baseW * 2, baseH);
+    ctx.fillStyle = fill;
+    ctx.fillRect(b0[0] - drumW, drumTop, drumW * 2, drumH);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(b0[0] - drumW, drumTop, drumW * 2, drumH);
+
+    /* J1 waist swivel ring + live yaw cursor mark driven by sin(q1) */
+    const ringY = drumTop + drumH * 0.56;
+    ctx.beginPath();
+    ctx.moveTo(b0[0] - drumW - (isCell ? 3 : 1.5), ringY);
+    ctx.lineTo(b0[0] + drumW + (isCell ? 3 : 1.5), ringY);
+    ctx.stroke();
+    const yawX = b0[0] + Math.sin(q[0]) * (drumW - (isCell ? 3 : 1.5));
+    ctx.fillStyle = col;
+    ctx.fillRect(yawX - (isCell ? 2.5 : 1.2), ringY - (isCell ? 5 : 2.5), isCell ? 5 : 2.4, isCell ? 10 : 5);
+
+    /* ---- J2 Shoulder Yoke + Rear Counterbalance Casting ---- */
+    const yokeW = isCell ? 12 : 5;
+    const cbDx = j2[0] - b0[0] >= 0 ? -1 : 1;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(b0[0] - drumW * 0.85, drumTop);
+    ctx.lineTo(j2[0] + cbDx * (isCell ? 18 : 7.5), j2[1] - (isCell ? 5 : 2));
+    ctx.lineTo(j2[0] + cbDx * (isCell ? 18 : 7.5), j2[1] + (isCell ? 10 : 4.5));
+    ctx.lineTo(j2[0] - cbDx * (isCell ? 6 : 2.5), j2[1] + (isCell ? 10 : 4.5));
+    ctx.lineTo(b0[0] + drumW * 0.85, drumTop);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    /* ---- Tapered Lower Arm (J2 → J3) ---- */
+    drawTaperLink(j2[0], j2[1], j3[0], j3[1], isCell ? 10.5 : 4.6, isCell ? 7.5 : 3.2, col, fill, isCell);
+
+    /* ---- J3 Rear Elbow Servo Motor Housing + Tapered Forearm (J3 → J5) ---- */
+    const fdx = jw[0] - j3[0], fdy = jw[1] - j3[1];
+    const flen = Math.hypot(fdx, fdy) || 1;
+    const fux = fdx / flen, fuy = fdy / flen;
+    const fnx = -fuy, fny = fux;
+
+    /* Distinctive Fanuc rear motor canister protruding aft of J3 */
+    const aft = isCell ? 24 : 9.5;
+    const mh = isCell ? 7.5 : 3.3;
+    ctx.beginPath();
+    ctx.moveTo(j3[0] + fnx * mh, j3[1] + fny * mh);
+    ctx.lineTo(j3[0] - fux * aft + fnx * (mh * 0.82), j3[1] - fuy * aft + fny * (mh * 0.82));
+    ctx.lineTo(j3[0] - fux * aft - fnx * (mh * 0.82), j3[1] - fuy * aft - fny * (mh * 0.82));
+    ctx.lineTo(j3[0] - fnx * mh, j3[1] - fny * mh);
+    ctx.closePath();
+    ctx.fillStyle = isFault ? ACCENT : (isIdle ? PAPER : INK);
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    /* Tapered tubular forearm */
+    drawTaperLink(j3[0], j3[1], jw[0], jw[1], isCell ? 7.2 : 3.2, isCell ? 4.8 : 2.1, col, fill, isCell);
+
+    /* ---- J4 Forearm Roll Collar (live sin(q4) index notch) ---- */
+    const j4x = j3[0] + fdx * 0.48, j4y = j3[1] + fdy * 0.48;
+    const j4w = isCell ? 7.5 : 3.4;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = isCell ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(j4x + fnx * j4w, j4y + fny * j4w);
+    ctx.lineTo(j4x - fnx * j4w, j4y - fny * j4w);
+    ctx.stroke();
+    const rollShift = Math.sin(q[3]) * (j4w * 0.72);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(j4x + fnx * rollShift, j4y + fny * rollShift, isCell ? 2.6 : 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* ---- J5 Wrist Clevis & J6 Rotating Tool Flange + EOAT ---- */
+    const wdx = tc[0] - jw[0], wdy = tc[1] - jw[1];
+    const wlen = Math.hypot(wdx, wdy) || 1;
+    const wux = wdx / wlen, wuy = wdy / wlen;
+    const wnx = -wuy, wny = wux;
+
+    drawTaperLink(jw[0], jw[1], jw[0] + wdx * 0.68, jw[1] + wdy * 0.68, isCell ? 4.8 : 2.1, isCell ? 3.8 : 1.8, col, fill, false);
+
+    /* J6 flange plate + rotating bolt-circle index driven by sin(q6) */
+    const flx = jw[0] + wdx * 0.70, fly = jw[1] + wdy * 0.70;
+    const flW = isCell ? 7 : 3.4;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = isCell ? 3 : 1.8;
+    ctx.beginPath();
+    ctx.moveTo(flx + wnx * flW, fly + wny * flW);
+    ctx.lineTo(flx - wnx * flW, fly - wny * flW);
+    ctx.stroke();
+    const spinShift = Math.sin(q[5]) * (flW * 0.75);
+    ctx.fillStyle = isFault ? ACCENT : col;
+    ctx.beginPath();
+    ctx.arc(flx + wnx * spinShift, fly + wny * spinShift, isCell ? 2.2 : 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Process-specific End-Of-Arm Tooling (EOAT) */
+    const toolCol = working ? ACCENT : col;
+    if (prog === 'WELD') {
+        /* MIG weld swan-neck torch */
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 2.5 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(flx, fly);
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !isFault) {
+            const rArc = isCell ? 13 : 6.5;
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = isCell ? 1.8 : 1.3;
+            for (let k = 0; k < 5; k++) {
+                const ang = (k / 5) * Math.PI * 2 + q[5] * 2;
+                ctx.beginPath();
+                ctx.moveTo(tc[0] + Math.cos(ang) * (rArc * 0.3), tc[1] + Math.sin(ang) * (rArc * 0.3));
+                ctx.lineTo(tc[0] + Math.cos(ang) * rArc, tc[1] + Math.sin(ang) * rArc);
+                ctx.stroke();
+            }
+        }
+    } else if (prog === 'LASER') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 3 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(flx, fly);
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !isFault) {
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = isCell ? 2 : 1.4;
+            ctx.beginPath();
+            ctx.moveTo(tc[0], tc[1]);
+            ctx.lineTo(tc[0] + wux * (isCell ? 16 : 8), tc[1] + wuy * (isCell ? 16 : 8));
+            ctx.stroke();
+        }
+    } else if (prog === 'PAINT') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(flx, fly);
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !isFault) {
+            const fanL = isCell ? 18 : 8.5, fanW = isCell ? 10 : 4.5;
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(tc[0], tc[1]);
+            ctx.lineTo(tc[0] + wux * fanL + wnx * fanW, tc[1] + wuy * fanL + wny * fanW);
+            ctx.moveTo(tc[0], tc[1]);
+            ctx.lineTo(tc[0] + wux * fanL - wnx * fanW, tc[1] + wuy * fanL - wny * fanW);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    } else if (prog === 'ASSY') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 3.2 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(flx, fly);
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !isFault) {
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(tc[0], tc[1], isCell ? 7 : 3.8, q[5], q[5] + Math.PI * 1.3);
+            ctx.stroke();
+        }
+    } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 2.2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(flx, fly);
+        ctx.lineTo(tc[0], tc[1]);
+        ctx.stroke();
+        if (working && !isFault) {
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 1.3;
+            ctx.strokeRect(tc[0] - (isCell ? 5 : 2.8), tc[1] - (isCell ? 5 : 2.8), isCell ? 10 : 5.6, isCell ? 10 : 5.6);
+        }
+    } else {
+        /* 2-jaw parallel gripper (closes around carried SKU part during PICK/MOVE/PLACE) */
+        const jawSpread = holding ? (isCell ? 5 : 3) : (isCell ? 9.5 : 5);
+        const jawLen = isCell ? 11 : 5.5;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCell ? 2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(flx + wnx * jawSpread, fly + wny * jawSpread);
+        ctx.lineTo(flx + wnx * jawSpread + wux * jawLen, fly + wny * jawSpread + wuy * jawLen);
+        ctx.moveTo(flx - wnx * jawSpread, fly - wny * jawSpread);
+        ctx.lineTo(flx - wnx * jawSpread + wux * jawLen, fly - wny * jawSpread + wuy * jawLen);
+        ctx.stroke();
+        if (holding && !isIdle) {
+            drawSkuPart(tc[0], tc[1], isCell ? 14 : 9, sku || 'A', isFault);
+        }
+    }
+
+    /* ---- Concentric Joint Bearings (J2, J3, J5) ---- */
+    const joints = [
+        [j2, isCell ? 8 : 3.6],
+        [j3, isCell ? 6.8 : 3.1],
+        [jw, isCell ? 5 : 2.4],
+    ];
+    for (let k = 0; k < joints.length; k++) {
+        const pt = joints[k][0], rad = joints[k][1];
+        ctx.fillStyle = PAPER;
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        if (isCell) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    /* ---- Explicit J1..J6 Drafting Callout Labels in 6-AXIS CELL view ---- */
+    if (isCell) {
+        ctx.font = '700 11px ' + MONO;
+        ctx.fillStyle = isFault ? ACCENT : MUTE;
+        ctx.textAlign = 'right';
+        ctx.fillText('J1', b0[0] - drumW - 6, ringY + 4);
+        ctx.fillText('J2', j2[0] - 16, j2[1] - 10);
+        ctx.textAlign = 'center';
+        const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 13) : (j3[1] - 13);
+        ctx.fillText('J3', j3[0] + 10, j3LabelY);
+        ctx.fillText('J4', j4x + fnx * 16, j4y + fny * 16 + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText('J5', jw[0] + 10, jw[1] - 7);
+        ctx.fillStyle = toolCol;
+        ctx.fillText('J6', tc[0] + 11, tc[1] + 4);
+    }
+}
+
+function drawLineBoard(geom, duty, t, mtrIn) {
+    ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, W, H);
     ctx.setLineDash([]);
@@ -1826,17 +2275,19 @@ function drawLineBoard(geom, duty, t) {
     const stations = lineState.stations;
     const gates = stations.filter(s => s.gate);
     const n = Math.max(1, gates.length);
-    const mtr = lineMetrics();
+    const mtr = mtrIn || lineMetrics();
     const focusSt = activeRobotStation(gates, mtr);
-    const beltY = 242;
+    const beltY = 260;
+    const armBaseY = 232;
     const bufCap = params.pull ? 1 : 2;
-    const flow = lineState.good || 0;
+    const beltPos = lineState.beltPos || 0;
+    const lineFault = mtr.down || mtr.andon;
 
     ctx.fillStyle = INK;
     ctx.font = '600 18px ' + SANS;
     ctx.letterSpacing = '6px';
     ctx.textAlign = 'left';
-    ctx.fillText('PROCESS LINE', 96, 74);
+    ctx.fillText('PROCESS LINE', 96, 66);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = MUTE;
     ctx.font = '400 15px ' + MONO;
@@ -1845,112 +2296,172 @@ function drawLineBoard(geom, duty, t) {
         + '  ·  ' + (params.batch === 1 ? 'HEIJUNKA' : ('BATCH ' + params.batch))
         + '  ·  SMED ' + params.smed + 'S'
         + '  ·  ' + geom.site.toUpperCase();
-    ctx.fillText(leanTag, 1864, 72);
+    ctx.fillText(leanTag, 1864, 64);
 
-    ctx.strokeStyle = INK;
+    /* ---- Moving Conveyor Bed, Drive Rollers, and Cleats ---- */
+    ctx.strokeStyle = lineFault ? ACCENT : INK;
     ctx.lineWidth = 2;
-    ctx.strokeRect(96.5, beltY - 26.5, 1768, 52);
+    ctx.strokeRect(96.5, beltY - 22.5, 1768, 44);
+
+    /* Left & right conveyor drive rollers with live rotation spoke */
+    const rollAng = beltPos * 0.08;
+    [110, 1850].forEach(rx => {
+        ctx.fillStyle = PAPER;
+        ctx.beginPath();
+        ctx.arc(rx, beltY, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = lineFault ? ACCENT : INK;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rx - Math.cos(rollAng) * 9, beltY - Math.sin(rollAng) * 9);
+        ctx.lineTo(rx + Math.cos(rollAng) * 9, beltY + Math.sin(rollAng) * 9);
+        ctx.stroke();
+    });
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(100, beltY - 22, 1760, 44);
+    ctx.rect(126, beltY - 19, 1708, 38);
     ctx.clip();
-    ctx.strokeStyle = 'rgba(17,17,17,0.85)';
+    ctx.strokeStyle = lineFault ? 'rgba(31,74,43,0.45)' : 'rgba(17,17,17,0.75)';
     ctx.lineWidth = 2;
-    ctx.setLineDash([14, 18]);
-    ctx.lineDashOffset = -(flow * 22);
+    ctx.setLineDash([12, 20]);
+    ctx.lineDashOffset = -(beltPos % 32);
     ctx.beginPath();
-    ctx.moveTo(80, beltY - 8);
-    ctx.lineTo(1900, beltY - 8);
-    ctx.moveTo(80, beltY + 8);
-    ctx.lineTo(1900, beltY + 8);
+    ctx.moveTo(116, beltY - 8);
+    ctx.lineTo(1856, beltY - 8);
+    ctx.moveTo(116, beltY + 8);
+    ctx.lineTo(1856, beltY + 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* Moving vertical conveyor slat cleats */
+    ctx.strokeStyle = lineFault ? 'rgba(31,74,43,0.22)' : 'rgba(17,17,17,0.16)';
+    ctx.lineWidth = 1;
+    const cleatStep = 44;
+    const offset = beltPos % cleatStep;
+    ctx.beginPath();
+    for (let cx = 126 + offset; cx < 1836; cx += cleatStep) {
+        ctx.moveTo(cx, beltY - 18);
+        ctx.lineTo(cx, beltY + 18);
+    }
     ctx.stroke();
     ctx.restore();
 
+    /* Floor plinth rule under the row of Fanuc arms */
+    ctx.strokeStyle = 'rgba(17,17,17,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(96, armBaseY + 0.5);
+    ctx.lineTo(1864, armBaseY + 0.5);
+    ctx.stroke();
+
     stationHits = [];
     const colSpan = 1768 / n;
+    const armScale = Math.min(0.080, Math.max(0.054, colSpan / 1920));
+    const poses = new Array(n);
 
     gates.forEach((st, i) => {
         const x = stationX(i, n);
-        const bw = Math.max(22, Math.min(82, colSpan - 18));
+        const bw = Math.max(24, Math.min(82, colSpan - 20));
         const m = lineState.machines.get(st.rm.n);
         const mode = m ? m.mode : 'starve';
         const isAlert = mode === 'down' || mode === 'andon';
+        const isIdle = mode === 'starve';
         const isFocus = focusSt && focusSt.rm.n === st.rm.n;
-        const task = CELL_TASK[st.rm.program] || CELL_TASK.ROBOT;
 
-        stationHits.push({ x0: x - colSpan / 2, x1: x + colSpan / 2, y0: 94, y1: 332, roomN: st.rm.n });
+        stationHits.push({ x0: x - colSpan / 2, x1: x + colSpan / 2, y0: 82, y1: 336, roomN: st.rm.n });
+
+        /* Fault bay safety enclosure outline */
+        if (isAlert) {
+            ctx.strokeStyle = 'rgba(31,74,43,0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(x - colSpan * 0.44, 118.5, colSpan * 0.88, 114);
+            ctx.setLineDash([]);
+        }
 
         if (params.showNames) {
-            ctx.fillStyle = isAlert ? ACCENT : INK;
-            ctx.font = (n > 13 ? '600 12px ' : '600 15px ') + SANS;
+            ctx.fillStyle = isAlert ? ACCENT : (isIdle ? MUTE : INK);
+            ctx.font = (n > 13 ? '600 12px ' : '600 14px ') + SANS;
             ctx.textAlign = 'center';
             ctx.letterSpacing = n > 12 ? '0.5px' : '2px';
-            ctx.fillText(st.rm.program, x, 114);
+            ctx.fillText(st.rm.program, x, 96);
             ctx.letterSpacing = '0px';
         }
 
-        ctx.strokeStyle = isAlert ? ACCENT : INK;
+        /* Cycle progress track */
+        ctx.strokeStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.3)' : INK);
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(x - bw / 2 + 0.5, 124.5, bw, 8);
+        ctx.strokeRect(x - bw / 2 + 0.5, 103.5, bw, 6);
         let fill = 0;
         if (mode === 'down' || mode === 'andon' || mode === 'block') fill = 1;
         else if (mode === 'run' || mode === 'setup') fill = Math.max(0, Math.min(1, m.u));
         if (fill > 0) {
             ctx.fillStyle = isAlert ? ACCENT : (mode === 'setup' ? 'rgba(17,17,17,0.38)' : INK);
-            ctx.fillRect(x - bw / 2 + 0.5, 124.5, Math.max(0, bw * fill), 8);
+            ctx.fillRect(x - bw / 2 + 0.5, 103.5, Math.max(0, bw * fill), 6);
         }
 
-        if (task.robot) {
-            const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
-            const q = ik6(pose.pos, pose.pitch, pose.yaw, pose.roll);
-            drawMiniRobot(x, 200, q, isAlert);
-        } else {
-            ctx.strokeStyle = isAlert ? ACCENT : INK;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(x, 142);
-            ctx.lineTo(x, beltY - 26);
-            ctx.stroke();
-        }
+        /* Solve live 6-axis pose and draw recognizable Fanuc articulated arm */
+        const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
+        poses[i] = pose;
+        const q = ik6(pose.pos, pose.pitch, pose.yaw, pose.roll);
+        const fk = fk6(q);
+        const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
+        const baseX = x - Math.min(22, colSpan * 0.14);
+        const projLine = p => [
+            baseX + (p[0] * 0.44 + p[1] * 0.68) * armScale,
+            armBaseY - p[2] * armScale,
+        ];
+        drawFanucArm({
+            fk, q, proj: projLine,
+            prog: st.rm.program,
+            mode,
+            working: pose.working,
+            holding: pose.holding,
+            sku,
+            detail: 'line',
+        });
 
-        ctx.strokeStyle = isAlert ? ACCENT : INK;
+        /* Live work-step & maintenance state label under conveyor */
+        ctx.strokeStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.3)' : INK);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(x, beltY + 26);
-        ctx.lineTo(x, beltY + 42);
+        ctx.moveTo(x, beltY + 22);
+        ctx.lineTo(x, beltY + 34);
         ctx.stroke();
 
-        ctx.fillStyle = isFocus ? INK : MUTE;
-        ctx.font = '700 14px ' + MONO;
+        ctx.fillStyle = isAlert ? ACCENT : (isFocus ? INK : MUTE);
+        ctx.font = '700 13px ' + MONO;
         ctx.textAlign = 'center';
-        ctx.fillText(pad(i + 1, 2), x, beltY + 59);
+        ctx.fillText(pad(i + 1, 2), x, beltY + 49);
 
+        const stateLabel = isAlert
+            ? (mode === 'andon' ? 'ANDON' : (st.dueSvc ? ('FLT ' + st.dueSvc) : 'FAULT'))
+            : (st.degraded && mode === 'run' ? 'DERATE' : pose.step);
+        ctx.fillStyle = isAlert ? ACCENT : (isIdle ? 'rgba(17,17,17,0.42)' : (pose.working ? INK : MUTE));
+        ctx.font = (isAlert ? '700 ' : '700 ') + (n > 13 ? '10.5px ' : '12px ') + MONO;
+        ctx.fillText(stateLabel, x, beltY + 65);
+
+        /* Subtle maintenance horizon / PM cue tied to register orders */
         if (isAlert) {
             ctx.fillStyle = ACCENT;
-            ctx.fillRect(x - 7, beltY + 68, 14, 14);
-        } else if (mode === 'setup') {
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(x, beltY + 67);
-            ctx.lineTo(x + 7, beltY + 75);
-            ctx.lineTo(x, beltY + 83);
-            ctx.lineTo(x - 7, beltY + 75);
-            ctx.closePath();
-            ctx.stroke();
-        } else if (st.crew) {
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(x - 7.5, beltY + 68.5, 14, 14);
-        } else if (st.pm) {
+            ctx.fillRect(x - 16, beltY + 70, 32, 3);
+        } else if (st.crew || st.horizonCrew) {
             ctx.strokeStyle = INK;
             ctx.lineWidth = 1.5;
+            ctx.strokeRect(x - 5.5, beltY + 69.5, 11, 5);
+        } else if (st.degraded || st.horizonOpen) {
+            ctx.fillStyle = 'rgba(17,17,17,0.55)';
+            ctx.fillRect(x - 10, beltY + 70, 20, 2.5);
+        } else if (st.pm) {
+            ctx.strokeStyle = 'rgba(17,17,17,0.45)';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(x, beltY + 68);
-            ctx.lineTo(x, beltY + 82);
-            ctx.moveTo(x - 7, beltY + 75);
-            ctx.lineTo(x + 7, beltY + 75);
+            ctx.moveTo(x - 5, beltY + 72);
+            ctx.lineTo(x + 5, beltY + 72);
+            ctx.moveTo(x, beltY + 69);
+            ctx.lineTo(x, beltY + 75);
             ctx.stroke();
         }
 
@@ -1958,44 +2469,67 @@ function drawLineBoard(geom, duty, t) {
             ctx.strokeStyle = isAlert ? ACCENT : INK;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(x - 20, 326);
-            ctx.lineTo(x - 20, 331);
-            ctx.lineTo(x + 20, 331);
-            ctx.lineTo(x + 20, 326);
+            ctx.moveTo(x - 20, 333);
+            ctx.lineTo(x - 20, 338);
+            ctx.lineTo(x + 20, 338);
+            ctx.lineTo(x + 20, 333);
             ctx.stroke();
         }
     });
 
-    /* Supermarket queue slots and SKU-coded parts on the belt. */
+    /* Supermarket queue slots and parts seated at stations on the belt */
     gates.forEach((st, i) => {
         const m = lineState.machines.get(st.rm.n);
         if (!m) return;
         const x = stationX(i, n);
+        const pose = poses[i];
         for (let k = 0; k < bufCap; k++) {
             const qx = x - 34 - k * 20;
-            if (qx < 104) continue;
+            if (qx < 126) continue;
             ctx.strokeStyle = 'rgba(17,17,17,0.22)';
             ctx.lineWidth = 1;
             ctx.strokeRect(Math.round(qx - 9) + 0.5, beltY - 9.5, 18, 18);
         }
-        if (m.busy) {
-            drawSkuPart(x, beltY, 22, m.busy.sku, m.mode === 'down' || m.mode === 'andon');
+        /* Hide belt part while a pick-and-place arm is physically lifting/carrying it */
+        if (m.busy && !(pose && pose.holding)) {
+            drawSkuPart(x, beltY, 20, m.busy.sku, m.mode === 'down' || m.mode === 'andon');
         }
         m.queue.forEach((part, k) => {
             const qx = x - 34 - k * 20;
-            if (qx < 104) return;
-            drawSkuPart(qx, beltY, 18, part.sku, false);
+            if (qx < 126) return;
+            drawSkuPart(qx, beltY, 16, part.sku, false);
         });
         if (lineState.marks.some(mark => mark.i === i)) {
             ctx.strokeStyle = ACCENT;
             ctx.lineWidth = 2;
-            ctx.strokeRect(x - 8.5, beltY - 46.5, 16, 16);
+            ctx.strokeRect(x - 8.5, beltY - 40.5, 16, 16);
         }
     });
 
+    /* Parts actively riding the moving conveyor station-to-station */
+    const inTransit = lineState.inTransit || [];
+    for (let k = 0; k < inTransit.length; k++) {
+        const tr = inTransit[k];
+        const xFrom = stationX(tr.fromI, n) + 14;
+        const xTo = stationX(tr.toI, n) - 34;
+        const frac = Math.max(0, Math.min(1, tr.elapsed / Math.max(0.05, tr.dur)));
+        const px = xFrom + (xTo - xFrom) * frac;
+        drawSkuPart(px, beltY, 17, tr.part.sku, false);
+    }
+
+    /* Finished parts gliding off PACK out the conveyor exit */
+    const exiting = lineState.exiting || [];
+    for (let k = 0; k < exiting.length; k++) {
+        const ex = exiting[k];
+        const xFrom = stationX(ex.fromI, n) + 14;
+        const frac = Math.max(0, Math.min(1, ex.elapsed / Math.max(0.05, ex.dur)));
+        const px = xFrom + (1836 - xFrom) * frac;
+        drawSkuPart(px, beltY, 17, ex.part.sku, false);
+    }
+
     /* CONWIP pull signal return loop from PACK back to DOCK. */
     if (params.pull) {
-        const yLoop = 348;
+        const yLoop = 354;
         const xStart = stationX(n - 1, n);
         const xEnd = stationX(0, n);
         ctx.strokeStyle = 'rgba(17,17,17,0.38)';
@@ -2052,7 +2586,7 @@ function drawFigures(m) {
         ['01  RATE', fmtRate(m.perMin), '/ MIN  ·  CAP ' + fmtRate(m.capMin), Math.min(1, demand ? m.perMin / demand : 0), m.down || m.andon],
         ['02  TAKT', m.takt.toFixed(1), m.missed ? ('MISS ' + m.missed) : (params.pull ? ('CONWIP ' + m.wip + '/' + params.kanban) : 'SEC'), Math.min(1, m.takt ? m.tauBn / m.takt : 0), m.overTakt || m.down || m.andon],
         ['03  WIP', pad(m.wip, 2), (m.little > 0.05 ? ('L ' + m.little.toFixed(1)) : 'ON LINE') + '  ·  W0 ' + m.w0.toFixed(1), Math.min(1, m.wip / maxWip), false],
-        ['04  OEE', pad(Math.round(m.oee * 100), 2), m.block + (m.down ? ' · E-STOP' : (m.andon ? ' · ANDON' : (' · VA ' + Math.round(m.vaRatio * 100) + '%'))), m.oee, m.down || m.andon || m.oee < 0.5],
+        ['04  OEE', pad(Math.round(m.oee * 100), 2), m.block + (m.down ? ' · FAULT' : (m.andon ? ' · ANDON' : (' · VA ' + Math.round(m.vaRatio * 100) + '%'))), m.oee, m.down || m.andon || m.oee < 0.5],
     ];
     const y = 374;
     ctx.strokeStyle = INK;
@@ -2118,13 +2652,13 @@ function drawRobotBay(st, mtr) {
     ctx.fillText(tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku, 242, 580);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = tel.down ? ACCENT : (tel.phase === 'SMED SWAP' ? INK : MUTE);
+    ctx.fillStyle = tel.down ? ACCENT : (tel.working ? INK : MUTE);
     ctx.font = '700 15px ' + MONO;
     ctx.fillText(tel.phase + (tel.degraded ? ' · DERATE' : ''), 930, 580);
 
     /* ---- Side Elevation (R-Z plane) ---- */
     const ex = 96, ey = 598, ew = 460, eh = 268;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = tel.down ? ACCENT : INK;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(ex + 0.5, ey + 0.5, ew, eh);
 
@@ -2133,7 +2667,7 @@ function drawRobotBay(st, mtr) {
     ctx.rect(ex + 1, ey + 1, ew - 2, eh - 2);
     ctx.clip();
 
-    const ox = ex + 64, oy = ey + eh - 30;
+    const ox = ex + 66, oy = ey + eh - 30;
     const sc = 0.165;
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
 
@@ -2156,9 +2690,11 @@ function drawRobotBay(st, mtr) {
     ctx.strokeStyle = 'rgba(17,17,17,0.45)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(fx0, fy, fx1 - fx0, oy - fy);
-    ctx.fillStyle = 'rgba(17,17,17,0.08)';
-    ctx.fillRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
-    ctx.strokeRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
+    if (!tel.holding) {
+        ctx.fillStyle = 'rgba(17,17,17,0.08)';
+        ctx.fillRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
+        ctx.strokeRect(fx0 + 14, fy - 18, (fx1 - fx0) - 28, 18);
+    }
 
     /* Process path trail projected to R-Z */
     ctx.strokeStyle = 'rgba(17,17,17,0.32)';
@@ -2173,55 +2709,22 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Articulated 6-axis links in Elevation */
-    const b0 = projRZ(tel.fk.p0);
-    const b1 = projRZ(tel.fk.p1);
-    const j2 = projRZ(tel.fk.p2);
-    const j3 = projRZ(tel.fk.p3);
-    const jw = projRZ(tel.fk.pw);
-    const tc = projRZ(tel.fk.tcp);
-
-    /* Pedestal + turret */
-    ctx.fillStyle = col;
-    ctx.fillRect(b0[0] - 18, b0[1] - 10, 36, 10);
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(b0[0] - 12, b1[1], 24, b0[1] - b1[1] - 10);
-
-    /* Upper arm, forearm, wrist, EOAT */
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(j2[0], j2[1]);
-    ctx.lineTo(j3[0], j3[1]);
-    ctx.stroke();
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(j3[0], j3[1]);
-    ctx.lineTo(jw[0], jw[1]);
-    ctx.stroke();
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'butt';
-    ctx.beginPath();
-    ctx.moveTo(jw[0], jw[1]);
-    ctx.lineTo(tc[0], tc[1]);
-    ctx.stroke();
-
-    /* Joint bearings (J2, J3, J4/J5) */
-    [[j2, 7], [j3, 6], [jw, 4.5]].forEach(([pt, rad]) => {
-        ctx.fillStyle = PAPER;
-        ctx.beginPath();
-        ctx.arc(pt[0], pt[1], rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+    /* Full Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
+    drawFanucArm({
+        fk: tel.fk,
+        q: tel.q,
+        proj: projRZ,
+        prog: tel.prog,
+        mode: tel.mode,
+        working: tel.working,
+        holding: tel.holding,
+        sku: tel.sku,
+        detail: 'cell',
+        topLimit: ey,
     });
 
-    /* TCP reticle */
-    ctx.fillStyle = tel.phase === 'PROCESS' ? ACCENT : col;
-    ctx.fillRect(Math.round(tc[0] - 4), Math.round(tc[1] - 4), 8, 8);
-    if (tel.phase === 'PROCESS') {
+    const tc = projRZ(tel.fk.tcp);
+    if (tel.working && !tel.down) {
         ctx.strokeStyle = ACCENT;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(Math.round(tc[0] - 9) + 0.5, Math.round(tc[1] - 9) + 0.5, 18, 18);
@@ -2236,7 +2739,7 @@ function drawRobotBay(st, mtr) {
 
     /* ---- Top Plan View (X-Y plane) ---- */
     const px0 = 574, py0 = 598, pw = 356, ph = 268;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = tel.down ? ACCENT : INK;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(px0 + 0.5, py0 + 0.5, pw, ph);
 
@@ -2292,19 +2795,26 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* Top-down arm links */
+    /* Top-down Fanuc arm links + J1 turret yaw index + J6 flange spin cross */
+    const planCol = tel.down ? ACCENT : (tel.mode === 'starve' ? 'rgba(17,17,17,0.36)' : INK);
     const q0 = projXY(tel.fk.p0);
     const q2 = projXY(tel.fk.p2);
     const q3 = projXY(tel.fk.p3);
     const qw = projXY(tel.fk.pw);
     const qt = projXY(tel.fk.tcp);
 
-    ctx.strokeStyle = col;
+    ctx.strokeStyle = planCol;
     ctx.fillStyle = PAPER;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(q0[0], q0[1], 16, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+
+    /* J1 waist orientation pointer on top-down turret */
+    ctx.beginPath();
+    ctx.moveTo(q0[0], q0[1]);
+    ctx.lineTo(q0[0] + Math.cos(-tel.q[0]) * 16, q0[1] + Math.sin(-tel.q[0]) * 16);
     ctx.stroke();
 
     ctx.lineWidth = 5;
@@ -2326,8 +2836,20 @@ function drawRobotBay(st, mtr) {
     ctx.lineTo(qt[0], qt[1]);
     ctx.stroke();
 
-    ctx.fillStyle = tel.phase === 'PROCESS' ? ACCENT : col;
-    ctx.fillRect(Math.round(qt[0] - 4), Math.round(qt[1] - 4), 8, 8);
+    /* J6 rotating flange cross on top-down TCP */
+    const r6 = 7;
+    const c6 = Math.cos(tel.q[5]) * r6, s6 = Math.sin(tel.q[5]) * r6;
+    ctx.strokeStyle = tel.working ? ACCENT : planCol;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(qt[0] - c6, qt[1] - s6);
+    ctx.lineTo(qt[0] + c6, qt[1] + s6);
+    ctx.moveTo(qt[0] + s6, qt[1] - c6);
+    ctx.lineTo(qt[0] - s6, qt[1] + c6);
+    ctx.stroke();
+
+    ctx.fillStyle = tel.working ? ACCENT : planCol;
+    ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
 
     ctx.fillStyle = MUTE;
     ctx.font = '400 13px ' + MONO;
@@ -2556,8 +3078,8 @@ function drawFlowTrace(mtr) {
     ctx.stroke();
 }
 
-function drawSheet(geom, duty, t) {
-    drawLineBoard(geom, duty, t);
+function drawSheet(geom, duty, t, mtr) {
+    drawLineBoard(geom, duty, t, mtr);
 }
 
 function drawBand(geom, duty, mtr) {
@@ -2727,7 +3249,14 @@ function paint() {
     });
 }
 
+let lastBoardSync = 0;
+
 function loop(now) {
+    if (document.hidden) {
+        lastTick = 0;
+        raf = requestAnimationFrame(loop);
+        return;
+    }
     if (!lastTick) lastTick = now;
     const dt = now - lastTick;
     lastTick = now;
@@ -2741,12 +3270,19 @@ function loop(now) {
             el('dayCtl').value = String(d);
         }
     }
-    if (!view || signature() !== sig) paint();
+    if (!view || signature() !== sig) {
+        paint();
+        lastBoardSync = 0;
+    }
     stepLine(Math.min(0.05, dt / 1000));
     motion.t = now / 1000;
     motion.year = ((params.day - 1) + (running ? carry / STEP : 0)) / 365;
-    drawSheet(view.geom, view.duty, motion.t);
-    syncBoard();
+    const mtr = lineMetrics();
+    drawSheet(view.geom, view.duty, motion.t, mtr);
+    if (!lastBoardSync || now - lastBoardSync >= 100) {
+        syncBoard(mtr);
+        lastBoardSync = now;
+    }
     raf = requestAnimationFrame(loop);
 }
 
@@ -2818,6 +3354,14 @@ el('register').addEventListener('click', e => {
     const row = e.target.closest('li[data-key]');
     if (!row) return;
     focusKey = focusKey === row.dataset.key ? null : row.dataset.key;
+    if (focusKey && view) {
+        const order = view.duty.orders.find(o => o.key === focusKey);
+        if (order && LINE_ORDER.indexOf(order.room.program) >= 0) {
+            inspectCell = order.room.n;
+        }
+    } else {
+        inspectCell = null;
+    }
     paint();
 });
 
@@ -2837,10 +3381,11 @@ el('exportBtn').addEventListener('click', () => {
     const savedSig = plantSig;
     const savedInspect = inspectCell;
     inspectCell = null;
+    syncCanvasSize(true);
     if (view) {
         freshLine(lineStations(view.geom, view.duty));
         motion.year = (params.day - 1) / 365;
-        drawSheet(view.geom, view.duty, 0);
+        drawSheet(view.geom, view.duty, 0, lineMetrics());
     }
     canvas.toBlob(blob => {
         const a = document.createElement('a');
@@ -2851,12 +3396,22 @@ el('exportBtn').addEventListener('click', () => {
         lineState = saved;
         plantSig = savedSig;
         inspectCell = savedInspect;
+        syncCanvasSize(false);
         lastTick = 0;
         raf = requestAnimationFrame(loop);
     }, 'image/png');
 });
 
-function boot() { raf = requestAnimationFrame(loop); }
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { syncCanvasSize(false); }, 120);
+});
+
+function boot() {
+    syncCanvasSize(false);
+    raf = requestAnimationFrame(loop);
+}
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 else boot();
 </script>

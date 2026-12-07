@@ -40,17 +40,37 @@ tooling to swap before processing. When Jidoka is enabled, a defect
 pulls the Andon on that cell, pausing flow briefly to contain the root
 cause and cutting repeat scrap across the next six parts.
 
-Every processing cell runs a 6-axis articulated manipulator solved
-with closed-form Pieper inverse kinematics (J1 waist, J2 shoulder, J3
-elbow, J4–J6 spherical wrist) across process-specific 3D toolpaths —
-serpentine HVLP spray passes, MIG weld seams, fiber laser contours,
-nutrunner bolt patterns, press die tending, and palletizing. Gravity
-and inertial joint torques (N·m), joint angular velocities (°/s), and
-kinematic manipulability (|sin J3 · sin J5|) are computed directly
-from the live pose and cell cycle time. Clicking any station on the
-process strip opens that cell in the 6-axis orthographic bay (R–Z
-elevation, X–Y plan, and J1–J6 telemetry) without altering exported
-editions.
+Every station along the assembly line runs a Fanuc-style 6-axis
+articulated manipulator solved with closed-form Pieper inverse
+kinematics — bolted pedestal and rotating J1 waist drum, J2 shoulder
+yoke with rear counterbalance casting, tapered lower arm, rear J3
+elbow servo housing, J4 forearm roll collar, J5 spherical wrist
+clevis, and J6 rotating tool flange with process-specific end-of-arm
+tooling (MIG weld torch, fiber laser head, HVLP spray gun, nutrunner
+spindle, optical probe, or 2-jaw parallel gripper). Each active arm
+cycles continuously through four work steps — PICK from the conveyor,
+MOVE across the bay, WELD / PLACE / CUT / COAT / TORQ on the fixture,
+and return to HOME — while parts glide station-to-station along the
+moving conveyor rails and discharge off PACK.
+
+Robot and station states read directly from the maintenance model:
+running arms cycle in full ink with active tool indicators (and a
+DERATE slowdown when an unattended air or coolant order is due),
+starved cells park upright at HOME in muted ink as IDLE, and faulted
+or Andon-stopped cells lock mid-pose in the single forest-green
+accent inside a dashed safety enclosure with the belt held. Clicking
+either a station on the process line or a row in the maintenance
+register focuses that cell in the 6-axis orthographic bay (annotated
+J1–J6 R–Z elevation, X–Y plan, and joint telemetry) without altering
+exported editions. Gravity and inertial joint torques (N·m), joint
+angular velocities (°/s), and kinematic manipulability
+(|sin J3 · sin J5|) are computed directly from the live pose.
+
+For smooth mobile review on phones, the live canvas uses an opaque 2D
+context scaled to the viewport's device pixel ratio (restored to full
+1960×1260 for deterministic PNG export), caches 3D toolpath trails,
+throttles DOM gauge syncs to 10 Hz with dirty-checking, and pauses
+animation frames when backgrounded.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon

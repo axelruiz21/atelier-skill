@@ -113,7 +113,35 @@
         border-bottom: 1px solid var(--line-strong);
     }
     .topbar .brand { font-size: 13px; font-weight: 700; letter-spacing: 0.34em; text-transform: uppercase; }
-    .topbar .meta  { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+    .topbar .meta  { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .legend-btn {
+        appearance: none; background: var(--paper); border: 1px solid var(--line-strong);
+        padding: 3px 8px; cursor: pointer; font-family: var(--mono); font-size: 9.5px;
+        font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink);
+        transition: background 0.12s, color 0.12s;
+    }
+    .legend-btn:hover, .legend-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+    .legend-drawer {
+        display: none; border-bottom: 1px solid var(--line-strong);
+        background: #f5f2ea; padding: 14px 28px;
+    }
+    .legend-drawer.is-open { display: block; }
+    .legend-grid {
+        max-width: 1380px; margin: 0 auto;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+        font-family: var(--mono); font-size: 10px; line-height: 1.5; color: var(--ink);
+    }
+    .legend-col h4 {
+        font-family: var(--grotesque); font-size: 10px; font-weight: 600;
+        letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink);
+        border-bottom: 1px solid var(--line-strong); padding-bottom: 5px; margin-bottom: 7px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; color: #363c42; }
+    .lg-sw { width: 10px; height: 10px; flex-shrink: 0; border: 1px solid rgba(24,27,31,0.35); }
+    .kbd {
+        display: inline-block; border: 1px solid var(--line-strong); background: var(--paper);
+        padding: 0 5px; font-size: 9px; font-weight: 700; color: var(--ink); margin-right: 4px;
+    }
 
     .layout { display: flex; align-items: stretch; min-height: calc(100vh - 59px); }
     .stage {
@@ -592,6 +620,8 @@
         .wb-pane { padding: 12px 12px 14px; }
         .fanuc-hero, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
         .motion-card { grid-template-columns: 1fr; }
+        .legend-drawer { padding: 12px 14px; }
+        .legend-grid { grid-template-columns: 1fr; gap: 12px; }
         .cbm-list { grid-template-columns: 1fr; }
         .placard-right { margin-left: 0; flex-wrap: wrap; }
         .pareto-row { grid-template-columns: 78px 1fr 42px 46px; gap: 6px; }
@@ -610,8 +640,43 @@
 
 <header class="topbar">
     <div class="brand">Maintenance OS</div>
-    <div class="meta" id="topMeta">Fanuc · Siemens S7 / RFID · SEW · Atlas Copco · Sample Data</div>
+    <div class="meta">
+        <span id="topMeta">Fanuc · Siemens S7 / RFID · SEW · Atlas Copco · Sample Data</span>
+        <button type="button" class="legend-btn" id="legendBtn" aria-expanded="false" aria-controls="legendDrawer">Legend · ?</button>
+    </div>
 </header>
+<section class="legend-drawer" id="legendDrawer" aria-label="Plant floor legend and quick-start guide">
+    <div class="legend-grid">
+        <div class="legend-col">
+            <h4>01 · Arm &amp; Stack-Light States</h4>
+            <div class="legend-item"><span class="lg-sw" style="background:#245938"></span>Active Run (Within 14.7s Takt)</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#b87a24"></span>CBM Derate (78% Override) / SMED</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#a33226"></span>Active Fault / Jidoka Andon Stop</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#dedad0"></span>Starved / Idle at HOME</div>
+        </div>
+        <div class="legend-col">
+            <h4>02 · 6-Axis Kinematics &amp; Path</h4>
+            <div class="legend-item"><span class="lg-sw" style="background:#cba752"></span>Solid Ochre: Process Feed Toolpath</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#434c56"></span>Dashed Slate: Rapid Transit Move</div>
+            <div class="legend-item"><span class="lg-sw" style="background:rgba(203,167,82,0.2)"></span>Shaded Arc: R_MIN–R_MAX Envelope</div>
+            <div class="legend-item">7-Seg S-Curve: PICK → MOVE → WORK → HOME</div>
+        </div>
+        <div class="legend-col">
+            <h4>03 · Reliability Actions</h4>
+            <div class="legend-item">Click any robot arm on canvas to inspect</div>
+            <div class="legend-item">Drag 30d λ(t) chart to scrub spike days</div>
+            <div class="legend-item">03 Maintenance: Acknowledge CBM / PM Done</div>
+            <div class="legend-item">CSV / JSON / 1960×1260 PNG deterministic exports</div>
+        </div>
+        <div class="legend-col">
+            <h4>04 · Keyboard Shortcuts</h4>
+            <div class="legend-item"><span class="kbd">←</span><span class="kbd">→</span> Step Duty Day</div>
+            <div class="legend-item"><span class="kbd">Space</span> Run / Hold Calendar</div>
+            <div class="legend-item"><span class="kbd">1</span>–<span class="kbd">4</span> Switch Workbench Tabs</div>
+            <div class="legend-item"><span class="kbd">?</span> Toggle Legend · <span class="kbd">Esc</span> Close</div>
+        </div>
+    </div>
+</section>
 
 <div class="layout">
 
@@ -3956,11 +4021,44 @@ function getBayBackdrop(n, colSpan, guardTopY, armBaseY, beltY) {
     bc.fillStyle = PAL.paper;
     bc.fillRect(0, 0, W, 340);
 
-    /* 1. Architectural Bay Floor, Safety Perimeter Guarding & Expansion Joints */
+    /* 1. Architectural Bay Floor, Upper-Left Skylight Wash, Overhead Busway & Guarding */
     bc.fillStyle = PAL.floor;
     bc.fillRect(96, guardTopY, 1768, armBaseY - guardTopY + 14);
+    /* Baked directional upper-left warm skylight to lower-right slate shadow (zero per-frame cost) */
+    const bayWash = bc.createLinearGradient(96, guardTopY, 1864, armBaseY + 14);
+    bayWash.addColorStop(0, 'rgba(255,253,246,0.52)');
+    bayWash.addColorStop(0.55, 'rgba(243,240,232,0.0)');
+    bayWash.addColorStop(1, 'rgba(67,76,86,0.08)');
+    bc.fillStyle = bayWash;
+    bc.fillRect(96, guardTopY, 1768, armBaseY - guardTopY + 14);
+
     bc.fillStyle = PAL.floorDeep;
     bc.fillRect(96, armBaseY - 8, 1768, 22);
+
+    /* Subtle architectural safety curb diagonal ticks along bay threshold */
+    bc.strokeStyle = 'rgba(154,122,51,0.28)';
+    bc.lineWidth = 1;
+    bc.beginPath();
+    for (let hx = 102; hx < 1858; hx += 16) {
+        bc.moveTo(hx, armBaseY + 14);
+        bc.lineTo(hx + 6, armBaseY + 9);
+    }
+    bc.stroke();
+
+    /* Overhead 480V / PROFINET gantry busway rail above safety perimeter */
+    bc.fillStyle = PAL.slate;
+    bc.fillRect(96, guardTopY - 8, 1768, 5);
+    bc.fillStyle = PAL.steelHi;
+    bc.fillRect(96, guardTopY - 8, 1768, 1.5);
+    bc.fillStyle = PAL.fanucMid;
+    for (let i = 0; i < n; i++) {
+        const cx = Math.round(96 + (i + 0.5) * colSpan);
+        bc.fillRect(cx - 8, guardTopY - 7, 16, 3);
+        /* Baked pedestal cast contact shadow on concrete floor */
+        bc.fillStyle = 'rgba(24,27,31,0.09)';
+        bc.fillRect(cx - 24, armBaseY + 1, 54, 6);
+        bc.fillStyle = PAL.fanucMid;
+    }
 
     bc.strokeStyle = PAL.guardLine;
     bc.lineWidth = 1;
@@ -6462,13 +6560,34 @@ el('register').addEventListener('click', e => {
     paint();
 });
 
+if (el('legendBtn') && el('legendDrawer')) {
+    el('legendBtn').addEventListener('click', () => {
+        const open = el('legendDrawer').classList.toggle('is-open');
+        el('legendBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+}
+
 document.addEventListener('keydown', e => {
-    if (e.target === el('seedInput') || e.target === el('operatorInput') || e.target === el('adapterSel')) return;
+    if (e.target === el('seedInput') || e.target === el('operatorInput') || e.target === el('adapterSel') || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'ArrowRight') { e.preventDefault(); setDay(params.day + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); setDay(params.day - 1); }
     if (e.key === ' ' && e.target === document.body) {
         e.preventDefault();
         el('runBtn').click();
+    }
+    if (e.key === '?') {
+        e.preventDefault();
+        if (el('legendBtn')) el('legendBtn').click();
+    }
+    if (e.key === 'Escape') {
+        if (el('legendDrawer') && el('legendDrawer').classList.contains('is-open')) {
+            el('legendDrawer').classList.remove('is-open');
+            if (el('legendBtn')) el('legendBtn').setAttribute('aria-expanded', 'false');
+        }
+    }
+    const tabMap = { '1': 'rel', '2': 'fanuc', '3': 'maint', '4': 'rca', '5': 'handover' };
+    if (tabMap[e.key] && document.querySelector('.wb-tab[data-wb="' + tabMap[e.key] + '"]')) {
+        switchWbTab(tabMap[e.key]);
     }
 });
 

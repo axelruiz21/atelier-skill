@@ -1393,7 +1393,22 @@
 </div>
 
 <script>
-/* ================= ATELIER GENERATIVE KIT (inlined) =================
+/* ============================================================================
+   MAINTENANCE OS — FANUC 6-AXIS RELIABILITY WORKBENCH (Single-File Architecture)
+   ============================================================================
+   MODULE 01 · Deterministic PRNG & Seed Kit (Math.random ONLY in Reroll)
+   MODULE 02 · Plant Floor Geometry, Calendar & Architectural Palette
+   MODULE 03 · Fanuc Multi-Family DH Kinematics, Wrist Coupling & Payload Dynamics
+   MODULE 04 · Lean Serial Line, DCS Space Check Interlocks & OEE Engine
+   MODULE 05 · Factory-Floor Bay & 6-Axis CAD Canvas Renderer
+   MODULE 06 · Reliability Engineering, Weibull / Kijima & FMEA Model
+   MODULE 07 · Shift 1 (06:00–14:00) Timeline & Live Replay Engine
+   MODULE 08 · 5-Tab Workbench Renderers, Focus Ribbon & Interactive SVGs
+   MODULE 09 · Telemetry Data Contract (v1.1) & Public Adapter API
+   MODULE 10 · Interactive Console, Keyboard Shortcuts & Event Wiring
+   ============================================================================ */
+
+/* ================= MODULE 01 · ATELIER GENERATIVE KIT =================
    Reproducibility contract: composition code never calls Math.random();
    everything flows from one seed. Math.random appears exactly once,
    in the Reroll handler — choosing a new seed is navigation, not drawing. */
@@ -1430,16 +1445,14 @@ function mix(a, b) {
     return (x ^ (x >>> 16)) >>> 0;
 }
 
-/* ================= THE PLANT ================= */
+/* ================= MODULE 02 · PLANT GEOMETRY & PALETTE ================= */
 
 const W = 1960, H = 1260;
 const PLAN = { x: 64, y: 48, w: 1832, h: 968 };
 const SANS = '"Helvetica Neue", Inter, Arial, sans-serif';
 const MONO = '"Space Mono", "Courier New", monospace';
 const INK = '#181b1f';
-const PAPER = '#fcfbf8';
 const MUTE = '#6b7178';
-const ACCENT = '#a33226';
 
 /* Restrained Atelier industrial palette (60% warm paper/floor, 30% desaturated
    Fanuc ochre & cool machined slate, 10% sage run / terracotta fault / amber). */
@@ -1878,7 +1891,7 @@ function buildDuty(seed, geom, p) {
 
 const motion = { t: 0, year: 0 };
 
-/* ================= 6-AXIS ARTICULATED ROBOTICS ================= */
+/* ================= MODULE 03 · FANUC 6-AXIS KINEMATICS & DYNAMICS ================= */
 
 /* Standard 6R serial manipulator reference geometry (scaled to 1645mm cell bay)
    plus real Fanuc OEM spec-family DH & joint-limit profiles with J4-J6 wrist coupling. */
@@ -2561,7 +2574,7 @@ function robotCellTelemetry(st, m) {
     };
 }
 
-/* ================= LEAN SERIAL LINE ================= */
+/* ================= MODULE 04 · LEAN SERIAL LINE & DCS INTERLOCKS ================= */
 
 const LINE_ORDER = [
     'DOCK', 'KITT', 'ASRS', 'PRESS', 'CNC', 'LASER', 'WELD', 'ROBOT', 'GANTRY',
@@ -2677,8 +2690,8 @@ let geomCacheVal = null;
    Zero network credentials; default adapter generates deterministic SAMPLE PLANT DATA.
    Plant engineers can plug in real telemetry via window.MaintenanceOS.registerAdapter(). */
 const TELEMETRY_CONTRACT = {
-    version: '1.0',
-    description: 'Pluggable telemetry adapter contract for Maintenance OS Fanuc Line 04',
+    version: '1.1',
+    description: 'Pluggable telemetry & Fanuc kinematics adapter contract for Maintenance OS Line 04',
     requiredFields: {
         id: 'string (unique adapter id)',
         label: 'string (human display name)',
@@ -2687,8 +2700,17 @@ const TELEMETRY_CONTRACT = {
         getStationOverrides: 'fn(ctx) => Map<stationId, { state?, faultCode?, j2Temp?, cpk?, plcScanMs?, sewI2t?, rfidRate?, nodeIds? }>',
         onAuditEvent: 'optional fn(auditRecord) => void',
     },
+    kinematicsContract: {
+        families: ['R-2000iC/210F', 'M-710iC/50', 'M-410iC/185', 'P-250iB/15', 'LR Mate 200iD'],
+        dhParamsMm: 'D1, A1, A2, A3, D4, D6 per Fanuc OEM spec sheet',
+        wristCoupling: 'Mechanical J4/J5 bevel coupling ratios (k45, k46, k56) applied to motor speeds',
+        singularityGuard: 'Dual-branch spherical wrist IK + DLS damping inside |sin(q5)| < 0.14 (~8°)',
+        payloadDynamics: 'EOAT + SKU mass (A:14kg B:28kg C:9kg) -> J2 static/dynamic Nm, I2t %, cycle slew Δt',
+        dcsInterlocks: 'Adjacent shared-envelope DCS Space Check (reachA + reachB > 3400mm) handshake',
+    },
     sampleNodeIds: {
         fanucJ2Temp: 'ns=2;s=Line04.ST05.FanucR30iB.J2ReducerTempC',
+        fanucDcsCpc: 'ns=2;s=Line04.ST05.FanucR30iB.DCS_SpaceCheck_ZoneClear',
         siemensPlc:  'ns=2;s=Line04.S7_1517F.PROFINET_IRT.ScanMs',
         sewDrive:    'ns=2;s=Line04.SEW.MDX61B.ThermalI2tPct',
         siemensRfid: 'ns=2;s=Line04.RF340R.CarrierReadSuccessPct',
@@ -3123,10 +3145,6 @@ function expectedCycle(st) {
     const wearExtra = (base + avgInertia) * (wear - 1);
     const smedAmort = task.smed ? (params.smed * wear) / Math.max(1, params.batch) : 0;
     return { va, nva, smed: smedAmort + wearExtra, total: va + nva + smedAmort + wearExtra };
-}
-
-function processTime(st) {
-    return expectedCycle(st).total;
 }
 
 function scrapAt(part, st, contained) {
@@ -5074,6 +5092,8 @@ function drawFigures(m) {
     });
 }
 
+/* ================= MODULE 05 · FACTORY-FLOOR & 6-AXIS CAD RENDERER ================= */
+
 function drawRobotBay(st, mtr) {
     const topY = 556;
     ctx.strokeStyle = PAL.ink;
@@ -5786,7 +5806,7 @@ function drawBand(geom, duty, mtr) {
     ctx.letterSpacing = '0px';
 }
 
-/* ================= THE CONSOLE ================= */
+/* ================= MODULE 10A · CONTROL PANEL & LIFECYCLE ================= */
 
 function syncReadouts() {
     el('roomsVal').textContent = String(params.rooms);
@@ -6044,6 +6064,8 @@ function attachLambdaScrub() {
     box.addEventListener('pointerup', endScrub);
     box.addEventListener('pointercancel', endScrub);
 }
+
+/* ================= MODULE 06 · RELIABILITY, WEIBULL & FMEA MODEL ================= */
 
 function buildReliabilityModel() {
     if (!lineState || !view) return null;
@@ -6460,6 +6482,8 @@ function fmtShiftTime(min) {
     return pad(hh, 2) + ':' + pad(mm, 2);
 }
 
+/* ================= MODULE 07 · SHIFT 1 TIMELINE & LIVE REPLAY ENGINE ================= */
+
 function buildShiftEvents(gates) {
     const key = params.seed + ':' + params.day + ':' + gates.length;
     if (shiftReplay.sig === key && shiftReplay.events.length) return shiftReplay.events;
@@ -6653,6 +6677,8 @@ function attachShiftScrub() {
         else if (e.key === 'End') { e.preventDefault(); exitShiftReplay(false); }
     });
 }
+
+/* ================= MODULE 08 · 5-TAB WORKBENCH & FOCUS RIBBON ================= */
 
 function renderFocusRibbon(R) {
     const box = el('focusRibbon');
@@ -7416,7 +7442,7 @@ function exportSnapshot(fmt) {
     return snap;
 }
 
-/* Public pluggable telemetry adapter & workbench API */
+/* ================= MODULE 09 · PUBLIC TELEMETRY ADAPTER & KINEMATICS API ================= */
 window.MaintenanceOS = {
     contract: TELEMETRY_CONTRACT,
     listAdapters() {
@@ -7464,12 +7490,33 @@ window.MaintenanceOS = {
         return true;
     },
     getSnapshot: buildSnapshotData,
+    getKinematicsSummary() {
+        if (!lineState || !reliabilityModel) return null;
+        const mtr = lineMetrics();
+        const st = activeRobotStation(reliabilityModel.gates, mtr);
+        if (!st) return null;
+        const tel = robotCellTelemetry(st, lineState.machines.get(st.rm.n));
+        return {
+            station: st.rel ? (st.rel.stnId + ' ' + st.rm.program) : st.rm.program,
+            family: tel.fam.model,
+            dhMm: tel.fam.dhMm,
+            wristCoupling: tel.fam.wristCoupling,
+            singularityGuard: tel.singularityGuard,
+            manipulabilityMu: +tel.mu.toFixed(3),
+            payload: tel.payload,
+            dcsHold: tel.dcsHold,
+            totalDcsHolds: lineState.dcsHolds || 0,
+            activeDcsZones: (lineState.activeDcsZones || []).slice(),
+        };
+    },
     exportSnapshot,
     acknowledgeCbm,
     completePm,
     completeWorkOrder,
     getAuditLog() { return auditLog.slice(); },
 };
+
+/* ================= MODULE 10 · INTERACTIVE CONSOLE & EVENT WIRING ================= */
 
 el('workbench').addEventListener('click', e => {
     const tabBtn = e.target.closest('.wb-tab');

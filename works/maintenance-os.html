@@ -193,18 +193,62 @@
     .placard {
         width: 100%;
         border-top: 1px solid var(--line); padding-top: 12px;
-        display: flex; align-items: baseline; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
     }
-    .placard-left { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-    .placard-title { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
-    .placard-line  { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--mute); }
+    .placard-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .placard-title { font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+    .placard-line  { font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em; color: var(--mute); }
     .placard-line .accent { color: var(--run); }
+    .placard-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
     .sample-tag {
         font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em;
         text-transform: uppercase; color: #434c56;
         border: 1px solid var(--line-strong); padding: 3px 7px; background: #f3f0e8;
         white-space: nowrap;
     }
+    .sample-tag.is-live { color: var(--run); border-color: var(--run); background: rgba(36,89,56,0.08); }
+    .mini-btn {
+        appearance: none; background: var(--paper); border: 1px solid var(--line-strong);
+        padding: 3px 8px; cursor: pointer; font-family: var(--mono); font-size: 9.5px;
+        font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+        transition: background 0.12s, color 0.12s; white-space: nowrap;
+    }
+    .mini-btn:hover { background: var(--ink); color: var(--paper); }
+    .mini-btn.ok { border-color: var(--run); color: var(--run); }
+    .mini-btn.ok:hover { background: var(--run); color: var(--paper); }
+    .mini-btn.warn { border-color: #b87a24; color: #9a651a; }
+    .mini-btn.warn:hover { background: #b87a24; color: var(--paper); }
+    .export-toast {
+        font-family: var(--mono); font-size: 9.5px; color: var(--run);
+        letter-spacing: 0.06em; text-transform: uppercase; min-height: 14px;
+    }
+    .scrub-svg { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+    .scrub-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        margin-top: 6px; font-family: var(--mono); font-size: 9.5px; color: var(--mute);
+        text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .maint-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        margin-bottom: 12px; padding: 7px 10px; border: 1px solid var(--line); background: #f3f0e8;
+        font-family: var(--mono); font-size: 10px; color: var(--mute);
+    }
+    .op-input {
+        background: var(--paper); border: 1px solid var(--line-strong); padding: 3px 7px;
+        font-family: var(--mono); font-size: 10px; color: var(--ink); width: 176px;
+    }
+    .adapter-sel {
+        width: 100%; background: var(--paper); border: 1px solid var(--line-strong);
+        padding: 7px 8px; font-family: var(--mono); font-size: 10.5px; color: var(--ink);
+        margin-bottom: 8px;
+    }
+    .contract-pre {
+        margin-top: 8px; padding: 8px; border: 1px solid var(--line); background: #f3f0e8;
+        font-family: var(--mono); font-size: 9px; line-height: 1.45; color: var(--ink);
+        overflow-x: auto; white-space: pre; max-height: 180px; display: none;
+    }
+    .contract-pre.is-open { display: block; }
+    .btn-row.two { grid-template-columns: 1fr 1fr; margin-top: 8px; }
 
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
@@ -531,7 +575,9 @@
         .wb-tab { padding: 11px 10px; border-bottom: 1px solid var(--line); font-size: 10px; letter-spacing: 0.12em; }
         .wb-tab:nth-child(2n) { border-right: none; }
         .wb-pane { padding: 12px 12px 14px; }
-        .fanuc-hero, .cbm-list, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
+        .fanuc-hero, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
+        .cbm-list { grid-template-columns: 1fr; }
+        .placard-right { margin-left: 0; flex-wrap: wrap; }
         .pareto-row { grid-template-columns: 78px 1fr 42px 46px; gap: 6px; }
         .sample-tag { font-size: 8.5px; }
         .swipe-hint { display: inline; }
@@ -611,8 +657,13 @@
                         · 1960&times;1260
                     </div>
                 </div>
-                <span class="sample-tag" title="Deterministic realistic plant data seeded for engineering review">Sample Plant Data</span>
+                <div class="placard-right">
+                    <button class="mini-btn" type="button" id="topCsvBtn" title="Download CSV snapshot">CSV</button>
+                    <button class="mini-btn" type="button" id="topJsonBtn" title="Download JSON snapshot">JSON</button>
+                    <span class="sample-tag" id="sampleTag" title="Deterministic realistic plant data seeded for engineering review">Sample Plant Data</span>
+                </div>
             </div>
+            <div class="export-toast" id="exportToast" role="status" aria-live="polite"></div>
 
             <section class="workbench" id="workbench" aria-label="Senior Reliability Engineer Workbench">
                 <div class="wb-bar" role="tablist">
@@ -666,7 +717,7 @@
                         <div class="wb-block">
                             <div class="wb-h">
                                 <span class="t">Failure-Rate Trend λ(t)</span>
-                                <span class="s">30-day rolling · faults / 100h</span>
+                                <span class="s">Drag or touch to scrub 30d spikes</span>
                             </div>
                             <div class="svg-box" id="lambdaBox"></div>
                         </div>
@@ -736,10 +787,14 @@
                 <!-- 03 MAINTENANCE -->
                 <div class="wb-pane" id="wb-maint" role="tabpanel">
                     <div class="kpi-mini-strip" id="maintSummary"></div>
+                    <div class="maint-bar">
+                        <span>SIGN-OFF OPERATOR <input type="text" class="op-input" id="operatorInput" value="A. Ruiz (Sr. Rel. Eng)" aria-label="Sign-off operator"></span>
+                        <span id="maintStatus">Acknowledge CBM or complete PM to clear derate &amp; log audit</span>
+                    </div>
                     <div class="wb-block">
                         <div class="wb-h">
                             <span class="t">Condition-Based Monitoring (CBM) Triggers</span>
-                            <span class="s">Active triggers directly drive canvas DERATE / FAULT state</span>
+                            <span class="s">Acknowledge clears live canvas DERATE / FAULT &amp; appends audit</span>
                         </div>
                         <div class="cbm-list" id="cbmList"></div>
                     </div>
@@ -755,9 +810,8 @@
                                         <tr>
                                             <th>Stn</th>
                                             <th>PM Task</th>
-                                            <th class="num">Interval</th>
                                             <th class="num">Due</th>
-                                            <th>Status</th>
+                                            <th>Action</th>
                                         </tr>
                                     </thead>
                                     <tbody id="pmBody"></tbody>
@@ -783,6 +837,25 @@
                                     <tbody id="sparesBody"></tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Maintenance Audit Trail</span>
+                            <span class="s" id="auditSub">Immutable who / when / what record (mirrored to Andon History)</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>When</th>
+                                        <th>Who</th>
+                                        <th>Stn</th>
+                                        <th>Action / Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="auditBody"></tbody>
+                            </table>
                         </div>
                     </div>
                     <div class="wb-block wb-block-sep">
@@ -986,9 +1059,22 @@
 
         <div class="section">
             <div class="section-head">
-                <span class="idx">06</span><span class="title">Output</span>
+                <span class="idx">06</span><span class="title">Output &amp; Data</span>
             </div>
             <button class="btn accent" id="exportBtn" type="button">Download PNG · 2×</button>
+            <div class="btn-row two">
+                <button class="btn" id="exportCsvBtn" type="button">Export CSV</button>
+                <button class="btn" id="exportJsonBtn" type="button">Export JSON</button>
+            </div>
+            <div style="margin-top:14px">
+                <div class="field-label" style="margin-bottom:6px">
+                    <span class="name">Data Adapter</span>
+                    <span class="val" id="adapterBadge">SAMPLE</span>
+                </div>
+                <select class="adapter-sel" id="adapterSel" aria-label="Telemetry data adapter"></select>
+                <button class="btn" id="contractBtn" type="button">View Data Contract</button>
+                <pre class="contract-pre" id="contractPre"></pre>
+            </div>
         </div>
 
     </aside>
@@ -2052,9 +2138,154 @@ let activeWbTab = 'rel';
 let reliabilityModel = null;
 let liveAndonLog = [];
 const stationOverrides = new Map();
+const completedPMs = new Set();
+const completedWOs = new Set();
+let auditLog = [];
+let lambdaWindowEnd = 30;
+let lambdaSeries = [];
+let lambdaScrubbing = false;
 let wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
 let geomCacheKey = '';
 let geomCacheVal = null;
+
+/* ---- Pluggable Telemetry Data Adapter Interface (Historian / OPC-UA / PROFINET) ----
+   Zero network credentials; default adapter generates deterministic SAMPLE PLANT DATA.
+   Plant engineers can plug in real telemetry via window.MaintenanceOS.registerAdapter(). */
+const TELEMETRY_CONTRACT = {
+    version: '1.0',
+    description: 'Pluggable telemetry adapter contract for Maintenance OS Fanuc Line 04',
+    requiredFields: {
+        id: 'string (unique adapter id)',
+        label: 'string (human display name)',
+        protocol: 'string (e.g. Sample Seeded | OPC-UA | PROFINET | Historian)',
+        isSample: 'boolean (true displays SAMPLE DATA placard; false displays LIVE TELEMETRY)',
+        getStationOverrides: 'fn(ctx) => Map<stationId, { state?, faultCode?, j2Temp?, cpk?, plcScanMs?, sewI2t?, rfidRate?, nodeIds? }>',
+        onAuditEvent: 'optional fn(auditRecord) => void',
+    },
+    sampleNodeIds: {
+        fanucJ2Temp: 'ns=2;s=Line04.ST05.FanucR30iB.J2ReducerTempC',
+        siemensPlc:  'ns=2;s=Line04.S7_1517F.PROFINET_IRT.ScanMs',
+        sewDrive:    'ns=2;s=Line04.SEW.MDX61B.ThermalI2tPct',
+        siemensRfid: 'ns=2;s=Line04.RF340R.CarrierReadSuccessPct',
+        atlasCopco:  'ns=2;s=Line04.PF6000.TensorSTR61.TorqueCpk',
+    },
+};
+
+const adapterRegistry = new Map();
+let activeAdapterId = 'sample-seeded';
+
+adapterRegistry.set('sample-seeded', {
+    id: 'sample-seeded',
+    label: 'Sample Seeded Plant (Default)',
+    protocol: 'Weibull / Kijima · Sample',
+    isSample: true,
+    badge: 'Sample Plant Data',
+    connect() {},
+    disconnect() {},
+    getStationOverrides() { return null; },
+    onAuditEvent() {},
+});
+
+adapterRegistry.set('opcua-profinet-sim', {
+    id: 'opcua-profinet-sim',
+    label: 'OPC-UA / PROFINET Bridge (Sample Demo)',
+    protocol: 'OPC-UA · S7-1517F · PF6000',
+    isSample: true,
+    badge: 'OPC-UA Demo · Sample Data',
+    connect() {},
+    disconnect() {},
+    getStationOverrides(ctx) {
+        /* Reference contract implementation (zero credentials, deterministic sample feed) */
+        const map = new Map();
+        const drift = ((ctx.day % 7) - 3) * 0.02;
+        map.set('ST05', {
+            j2Temp: 67 + (ctx.day % 3),
+            plcScanMs: +(3.6 + (ctx.day % 4) * 0.2).toFixed(1),
+            nodeIds: TELEMETRY_CONTRACT.sampleNodeIds,
+        });
+        map.set('ST06', {
+            cpk: +(1.18 + drift).toFixed(2),
+            rfidRate: +(99.4 - (ctx.day % 3) * 0.2).toFixed(1),
+        });
+        return map;
+    },
+    onAuditEvent() {},
+});
+
+function getActiveAdapter() {
+    return adapterRegistry.get(activeAdapterId) || adapterRegistry.get('sample-seeded');
+}
+
+function syncAdapterUi() {
+    const ad = getActiveAdapter();
+    const sel = el('adapterSel');
+    if (sel) {
+        const curHtml = Array.from(adapterRegistry.values()).map(a =>
+            '<option value="' + escHtml(a.id) + '"' + (a.id === ad.id ? ' selected' : '') + '>' + escHtml(a.label) + '</option>'
+        ).join('');
+        if (sel.innerHTML !== curHtml) sel.innerHTML = curHtml;
+    }
+    const tag = el('sampleTag');
+    if (tag) {
+        tag.textContent = ad.isSample ? (ad.badge || 'Sample Plant Data') : ('LIVE · ' + ad.protocol);
+        tag.classList.toggle('is-live', !ad.isSample);
+    }
+    const ab = el('adapterBadge');
+    if (ab) ab.textContent = ad.isSample ? 'SAMPLE' : 'LIVE';
+    const pre = el('contractPre');
+    if (pre && pre.classList.contains('is-open')) {
+        pre.textContent = JSON.stringify({
+            activeAdapter: { id: ad.id, protocol: ad.protocol, isSample: ad.isSample },
+            contract: TELEMETRY_CONTRACT,
+        }, null, 2);
+    }
+}
+
+function showExportToast(msg) {
+    const t = el('exportToast');
+    if (!t) return;
+    t.textContent = msg;
+    clearTimeout(showExportToast._tm);
+    showExportToast._tm = setTimeout(() => { if (t.textContent === msg) t.textContent = ''; }, 5000);
+}
+
+function currentOperator() {
+    const inp = el('operatorInput');
+    return (inp && inp.value.trim()) ? inp.value.trim() : 'Sr. Rel. Eng';
+}
+
+function appendAuditRecord({ stn, roomN, code, action, detail }) {
+    const now = new Date();
+    const when = now.toISOString().replace('T', ' ').slice(0, 19) + 'Z · D' + pad(params.day, 3);
+    const rec = {
+        id: 'AUD-' + pad(auditLog.length + 1, 3),
+        who: currentOperator(),
+        when,
+        day: params.day,
+        stn,
+        roomN,
+        code: code || 'PM',
+        action,
+        detail,
+    };
+    auditLog.unshift(rec);
+    if (auditLog.length > 24) auditLog.pop();
+    liveAndonLog.unshift({
+        time: 'D' + pad(params.day, 3) + ' ACK',
+        stn,
+        roomN,
+        code: rec.code,
+        event: action + ' — ' + detail + ' (' + rec.who + ')',
+        dur: 'LOGGED',
+        status: 'CLEARED',
+    });
+    if (liveAndonLog.length > 14) liveAndonLog.pop();
+    const ad = getActiveAdapter();
+    if (ad && typeof ad.onAuditEvent === 'function') {
+        try { ad.onAuditEvent(rec); } catch (_) {}
+    }
+    return rec;
+}
 
 function lineStations(geom, duty) {
     const cells = geom.rooms.filter(rm => rm.program !== 'AISLE');
@@ -2070,9 +2301,19 @@ function lineStations(geom, duty) {
         return a.n - b.n;
     });
     const dueToday = o => o.kind === 'COR' && o.days >= 0 && o.days < 1;
+    const activeAdapter = getActiveAdapter();
+    let adapterMap = null;
+    if (activeAdapter && typeof activeAdapter.getStationOverrides === 'function') {
+        try {
+            const out = activeAdapter.getStationOverrides({ seed: params.seed, day: params.day, age: params.age });
+            if (out instanceof Map) adapterMap = out;
+            else if (out && typeof out === 'object') adapterMap = new Map(Object.entries(out));
+        } catch (_) { adapterMap = null; }
+    }
     const list = cells.map((rm, idx) => {
+        const stnIdKey = 'ST' + pad(idx + 1, 2);
         const gate = LINE_ORDER.indexOf(rm.program) >= 0;
-        const orders = duty.orders.filter(o => o.room.n === rm.n);
+        const orders = duty.orders.filter(o => o.room.n === rm.n && !completedWOs.has(o.key));
         const due = orders.filter(dueToday);
         const crew = due.some(o => o.state === 'CREW');
         const open = due.filter(o => o.state === 'OPEN');
@@ -2086,11 +2327,15 @@ function lineStations(geom, duty) {
         /* Deterministic Fanuc PM intervals & per-axis health driven by plant age & duty day */
         const ageNorm = Math.max(0.25, params.age / 34);
         const greaseLimit = 4000;
-        const greaseHrs = Math.round(Math.min(greaseLimit + 180, (0.34 + rng() * 0.59) * greaseLimit * (0.86 + 0.16 * ageNorm)));
+        let greaseHrs = Math.round(Math.min(greaseLimit + 180, (0.34 + rng() * 0.59) * greaseLimit * (0.86 + 0.16 * ageNorm)));
         const battLimit = 12;
-        const battMo = +(Math.min(12.6, (0.28 + rng() * 0.66) * battLimit * (0.90 + 0.11 * ageNorm))).toFixed(1);
+        let battMo = +(Math.min(12.6, (0.28 + rng() * 0.66) * battLimit * (0.90 + 0.11 * ageNorm))).toFixed(1);
         const dressLimit = 2.0; // million cycles
-        const dressM = +(Math.min(2.08, (0.32 + rng() * 0.61) * dressLimit * (0.88 + 0.15 * ageNorm))).toFixed(2);
+        let dressM = +(Math.min(2.08, (0.32 + rng() * 0.61) * dressLimit * (0.88 + 0.15 * ageNorm))).toFixed(2);
+
+        if (completedPMs.has(rm.n + ':FANUC RV-C Grease')) greaseHrs = 40;
+        if (completedPMs.has(rm.n + ':Pulsecoder 4×D Batt')) battMo = 0.2;
+        if (completedPMs.has(rm.n + ':Dress-Pack Umbilical')) dressM = 0.04;
 
         const greasePct = greaseHrs / greaseLimit;
         const battPct = battMo / battLimit;
@@ -2205,17 +2450,43 @@ function lineStations(geom, duty) {
             axes[1].coll = axes[1].coll + 2;
         }
 
+        const adOv = adapterMap ? (adapterMap.get(stnIdKey) || adapterMap.get(rm.n) || null) : null;
+        if (adOv && !ov) {
+            if (Number.isFinite(adOv.j2Temp)) {
+                axes[1].temp = adOv.j2Temp;
+                if (adOv.j2Temp >= 73) {
+                    axes[1].health = 'ALARM';
+                    finalDown = true; finalDegraded = false; finalCode = adOv.faultCode || 'SRVO-053';
+                    finalCbm = { code: finalCode, severity: 'FAULT', metric: 'J2 Reducer ' + adOv.j2Temp + '°C (Adapter)', short: 'J2 ' + adOv.j2Temp + '°C' };
+                } else if (adOv.j2Temp >= 66) {
+                    axes[1].health = 'ELEVATED';
+                    if (!finalDown) {
+                        finalDegraded = true; finalCode = adOv.faultCode || 'SRVO-053';
+                        finalCbm = { code: finalCode, severity: 'DERATE', metric: 'J2 Temp ' + adOv.j2Temp + '°C (>65°C · Adapter)', short: 'J2 ' + adOv.j2Temp + '°C' };
+                    }
+                }
+            }
+            if (adOv.state === 'fault') { finalDown = true; finalDegraded = false; if (adOv.faultCode) finalCode = adOv.faultCode; }
+            else if (adOv.state === 'derate') { finalDown = false; finalDegraded = true; if (adOv.faultCode) finalCode = adOv.faultCode; }
+            else if (adOv.state === 'run') { finalDown = false; finalDegraded = false; finalCbm = null; }
+        }
+
         /* Companion OEM telemetry snapshot per station (Siemens S7-1517F, SEW, RFID, Atlas Copco) */
         const oemLive = {
-            plcScanMs: +(3.2 + rng() * 1.4 + (finalDown ? 2.8 : 0)).toFixed(1),
+            plcScanMs: (adOv && Number.isFinite(adOv.plcScanMs)) ? adOv.plcScanMs : +(3.2 + rng() * 1.4 + (finalDown ? 2.8 : 0)).toFixed(1),
             pnCrc: finalCode === 'S7-F012' ? (18 + Math.floor(rng() * 40)) : Math.floor(rng() * 3),
             sewBusV: Math.round(542 + (rng() * 16 - 8) - (finalCode === 'SEW-F08' ? 28 : 0)),
-            sewI2t: Math.round(48 + rng() * 24 + (finalDegraded ? 16 : 0) + (finalCode === 'SEW-F08' ? 24 : 0)),
-            rfidRate: +(99.8 - rng() * 0.4 - (finalCode === 'RF340R-E04' ? 4.6 : 0)).toFixed(1),
+            sewI2t: (adOv && Number.isFinite(adOv.sewI2t)) ? adOv.sewI2t : Math.round(48 + rng() * 24 + (finalDegraded ? 16 : 0) + (finalCode === 'SEW-F08' ? 24 : 0)),
+            rfidRate: (adOv && Number.isFinite(adOv.rfidRate)) ? adOv.rfidRate : +(99.8 - rng() * 0.4 - (finalCode === 'RF340R-E04' ? 4.6 : 0)).toFixed(1),
             rfidRssi: Math.round(22 - rng() * 5 - (finalCode === 'RF340R-E04' ? 9 : 0)),
-            atlasCpk: +(1.62 - rng() * 0.24 - (finalCode === 'PF6K-E204' ? 0.36 : 0)).toFixed(2),
+            atlasCpk: (adOv && Number.isFinite(adOv.cpk)) ? adOv.cpk : +(1.62 - rng() * 0.24 - (finalCode === 'PF6K-E204' ? 0.36 : 0)).toFixed(2),
             atlasCycs: Math.round(8400 + rng() * 7200),
         };
+        if (adOv && !ov && Number.isFinite(adOv.cpk) && adOv.cpk < 1.33 && !finalDown && !finalCbm) {
+            finalDegraded = true;
+            finalCode = 'PF6K-E204';
+            finalCbm = { code: 'PF6K-E204', severity: 'DERATE', metric: 'Atlas PF6000 Cpk ' + adOv.cpk.toFixed(2) + ' (<1.33 · Adapter)', short: 'CPK ' + adOv.cpk.toFixed(2) };
+        }
 
         return {
             rm,
@@ -4733,7 +5004,7 @@ function renderCensus(census) {
 
 function renderRegister(orders) {
     const list = el('register');
-    const shown = orders.slice().sort((a, b) => {
+    const shown = orders.filter(o => !completedWOs.has(o.key)).sort((a, b) => {
         const rank = s => (s === 'OPEN' ? 0 : s === 'CREW' ? 1 : 2);
         if (rank(a.state) !== rank(b.state)) return rank(a.state) - rank(b.state);
         if (a.days !== b.days) return a.days - b.days;
@@ -4750,12 +5021,16 @@ function renderRegister(orders) {
         const prof = OEM_PROFILE[o.room.program];
         const oemTag = prof ? prof.oem : (SUPPORT_OEM[o.room.program] || 'PLANT');
         const room = pad(o.room.n, 2) + ' ' + o.room.program + ' · ' + oemTag;
+        const canDone = o.state === 'OPEN' || o.state === 'CREW';
+        const stateCell = canDone
+            ? '<button type="button" class="mini-btn ok wo-done" data-wo-key="' + escHtml(o.key) + '" data-wo-room="' + o.room.n + '" data-wo-lbl="' + escHtml(wo + ' ' + o.svc.id) + '" title="Complete work order & clear derate">Done</button>'
+            : '<span>' + o.state + '</span>';
         return '<li class="' + on.trim() + '" data-key="' + o.key + '">'
             + '<span>' + wo + '</span>'
             + '<span>' + o.svc.id + '</span>'
             + '<span>' + room + '</span>'
             + '<span>' + pad(o.days, 2) + 'd</span>'
-            + '<span>' + o.state + '</span></li>';
+            + stateCell + '</li>';
     }).join('');
 }
 
@@ -4854,39 +5129,110 @@ function buildLambdaSvg(gates) {
     const ageScale = 0.65 + 0.55 * (params.age / 34);
     const downCount = gates.filter(s => s.down).length;
     const degCount = gates.filter(s => s.degraded).length;
-    const vals = [];
-    for (let d = 0; d < 30; d++) {
-        const rd = mulberry32(mix(mix(params.seed, 881), params.day - 29 + d));
-        const trend = (d / 29) * (0.35 + downCount * 0.22 + degCount * 0.10);
-        const spike = (rd() > 0.86 ? 0.55 : 0);
-        vals.push(+(Math.max(0.25, (0.55 + rd() * 0.45) * ageScale + trend + spike)).toFixed(2));
+
+    /* Keep a stable 30-day scrub window so dragging inside the window never jumps out from under your finger */
+    if (!lambdaScrubbing) {
+        if (params.day > lambdaWindowEnd || params.day < lambdaWindowEnd - 29) {
+            lambdaWindowEnd = Math.min(365, Math.max(30, params.day));
+        }
     }
-    const maxV = Math.max(2.6, Math.ceil(Math.max(...vals) * 1.15 * 2) / 2);
+    const winStart = Math.max(1, lambdaWindowEnd - 29);
+    const series = [];
+    for (let i = 0; i < 30; i++) {
+        const dNum = winStart + i;
+        const rd = mulberry32(mix(mix(params.seed, 881), dNum));
+        const trend = (i / 29) * (0.28 + downCount * 0.16 + degCount * 0.08);
+        const spike = (rd() > 0.84 ? (0.58 + rd() * 0.32) : 0);
+        const val = +(Math.max(0.25, (0.55 + rd() * 0.42) * ageScale + trend + spike)).toFixed(2);
+        series.push({ idx: i, day: dNum, val, isSpike: val > 1.40 });
+    }
+    lambdaSeries = series;
+
+    const maxV = Math.max(2.6, Math.ceil(Math.max(...series.map(s => s.val)) * 1.15 * 2) / 2);
     const targetV = 1.4;
     const ty = (pt + (1 - targetV / maxV) * ih).toFixed(1);
-    const pts = vals.map((v, i) => [
+    const pts = series.map((s, i) => [
         (pl + (i / 29) * iw).toFixed(1),
-        (pt + (1 - Math.min(1, v / maxV)) * ih).toFixed(1)
+        (pt + (1 - Math.min(1, s.val / maxV)) * ih).toFixed(1),
     ].join(','));
     const area = pl + ',' + (pt + ih) + ' ' + pts.join(' ') + ' ' + (pl + iw) + ',' + (pt + ih);
-    const cur = vals[vals.length - 1];
-    const avg = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="30-day failure rate trend">'
+
+    const activeIdx = Math.max(0, Math.min(29, params.day - winStart));
+    const curItem = series[activeIdx] || series[series.length - 1];
+    const ax = (pl + (activeIdx / 29) * iw).toFixed(1);
+    const ay = (pt + (1 - Math.min(1, curItem.val / maxV)) * ih).toFixed(1);
+    const avg = (series.reduce((a, b) => a + b.val, 0) / series.length).toFixed(2);
+    const spikes = series.filter(s => s.isSpike);
+    const peakSpike = series.slice().sort((a, b) => b.val - a.val)[0];
+
+    const spikeDots = spikes.map(s => {
+        const sx = (pl + (s.idx / 29) * iw).toFixed(1);
+        const sy = (pt + (1 - Math.min(1, s.val / maxV)) * ih).toFixed(1);
+        return '<circle cx="' + sx + '" cy="' + sy + '" r="3.1" fill="#a33226" stroke="#fcfbf8" stroke-width="1">'
+            + '<title>Day ' + pad(s.day, 3) + ' Spike · λ=' + s.val.toFixed(2) + '/100h</title></circle>';
+    }).join('');
+
+    return '<svg class="scrub-svg" id="lambdaSvg" viewBox="0 0 ' + w + ' ' + h + '" data-pl="' + pl + '" data-iw="' + iw + '" data-start="' + winStart + '" aria-label="Interactive 30-day failure rate trend. Drag or touch to scrub days.">'
         + '<polygon points="' + area + '" fill="rgba(67,76,86,0.10)"/>'
         + '<line x1="' + pl + '" y1="' + ty + '" x2="' + (pl + iw) + '" y2="' + ty + '" stroke="#b87a24" stroke-dasharray="4 3" stroke-width="1.2"/>'
         + '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (pl + iw) + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
         + '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1.1"/>'
         + '<polyline fill="none" stroke="#181b1f" stroke-width="2" points="' + pts.join(' ') + '"/>'
-        + '<circle cx="' + (pl + iw) + '" cy="' + (pt + (1 - Math.min(1, cur / maxV)) * ih).toFixed(1) + '" r="4" fill="' + (cur > targetV ? '#a33226' : '#245938') + '"/>'
+        + spikeDots
+        + '<line x1="' + ax + '" y1="' + pt + '" x2="' + ax + '" y2="' + (pt + ih) + '" stroke="#434c56" stroke-width="1.4" stroke-dasharray="2 2"/>'
+        + '<circle cx="' + ax + '" cy="' + ay + '" r="5" fill="' + (curItem.val > targetV ? '#a33226' : '#245938') + '" stroke="#fcfbf8" stroke-width="1.6"/>'
         + '<g font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">'
         + '<text x="' + (pl + iw - 4) + '" y="' + (pt + 9) + '" text-anchor="end" fill="#9a651a">TARGET λ≤1.40 /100h</text>'
         + '<text x="4" y="' + (pt + 9) + '">' + maxV.toFixed(1) + '</text>'
         + '<text x="4" y="' + (pt + ih) + '">0.0</text>'
-        + '<text x="' + pl + '" y="' + (h - 6) + '">D-30</text>'
-        + '<text x="' + (pl + iw / 2) + '" y="' + (h - 6) + '" text-anchor="middle">ROLLING 30 DAYS</text>'
-        + '<text x="' + (pl + iw) + '" y="' + (h - 6) + '" text-anchor="end">TODAY</text>'
+        + '<text x="' + pl + '" y="' + (h - 6) + '">D' + pad(winStart, 3) + '</text>'
+        + '<text x="' + (pl + iw / 2) + '" y="' + (h - 6) + '" text-anchor="middle">DRAG TO SCRUB · DAY ' + pad(params.day, 3) + '</text>'
+        + '<text x="' + (pl + iw) + '" y="' + (h - 6) + '" text-anchor="end">D' + pad(winStart + 29, 3) + '</text>'
         + '</g></svg>'
-        + '<div class="svg-foot"><span>Current λ: ' + cur.toFixed(2) + '/100h</span><span>30d Mean: ' + avg + '/100h</span><span>Target: ≤1.40</span></div>';
+        + '<div class="scrub-bar">'
+        + '<span>D' + pad(params.day, 3) + ' λ: <strong>' + curItem.val.toFixed(2) + '</strong>/100h · Mean ' + avg + ' · ' + spikes.length + ' spikes</span>'
+        + '<button type="button" class="mini-btn warn jump-spike" data-day="' + peakSpike.day + '" title="Jump to highest fault-spike day in window">Peak D' + pad(peakSpike.day, 3) + ' (' + peakSpike.val.toFixed(2) + ')</button>'
+        + '</div>';
+}
+
+function scrubLambdaToClientX(svg, clientX) {
+    const rect = svg.getBoundingClientRect();
+    const pl = parseFloat(svg.dataset.pl) || 38;
+    const iw = parseFloat(svg.dataset.iw) || 390;
+    const winStart = parseInt(svg.dataset.start, 10) || 1;
+    const viewX = ((clientX - rect.left) / Math.max(1, rect.width)) * 440;
+    const frac = Math.max(0, Math.min(1, (viewX - pl) / iw));
+    const idx = Math.round(frac * 29);
+    const targetDay = Math.max(1, Math.min(365, winStart + idx));
+    if (targetDay !== params.day) {
+        if (running) { running = false; carry = 0; syncRun(); }
+        setDay(targetDay);
+    }
+}
+
+function attachLambdaScrub() {
+    const box = el('lambdaBox');
+    if (!box || box.dataset.bound) return;
+    box.dataset.bound = '1';
+    box.addEventListener('pointerdown', e => {
+        const svg = e.target.closest('#lambdaSvg');
+        if (!svg) return;
+        lambdaScrubbing = true;
+        try { box.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubLambdaToClientX(svg, e.clientX);
+    });
+    box.addEventListener('pointermove', e => {
+        if (!lambdaScrubbing) return;
+        const svg = el('lambdaSvg');
+        if (svg) scrubLambdaToClientX(svg, e.clientX);
+    });
+    const endScrub = e => {
+        if (!lambdaScrubbing) return;
+        lambdaScrubbing = false;
+        try { box.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    box.addEventListener('pointerup', endScrub);
+    box.addEventListener('pointercancel', endScrub);
 }
 
 function buildReliabilityModel() {
@@ -4953,11 +5299,13 @@ function buildReliabilityModel() {
             addPm('Dress-Pack Umbilical', '2.0M cyc', r.dressPct, Math.max(0, +(r.dressLimit - r.dressM).toFixed(2)) + 'M');
         }
         if (g.rm.program === 'ASSY' || g.rm.program === 'TEST') {
-            const p = 0.72 + ((params.day + idx * 7) % 34) / 100;
+            const done = completedPMs.has(g.rm.n + ':Atlas PF6000 Cal');
+            const p = done ? 0.04 : (0.72 + ((params.day + idx * 7) % 34) / 100);
             addPm('Atlas PF6000 Cal', '90 d', p, p >= 1 ? 'OVERDUE' : (Math.round((1 - p) * 90) + ' d'));
         }
         if (g.rm.program === 'DOCK' || g.rm.program === 'PACK') {
-            const p = 0.64 + ((params.day + idx * 11) % 30) / 100;
+            const done = completedPMs.has(g.rm.n + ':SEW Brake & RF340R');
+            const p = done ? 0.03 : (0.64 + ((params.day + idx * 11) % 30) / 100);
             addPm('SEW Brake & RF340R', '180 d', p, Math.round(Math.max(0, (1 - p) * 180)) + ' d');
         }
     });
@@ -5190,6 +5538,7 @@ function renderWbTab(tab) {
 
         el('weibullBox').innerHTML = buildWeibullSvg(R.gates);
         el('lambdaBox').innerHTML = buildLambdaSvg(R.gates);
+        attachLambdaScrub();
 
         let cum = 0;
         const maxMins = Math.max(1, R.pareto[0] ? R.pareto[0].mins : 1);
@@ -5216,7 +5565,7 @@ function renderWbTab(tab) {
     }
 
     if (tab === 'maint') {
-        const openWo = view.duty.orders.filter(o => o.state === 'OPEN').length;
+        const openWo = view.duty.orders.filter(o => o.state === 'OPEN' && !completedWOs.has(o.key)).length;
         const overduePm = R.pmTasks.filter(t => t.overdue).length;
         el('maintSummary').innerHTML =
             '<div class="kpi-mini"><div class="k">PM Compliance</div><div class="v ' + (R.pmCompliance >= 90 ? 'good' : 'bad') + '">' + R.pmCompliance + '%</div></div>'
@@ -5224,13 +5573,21 @@ function renderWbTab(tab) {
             + '<div class="kpi-mini"><div class="k">Overdue PMs</div><div class="v ' + (overduePm ? 'bad' : 'good') + '">' + pad(overduePm, 2) + '</div></div>'
             + '<div class="kpi-mini"><div class="k">CBM Active</div><div class="v ' + (R.cbmItems.length ? 'bad' : 'good') + '">' + pad(R.cbmItems.length, 2) + '</div></div>';
 
+        const ms = el('maintStatus');
+        if (ms) ms.textContent = auditLog.length
+            ? (auditLog.length + ' audit record' + (auditLog.length === 1 ? '' : 's') + ' · latest: ' + auditLog[0].stn + ' ' + auditLog[0].action)
+            : 'Click Acknowledge or Complete to clear station derates and write an audit record.';
+
         el('cbmList').innerHTML = R.cbmItems.length
             ? R.cbmItems.map(c =>
                 '<div class="cbm-card ' + (c.severity === 'FAULT' ? 'is-fault' : 'is-trip') + ' is-click" data-room="' + c.roomN + '" style="cursor:pointer">'
                 + '<div class="cbm-top"><span>' + c.stnId + ' ' + c.prog + ' · ' + c.code + '</span>'
                 + '<span class="badge ' + (c.severity === 'FAULT' ? 'fault' : 'derate') + '">' + c.severity + '</span></div>'
                 + '<div>' + escHtml(c.metric) + '</div>'
-                + '<div class="oem-sub">' + c.robot + ' · Drives live canvas state</div>'
+                + '<div class="cbm-top" style="margin-top:4px">'
+                + '<span class="oem-sub">' + c.robot + ' · Clears derate &amp; logs audit</span>'
+                + '<button type="button" class="mini-btn ok ack-cbm" data-ack-room="' + c.roomN + '" data-ack-code="' + escHtml(c.code) + '" data-ack-stn="' + escHtml(c.stnId + ' ' + c.prog) + '">Acknowledge</button>'
+                + '</div>'
                 + '</div>'
             ).join('')
             : '<div class="empty">All CBM channels within normal operating envelope.</div>';
@@ -5239,14 +5596,18 @@ function renderWbTab(tab) {
         el('pmBody').innerHTML = R.pmTasks.slice(0, 10).map(t => {
             const cls = t.overdue ? 'fault' : (t.soon ? 'derate' : 'run');
             const lbl = t.overdue ? 'OVERDUE' : (t.soon ? 'DUE SOON' : 'ON TRACK');
+            const actionCell = (t.overdue || t.soon)
+                ? '<button type="button" class="mini-btn ' + (t.overdue ? 'warn' : 'ok') + ' pm-done" data-pm-room="' + t.roomN + '" data-pm-task="' + escHtml(t.task) + '" data-pm-stn="' + escHtml(t.stnId + ' ' + t.prog) + '">' + (t.overdue ? 'Overdue · Done' : 'Complete') + '</button>'
+                : '<span class="badge ' + cls + '">' + lbl + '</span>';
             return '<tr class="is-click" data-room="' + t.roomN + '">'
                 + '<td><strong>' + t.stnId + '</strong></td>'
-                + '<td>' + escHtml(t.task) + '<span class="oem-sub">' + t.prog + '</span></td>'
-                + '<td class="num">' + t.interval + '</td>'
+                + '<td>' + escHtml(t.task) + '<span class="oem-sub">' + t.prog + ' · ' + t.interval + '</span></td>'
                 + '<td class="num">' + t.dueStr + '</td>'
-                + '<td><span class="badge ' + cls + '">' + lbl + '</span></td>'
+                + '<td>' + actionCell + '</td>'
                 + '</tr>';
         }).join('');
+
+        renderAuditTable();
 
         el('sparesBody').innerHTML = R.spares.map(s => {
             const vCls = s.ved === 'VITAL' ? 'vital' : 'ess';
@@ -5473,10 +5834,318 @@ canvas.addEventListener('click', e => {
     if (view) drawSheet(view.geom, view.duty, motion.t);
 });
 
+function renderAuditTable() {
+    const body = el('auditBody');
+    const sub = el('auditSub');
+    if (!body) return;
+    if (sub) sub.textContent = auditLog.length
+        ? (auditLog.length + ' immutable record' + (auditLog.length === 1 ? '' : 's') + ' · mirrored to Andon history')
+        : '0 records · mirrored to Andon history';
+    if (!auditLog.length) {
+        body.innerHTML = '<tr><td colspan="4" class="empty">No work-order or CBM acknowledgements logged in this session yet.</td></tr>';
+        return;
+    }
+    body.innerHTML = auditLog.slice(0, 12).map(r =>
+        '<tr class="is-click" data-room="' + r.roomN + '">'
+        + '<td>' + escHtml(r.when) + '</td>'
+        + '<td><strong>' + escHtml(r.who) + '</strong></td>'
+        + '<td><strong>' + escHtml(r.stn) + '</strong></td>'
+        + '<td><span class="badge run">' + escHtml(r.action) + '</span> ' + escHtml(r.detail) + '</td>'
+        + '</tr>'
+    ).join('');
+}
+
+function refreshAfterMaintAction() {
+    if (!view) return;
+    syncStations();
+    renderWorkbench();
+    const mtr = lineMetrics();
+    drawSheet(view.geom, view.duty, motion.t, mtr);
+    syncBoard(mtr);
+    renderAndonTable();
+}
+
+function acknowledgeCbm(roomN, code, stnLabel) {
+    if (!view) return null;
+    stationOverrides.set(roomN, 'run');
+    inspectCell = roomN;
+    const rec = appendAuditRecord({
+        stn: stnLabel || ('RM-' + pad(roomN, 2)),
+        roomN,
+        code: code || 'CBM',
+        action: 'CBM ACK',
+        detail: 'Cleared ' + (code || 'CBM') + ' derate/fault; returned station to RUN',
+    });
+    refreshAfterMaintAction();
+    showExportToast('CBM acknowledged on ' + rec.stn + ' by ' + rec.who + ' — derate cleared & logged (' + rec.id + ').');
+    return rec;
+}
+
+function completePm(roomN, task, stnLabel) {
+    if (!view) return null;
+    completedPMs.add(roomN + ':' + task);
+    stationOverrides.set(roomN, 'run');
+    inspectCell = roomN;
+    const rec = appendAuditRecord({
+        stn: stnLabel || ('RM-' + pad(roomN, 2)),
+        roomN,
+        code: 'PM',
+        action: 'PM DONE',
+        detail: 'Completed ' + task + '; counter reset & derate cleared',
+    });
+    refreshAfterMaintAction();
+    showExportToast('PM "' + task + '" completed on ' + rec.stn + ' by ' + rec.who + ' (' + rec.id + ').');
+    return rec;
+}
+
+function completeWorkOrder(woKey, roomN, woLabel) {
+    if (!view) return null;
+    completedWOs.add(woKey);
+    stationOverrides.set(roomN, 'run');
+    inspectCell = roomN;
+    const st = lineState && lineState.stations.find(s => s.rm.n === roomN);
+    const stnLabel = st && st.rel ? (st.rel.stnId + ' ' + st.rm.program) : ('RM-' + pad(roomN, 2));
+    const rec = appendAuditRecord({
+        stn: stnLabel,
+        roomN,
+        code: woLabel || 'WO',
+        action: 'WO DONE',
+        detail: 'Completed ' + (woLabel || woKey) + '; station derate cleared',
+    });
+    refreshAfterMaintAction();
+    showExportToast('Work order ' + (woLabel || woKey) + ' closed on ' + rec.stn + ' by ' + rec.who + ' (' + rec.id + ').');
+    return rec;
+}
+
+function buildSnapshotData() {
+    const R = reliabilityModel || buildReliabilityModel();
+    const mtr = lineMetrics();
+    const ad = getActiveAdapter();
+    const nowIso = new Date().toISOString();
+    const matrix = R ? R.gates.map(st => {
+        const r = st.rel;
+        return {
+            stationId: r.stnId,
+            program: st.rm.program,
+            robot: r.prof.robot,
+            controller: r.prof.ctrl,
+            auxOem: r.prof.aux,
+            state: st.down ? 'FAULT' : (st.degraded ? 'DERATE' : 'RUNNING'),
+            activeCode: st.faultCode,
+            cycleSec: +expectedCycle(st).total.toFixed(2),
+            taktSec: +R.takt.toFixed(2),
+            mtbfHrs: r.mtbfHrs,
+            mttrMin: r.mttrMin,
+            mttfHrs: r.mttfHrs,
+            weibullBeta: r.prof.beta,
+            weibullEtaHrs: r.prof.eta,
+            repeatFault: r.isRepeat,
+            repeatCode: r.repeatCode,
+            repeatCount30d: r.repeatCount,
+            j2TempC: r.axes[1] ? r.axes[1].temp : null,
+            siemensPlcScanMs: r.oemLive.plcScanMs,
+            sewThermalI2tPct: r.oemLive.sewI2t,
+            siemensRfidReadPct: r.oemLive.rfidRate,
+            atlasCopcoCpk: r.oemLive.atlasCpk,
+        };
+    }) : [];
+    const pareto = R ? R.pareto.map(p => ({
+        code: p.code,
+        oem: ALARM_BY_CODE[p.code] ? ALARM_BY_CODE[p.code].oem : 'OEM',
+        meaning: ALARM_BY_CODE[p.code] ? ALARM_BY_CODE[p.code].meaning : '',
+        downtimeMin: p.mins,
+        occurrences30d: p.cnt,
+        stations: Array.from(p.stns),
+    })) : [];
+    const fmea = R ? R.fmea.map(f => ({
+        stationId: f.stnId,
+        oem: f.oem,
+        failureMode: f.mode,
+        severity: f.S,
+        occurrence: f.O,
+        detection: f.D,
+        rpn: f.rpn,
+        mitigation: f.mit,
+    })) : [];
+    return {
+        schema: 'maintenance-os-snapshot/v1',
+        exportedAt: nowIso,
+        dataSource: ad.isSample ? 'SAMPLE PLANT DATA' : 'LIVE TELEMETRY',
+        adapter: { id: ad.id, label: ad.label, protocol: ad.protocol, isSample: ad.isSample },
+        plant: {
+            seed: params.seed,
+            day: params.day,
+            plantAgeYr: params.age,
+            cells: params.rooms,
+            occupancyPct: Math.round(params.occupancy * 100),
+            taktSec: +(R ? R.takt : taktSeconds()).toFixed(2),
+            oeePct: Math.round(mtr.oee * 100),
+            availabilityPct: Math.round(mtr.avail * 100),
+            performancePct: Math.round(mtr.perf * 100),
+            qualityPct: Math.round(mtr.qual * 100),
+            fpyPct: +(mtr.fpy * 100).toFixed(1),
+            lineMtbfHrs: R ? R.lineMtbf : 0,
+            meanMttrMin: R ? R.lineMttr : 0,
+            pmCompliancePct: R ? R.pmCompliance : 0,
+        },
+        reliabilityMatrix: matrix,
+        downtimePareto: pareto,
+        fmeaRegister: fmea,
+        auditTrail: auditLog.slice(),
+    };
+}
+
+function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+}
+
+function buildSnapshotCsv(snap) {
+    const lines = [];
+    lines.push('# MAINTENANCE OS SNAPSHOT · ' + snap.dataSource + ' · SEED ' + snap.plant.seed + ' · DAY ' + pad(snap.plant.day, 3));
+    lines.push('SECTION,FIELD,VALUE,NOTES');
+    lines.push(['KPI', 'OEE %', snap.plant.oeePct, 'A ' + snap.plant.availabilityPct + '% / P ' + snap.plant.performancePct + '% / Q ' + snap.plant.qualityPct + '%'].map(csvCell).join(','));
+    lines.push(['KPI', 'FPY %', snap.plant.fpyPct, 'Takt ' + snap.plant.taktSec + 's'].map(csvCell).join(','));
+    lines.push(['KPI', 'Line MTBF (h)', snap.plant.lineMtbfHrs, 'Mean MTTR ' + snap.plant.meanMttrMin + 'm'].map(csvCell).join(','));
+    lines.push(['KPI', 'PM Compliance %', snap.plant.pmCompliancePct, 'Adapter: ' + snap.adapter.label].map(csvCell).join(','));
+    lines.push('');
+    lines.push('# RELIABILITY MATRIX');
+    lines.push('Station,Program,Robot,State,Code,Cycle_s,Takt_s,MTBF_h,MTTR_m,MTTF_h,Beta,Repeat,J2_Temp_C,PLC_ms,SEW_I2t_Pct,RFID_Pct,Atlas_Cpk');
+    snap.reliabilityMatrix.forEach(r => {
+        lines.push([r.stationId, r.program, r.robot, r.state, r.activeCode, r.cycleSec, r.taktSec, r.mtbfHrs, r.mttrMin, r.mttfHrs, r.weibullBeta, r.repeatFault ? ('REPEAT x' + r.repeatCount30d) : 'STABLE', r.j2TempC, r.siemensPlcScanMs, r.sewThermalI2tPct, r.siemensRfidReadPct, r.atlasCopcoCpk].map(csvCell).join(','));
+    });
+    lines.push('');
+    lines.push('# DOWNTIME PARETO');
+    lines.push('Code,OEM,Meaning,Downtime_min,Occurrences_30d,Stations');
+    snap.downtimePareto.forEach(p => {
+        lines.push([p.code, p.oem, p.meaning, p.downtimeMin, p.occurrences30d, p.stations.join(' ')].map(csvCell).join(','));
+    });
+    lines.push('');
+    lines.push('# FMEA REGISTER');
+    lines.push('Station,OEM,Failure_Mode,S,O,D,RPN,Mitigation');
+    snap.fmeaRegister.forEach(f => {
+        lines.push([f.stationId, f.oem, f.failureMode, f.severity, f.occurrence, f.detection, f.rpn, f.mitigation].map(csvCell).join(','));
+    });
+    if (snap.auditTrail.length) {
+        lines.push('');
+        lines.push('# MAINTENANCE AUDIT TRAIL');
+        lines.push('ID,When,Who,Station,Action,Code,Detail');
+        snap.auditTrail.forEach(a => {
+            lines.push([a.id, a.when, a.who, a.stn, a.action, a.code, a.detail].map(csvCell).join(','));
+        });
+    }
+    return lines.join('\r\n') + '\r\n';
+}
+
+function triggerDownload(blob, filename) {
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportSnapshot(fmt) {
+    const snap = buildSnapshotData();
+    const base = 'maintenance-os-seed-' + params.seed + '-d' + pad(params.day, 3);
+    if (fmt === 'csv') {
+        const csv = buildSnapshotCsv(snap);
+        triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), base + '.csv');
+        showExportToast('Exported ' + base + '.csv (' + snap.reliabilityMatrix.length + ' stations, ' + snap.downtimePareto.length + ' Pareto codes, ' + snap.fmeaRegister.length + ' FMEA rows).');
+        return csv;
+    }
+    const json = JSON.stringify(snap, null, 2);
+    triggerDownload(new Blob([json], { type: 'application/json;charset=utf-8' }), base + '.json');
+    showExportToast('Exported ' + base + '.json (' + snap.reliabilityMatrix.length + ' stations, ' + snap.fmeaRegister.length + ' FMEA rows, ' + snap.auditTrail.length + ' audit records).');
+    return snap;
+}
+
+/* Public pluggable telemetry adapter & workbench API */
+window.MaintenanceOS = {
+    contract: TELEMETRY_CONTRACT,
+    listAdapters() {
+        return Array.from(adapterRegistry.values()).map(a => ({ id: a.id, label: a.label, protocol: a.protocol, isSample: !!a.isSample }));
+    },
+    getActiveAdapter() {
+        const a = getActiveAdapter();
+        return { id: a.id, label: a.label, protocol: a.protocol, isSample: !!a.isSample };
+    },
+    registerAdapter(adapter) {
+        if (!adapter || typeof adapter.id !== 'string' || typeof adapter.getStationOverrides !== 'function') {
+            throw new Error('Adapter must define string `id` and function `getStationOverrides(ctx)`');
+        }
+        const normalized = {
+            id: adapter.id,
+            label: adapter.label || adapter.id,
+            protocol: adapter.protocol || 'Custom Adapter',
+            isSample: adapter.isSample !== false,
+            badge: adapter.badge || (adapter.isSample === false ? ('LIVE · ' + (adapter.protocol || adapter.id)) : (adapter.label || 'Sample Data')),
+            connect: adapter.connect || (() => {}),
+            disconnect: adapter.disconnect || (() => {}),
+            getStationOverrides: adapter.getStationOverrides,
+            onAuditEvent: adapter.onAuditEvent || (() => {}),
+        };
+        adapterRegistry.set(normalized.id, normalized);
+        syncAdapterUi();
+        return normalized;
+    },
+    useAdapter(id) {
+        if (!adapterRegistry.has(id)) return false;
+        const prev = getActiveAdapter();
+        if (prev && typeof prev.disconnect === 'function') { try { prev.disconnect(); } catch (_) {} }
+        activeAdapterId = id;
+        const next = getActiveAdapter();
+        if (next && typeof next.connect === 'function') { try { next.connect({ seed: params.seed, day: params.day }); } catch (_) {} }
+        syncAdapterUi();
+        if (view) {
+            syncStations();
+            renderWorkbench();
+            const mtr = lineMetrics();
+            drawSheet(view.geom, view.duty, motion.t, mtr);
+            syncBoard(mtr);
+        }
+        showExportToast('Telemetry adapter switched to: ' + next.label + ' (' + (next.isSample ? 'SAMPLE DATA' : 'LIVE TELEMETRY') + ').');
+        return true;
+    },
+    getSnapshot: buildSnapshotData,
+    exportSnapshot,
+    acknowledgeCbm,
+    completePm,
+    completeWorkOrder,
+    getAuditLog() { return auditLog.slice(); },
+};
+
 el('workbench').addEventListener('click', e => {
     const tabBtn = e.target.closest('.wb-tab');
     if (tabBtn) {
         switchWbTab(tabBtn.dataset.wb);
+        return;
+    }
+    const spikeBtn = e.target.closest('.jump-spike');
+    if (spikeBtn) {
+        const targetDay = parseInt(spikeBtn.dataset.day, 10);
+        if (Number.isFinite(targetDay)) {
+            if (running) { running = false; carry = 0; syncRun(); }
+            setDay(targetDay);
+            showExportToast('Jumped to fault-spike Day ' + pad(targetDay, 3) + ' on 30-day λ(t) timeline.');
+        }
+        return;
+    }
+    const ackBtn = e.target.closest('.ack-cbm');
+    if (ackBtn) {
+        e.stopPropagation();
+        const roomN = parseInt(ackBtn.dataset.ackRoom, 10);
+        if (Number.isFinite(roomN)) acknowledgeCbm(roomN, ackBtn.dataset.ackCode, ackBtn.dataset.ackStn);
+        return;
+    }
+    const pmBtn = e.target.closest('.pm-done');
+    if (pmBtn) {
+        e.stopPropagation();
+        const roomN = parseInt(pmBtn.dataset.pmRoom, 10);
+        if (Number.isFinite(roomN)) completePm(roomN, pmBtn.dataset.pmTask, pmBtn.dataset.pmStn);
         return;
     }
     const simBtn = e.target.closest('.sim-btn');
@@ -5498,7 +6167,7 @@ el('workbench').addEventListener('click', e => {
                     dur: 'OPEN',
                     status: 'ACTIVE',
                 });
-                if (liveAndonLog.length > 8) liveAndonLog.pop();
+                if (liveAndonLog.length > 14) liveAndonLog.pop();
             }
             renderWorkbench();
             const mtr = lineMetrics();
@@ -5515,6 +6184,27 @@ el('workbench').addEventListener('click', e => {
         }
     }
 });
+
+['topCsvBtn', 'exportCsvBtn'].forEach(id => {
+    const b = el(id);
+    if (b) b.addEventListener('click', () => exportSnapshot('csv'));
+});
+['topJsonBtn', 'exportJsonBtn'].forEach(id => {
+    const b = el(id);
+    if (b) b.addEventListener('click', () => exportSnapshot('json'));
+});
+if (el('adapterSel')) {
+    el('adapterSel').addEventListener('change', e => window.MaintenanceOS.useAdapter(e.target.value));
+}
+if (el('contractBtn')) {
+    el('contractBtn').addEventListener('click', () => {
+        const pre = el('contractPre');
+        if (!pre) return;
+        const open = pre.classList.toggle('is-open');
+        el('contractBtn').textContent = open ? 'Hide Adapter Contract (JSON)' : 'Inspect Adapter Contract (JSON)';
+        if (open) syncAdapterUi();
+    });
+}
 
 el('dayBack').addEventListener('click', () => setDay(params.day - 1));
 el('dayFwd').addEventListener('click', () => setDay(params.day + 1));
@@ -5534,6 +6224,13 @@ el('svcGrid').addEventListener('click', e => {
 });
 
 el('register').addEventListener('click', e => {
+    const doneBtn = e.target.closest('.wo-done');
+    if (doneBtn) {
+        e.stopPropagation();
+        const roomN = parseInt(doneBtn.dataset.woRoom, 10);
+        completeWorkOrder(doneBtn.dataset.woKey, roomN, doneBtn.dataset.woLbl);
+        return;
+    }
     const row = e.target.closest('li[data-key]');
     if (!row) return;
     focusKey = focusKey === row.dataset.key ? null : row.dataset.key;
@@ -5549,7 +6246,7 @@ el('register').addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-    if (e.target === el('seedInput')) return;
+    if (e.target === el('seedInput') || e.target === el('operatorInput') || e.target === el('adapterSel')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); setDay(params.day + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); setDay(params.day - 1); }
     if (e.key === ' ' && e.target === document.body) {
@@ -5564,7 +6261,13 @@ el('exportBtn').addEventListener('click', () => {
     const savedSig = plantSig;
     const savedInspect = inspectCell;
     const savedOverrides = new Map(stationOverrides);
+    const savedPMs = new Set(completedPMs);
+    const savedWOs = new Set(completedWOs);
+    const savedAdapter = activeAdapterId;
     stationOverrides.clear();
+    completedPMs.clear();
+    completedWOs.clear();
+    activeAdapterId = 'sample-seeded';
     inspectCell = null;
     syncCanvasSize(true);
     if (view) {
@@ -5581,7 +6284,10 @@ el('exportBtn').addEventListener('click', () => {
         lineState = saved;
         plantSig = savedSig;
         inspectCell = savedInspect;
+        activeAdapterId = savedAdapter;
         savedOverrides.forEach((v, k) => stationOverrides.set(k, v));
+        savedPMs.forEach(v => completedPMs.add(v));
+        savedWOs.forEach(v => completedWOs.add(v));
         syncCanvasSize(false);
         lastTick = 0;
         raf = requestAnimationFrame(loop);
@@ -5595,6 +6301,7 @@ window.addEventListener('resize', () => {
 });
 
 function boot() {
+    syncAdapterUi();
     syncCanvasSize(false);
     raf = requestAnimationFrame(loop);
 }

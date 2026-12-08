@@ -119,8 +119,9 @@ Focus 6000 / Tensor STR61 nutrunners:
 - **01 Reliability**: station MTBF, MTTR, MTTF, cycle vs. takt,
   repeat-fault detection (`REPEAT ×N`), Weibull/bathtub hazard curve
   `h(t)` across infant-mortality, useful-life, and wear-out regimes,
-  30-day failure-rate trend `λ(t)`, and top downtime Pareto by OEM
-  fault code.
+  interactive touch-friendly drag-to-scrub 30-day failure-rate trend
+  `λ(t)` with terracotta fault-spike markers and one-tap Peak Spike
+  jump, and top downtime Pareto by OEM fault code.
 - **02 Fanuc Cell**: touch-friendly station selector pills, live
   `RUN / DERATE (CBM) / FAULT` state test toggles driving the canvas
   and Andon log, mastering status (`MASTERED` / `VERIFY` / `BZAL`),
@@ -132,13 +133,25 @@ Focus 6000 / Tensor STR61 nutrunners:
   `SRVO-050` collision counts), and an OEM alarm playbook (`SRVO-050`,
   `SRVO-062`, `SRVO-053`, `SRVO-023`, `MOTN-017`, `MOTN-049`,
   `S7-F012`, `SEW-F08`, `RF340R-E04`, `PF6K-E204`).
-- **03 Maintenance**: PM schedule and 90-day compliance %,
-  condition-based monitoring (CBM) triggers that directly drive live
-  canvas `DERATE` and `FAULT` animation states, spares criticality
-  (VED), and the live work-order backlog.
+- **03 Maintenance**: PM schedule and 90-day compliance % with
+  interactive **Complete** actions, condition-based monitoring (CBM)
+  triggers with **Acknowledge** actions, work-order **Done** actions
+  that clear station derates on the live canvas and append immutable
+  who/when/what records to the **Maintenance Audit Trail** (also
+  mirrored into Andon history), plus spares criticality (VED) and the
+  live work-order backlog.
 - **04 RCA · FMEA**: 5-Why root-cause investigation tied to the
   active repeat-fault or focused station, FMEA register ranked by
   `RPN = S × O × D`, and shift + live Jidoka Andon history.
+- **Data Exports & Pluggable Telemetry Adapter (`window.MaintenanceOS`)**:
+  RFC-4180 **CSV** and structured **JSON** snapshot export of KPIs,
+  the Reliability Matrix, Downtime Pareto, FMEA Register, and
+  Maintenance Audit Trail alongside the deterministic 1960×1260 PNG
+  board export. A zero-credential pluggable adapter registry keeps
+  `SAMPLE PLANT DATA` as the default adapter, includes an inspectable
+  JSON telemetry contract (`OPC-UA` / `PROFINET` / Historian node IDs)
+  and sample OPC-UA/PROFINET bridge demo, and allows plant engineers
+  to register live adapters via `window.MaintenanceOS.registerAdapter()`.
 
 Controls: stations, plant age, duty day, horizon, demand, crew,
 CONWIP pull, kanban cap, batch/Heijunka level, SMED setup, Jidoka

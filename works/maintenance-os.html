@@ -553,7 +553,7 @@
         <div class="caption">
             <div class="board" id="board" aria-label="Line KPI board">
                 <div class="gauge" id="gDownCard">
-                    <div class="gauge-k"><span>OEE</span> Availability · Perf · Qual</div>
+                    <div class="gauge-k"><span>OEE</span> A · P · Q</div>
                     <div class="gauge-n" id="gDown">00%</div>
                     <div class="gauge-u" id="gBlock">clear</div>
                     <div class="gauge-track"><i id="gDownBar"></i></div>
@@ -1959,9 +1959,9 @@ const SUPPORT = ['CRIB', 'AGV', 'PLC', 'MECH'];
    62% demand so healthy stations sit below takt and degraded/bottleneck
    cells visibly break takt and govern throughput. */
 const PROCESS = {
-    DOCK: 5.2, KITT: 7.4, ASRS: 8.6, PRESS: 10.6, CNC: 11.4,
-    LASER: 10.8, WELD: 11.4, ROBOT: 9.4, GANTRY: 9.0, ASSY: 11.0,
-    PAINT: 11.6, VISION: 5.8, METRO: 6.8, TEST: 9.4, PACK: 6.2,
+    DOCK: 5.2, KITT: 7.0, ASRS: 8.2, PRESS: 9.1, CNC: 9.6,
+    LASER: 9.3, WELD: 10.1, ROBOT: 8.8, GANTRY: 8.6, ASSY: 9.7,
+    PAINT: 9.8, VISION: 5.6, METRO: 6.6, TEST: 8.6, PACK: 6.0,
 };
 const SUPPORT_OEM = {
     PLC: 'SIEMENS S7-1517F', AGV: 'SEW MOVIGEAR', MECH: 'FANUC / SEW', CRIB: 'VED SPARES',
@@ -2192,6 +2192,10 @@ function lineStations(geom, duty) {
             finalDegraded = false;
             finalCode = prof.codes[0];
             finalCbm = { code: finalCode, severity: 'FAULT', metric: (ALARM_BY_CODE[finalCode] ? ALARM_BY_CODE[finalCode].meaning : 'Active OEM fault'), short: finalCode };
+            axes[1].health = 'ALARM';
+            axes[1].temp = Math.max(axes[1].temp, 74);
+            axes[1].baseTorque = Math.max(axes[1].baseTorque, 92);
+            axes[1].coll = axes[1].coll + 2;
         }
 
         /* Companion OEM telemetry snapshot per station (Siemens S7-1517F, SEW, RFID, Atlas Copco) */
@@ -2229,7 +2233,8 @@ function lineStations(geom, duty) {
                 greaseHrs, greaseLimit, greasePct,
                 battMo, battLimit, battPct,
                 dressM, dressLimit, dressPct,
-                mastering,
+                mastering: (finalCode === 'SRVO-062' || battPct >= 1.035) ? 'BZAL · RE-MASTER'
+                    : (finalDown || totalColl >= 3 ? 'VERIFY' : mastering),
                 cbmTrigger: finalCbm,
                 faults30d,
                 repeatCode,
@@ -2284,7 +2289,7 @@ function cycleBreakdown(st, sku, lastSku) {
     const task = CELL_TASK[st.rm.program] || CELL_TASK.ROBOT;
     const base = nameplate(st);
     const mult = SKU_MULT[sku] || 1;
-    const wear = st.degraded ? 1.45 : 1;
+    const wear = st.degraded ? 1.28 : 1;
     const va = base * task.va * mult * wear;
     const nva = base * (1 - task.va) * wear;
     const setup = (task.smed && lastSku && lastSku !== sku && params.smed > 0)
@@ -2297,7 +2302,7 @@ function cycleBreakdown(st, sku, lastSku) {
 function expectedCycle(st) {
     const task = CELL_TASK[st.rm.program] || CELL_TASK.ROBOT;
     const base = nameplate(st);
-    const wear = st.degraded ? 1.45 : 1;
+    const wear = st.degraded ? 1.28 : 1;
     const va = base * task.va;
     const nva = base * (1 - task.va);
     const wearExtra = base * (wear - 1);
@@ -2311,7 +2316,7 @@ function processTime(st) {
 
 function scrapAt(part, st, contained) {
     const u = mulberry32(mix(mix(params.seed, part.id + 1), st.rm.n * 13 + 7))();
-    let p = Math.min(0.16, 0.006 + 0.024 * (params.age / 50) + (st.pm ? 0.012 : 0) + (st.degraded ? 0.018 : 0));
+    let p = Math.min(0.06, 0.0018 + 0.0038 * (params.age / 50) + (st.pm ? 0.0025 : 0) + (st.degraded ? 0.0065 : 0));
     if (contained) p *= 0.45;
     return u < p;
 }
@@ -2579,7 +2584,7 @@ function stepLine(dt, warming) {
         .filter(m => !m.down && m.mode !== 'andon')
         .sort((a, b) => expectedCycle(b.st).total - expectedCycle(a.st).total)[0];
     const bnActive = bn && (bn.mode === 'run' || bn.mode === 'block');
-    const speed = bn && bn.st ? (1 / (bn.st.degraded ? 1.45 : 1)) : 1;
+    const speed = bn && bn.st ? (1 / (bn.st.degraded ? 1.28 : 1)) : 1;
     L.bnWindow.push({ dt: simDt, busy: bnActive ? simDt : 0, speed });
     trimSpan(L.bnWindow);
 
@@ -3572,6 +3577,79 @@ function drawFanucArm(opts) {
     }
 }
 
+let bayBgCanvas = null;
+let bayBgKey = '';
+
+function getBayBackdrop(n, colSpan, guardTopY, armBaseY, beltY) {
+    const key = n + ':' + canvasScale.toFixed(3);
+    if (bayBgCanvas && bayBgKey === key) return bayBgCanvas;
+    const bw = Math.round(W * canvasScale);
+    const bh = Math.round(340 * canvasScale);
+    if (!bayBgCanvas) bayBgCanvas = document.createElement('canvas');
+    bayBgCanvas.width = bw;
+    bayBgCanvas.height = bh;
+    bayBgKey = key;
+    const bc = bayBgCanvas.getContext('2d', { alpha: false });
+    bc.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
+    bc.fillStyle = PAL.paper;
+    bc.fillRect(0, 0, W, 340);
+
+    /* 1. Architectural Bay Floor, Safety Perimeter Guarding & Expansion Joints */
+    bc.fillStyle = PAL.floor;
+    bc.fillRect(96, guardTopY, 1768, armBaseY - guardTopY + 14);
+    bc.fillStyle = PAL.floorDeep;
+    bc.fillRect(96, armBaseY - 8, 1768, 22);
+
+    bc.strokeStyle = PAL.guardLine;
+    bc.lineWidth = 1;
+    bc.beginPath();
+    for (let gx = 108; gx < 1860; gx += 18) {
+        bc.moveTo(gx, guardTopY + 4);
+        bc.lineTo(gx, armBaseY - 8);
+    }
+    for (let gy = guardTopY + 26; gy < armBaseY - 12; gy += 28) {
+        bc.moveTo(96, gy);
+        bc.lineTo(1864, gy);
+    }
+    bc.stroke();
+
+    bc.fillStyle = PAL.steelMid;
+    bc.fillRect(96, guardTopY, 1768, 4);
+    bc.fillStyle = PAL.steelHi;
+    bc.fillRect(96, guardTopY, 1768, 1.5);
+    bc.strokeStyle = PAL.floorLine;
+    bc.lineWidth = 1;
+    bc.beginPath();
+    bc.moveTo(96, armBaseY - 8.5);
+    bc.lineTo(1864, armBaseY - 8.5);
+    bc.moveTo(96, armBaseY + 1.5);
+    bc.lineTo(1864, armBaseY + 1.5);
+    bc.stroke();
+
+    for (let i = 0; i <= n; i++) {
+        const px = Math.round(96 + i * colSpan);
+        bc.fillStyle = PAL.guardPost;
+        bc.fillRect(px - 2.5, guardTopY - 2, 5, armBaseY - guardTopY - 4);
+        bc.fillStyle = PAL.steelHi;
+        bc.fillRect(px - 2.5, guardTopY - 2, 1.6, armBaseY - guardTopY - 4);
+        bc.fillStyle = PAL.fanucMid;
+        bc.fillRect(px - 4.5, armBaseY - 12, 9, 4);
+        bc.strokeStyle = PAL.floorLine;
+        bc.lineWidth = 1;
+        bc.beginPath();
+        bc.moveTo(px + 0.5, armBaseY - 8);
+        bc.lineTo(px + 0.5, armBaseY + 14);
+        bc.stroke();
+    }
+
+    /* Conveyor floor shadow & recess bed */
+    bc.fillStyle = PAL.castShadow;
+    bc.fillRect(102, beltY + 24, 1764, 7);
+    bc.fillStyle = '#dfe3e7';
+    bc.fillRect(96, beltY - 22, 1768, 44);
+    return bayBgCanvas;
+}
+
 function drawLineBoard(geom, duty, t, mtrIn) {
     ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
     ctx.fillStyle = PAL.paper;
@@ -3596,6 +3674,10 @@ function drawLineBoard(geom, duty, t, mtrIn) {
     const beltPos = lineState.beltPos || 0;
     const lineFault = mtr.down || mtr.andon;
 
+    /* Blit cached static bay floor, wire-mesh guarding, stanchions & conveyor recess (1 drawImage!) */
+    const bg = getBayBackdrop(n, colSpan, guardTopY, armBaseY, beltY);
+    ctx.drawImage(bg, 0, 0, W, 340);
+
     /* ---- Section Header ---- */
     ctx.fillStyle = PAL.ink;
     ctx.font = '600 18px ' + SANS;
@@ -3612,66 +3694,7 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         + '  ·  ' + geom.site.toUpperCase();
     ctx.fillText(leanTag, 1864, 54);
 
-    /* ---- 1. Architectural Bay Floor, Safety Perimeter Guarding & Expansion Joints ---- */
-    ctx.fillStyle = PAL.floor;
-    ctx.fillRect(96, guardTopY, 1768, armBaseY - guardTopY + 14);
-    ctx.fillStyle = PAL.floorDeep;
-    ctx.fillRect(96, armBaseY - 8, 1768, 22);
-
-    /* Batched perimeter wire-mesh safety guarding backdrop (1 draw call!) */
-    ctx.strokeStyle = PAL.guardLine;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let gx = 108; gx < 1860; gx += 18) {
-        ctx.moveTo(gx, guardTopY + 4);
-        ctx.lineTo(gx, armBaseY - 8);
-    }
-    for (let gy = guardTopY + 26; gy < armBaseY - 12; gy += 28) {
-        ctx.moveTo(96, gy);
-        ctx.lineTo(1864, gy);
-    }
-    ctx.stroke();
-
-    /* Horizontal steel guard top rail & dado rail */
-    ctx.fillStyle = PAL.steelMid;
-    ctx.fillRect(96, guardTopY, 1768, 4);
-    ctx.fillStyle = PAL.steelHi;
-    ctx.fillRect(96, guardTopY, 1768, 1.5);
-    ctx.strokeStyle = PAL.floorLine;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(96, armBaseY - 8.5);
-    ctx.lineTo(1864, armBaseY - 8.5);
-    ctx.moveTo(96, armBaseY + 1.5);
-    ctx.lineTo(1864, armBaseY + 1.5);
-    ctx.stroke();
-
-    /* Guarding stanchion posts & concrete floor expansion joints between bays */
-    for (let i = 0; i <= n; i++) {
-        const px = Math.round(96 + i * colSpan);
-        ctx.fillStyle = PAL.guardPost;
-        ctx.fillRect(px - 2.5, guardTopY - 2, 5, armBaseY - guardTopY - 4);
-        ctx.fillStyle = PAL.steelHi;
-        ctx.fillRect(px - 2.5, guardTopY - 2, 1.6, armBaseY - guardTopY - 4);
-        /* Foot baseplate with subtle safety ochre stripe */
-        ctx.fillStyle = PAL.fanucMid;
-        ctx.fillRect(px - 4.5, armBaseY - 12, 9, 4);
-        ctx.strokeStyle = PAL.floorLine;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(px + 0.5, armBaseY - 8);
-        ctx.lineTo(px + 0.5, armBaseY + 14);
-        ctx.stroke();
-    }
-
     /* ---- 2. Detailed Cylindrical Roller Conveyor ---- */
-    /* Cool cast floor shadow beneath conveyor frame */
-    ctx.fillStyle = PAL.castShadow;
-    ctx.fillRect(102, beltY + 24, 1764, 7);
-
-    /* Conveyor recess bed */
-    ctx.fillStyle = '#dfe3e7';
-    ctx.fillRect(96, beltY - 22, 1768, 44);
 
     /* Closely spaced scrolling cylindrical steel rollers (batched highlights + shadows) */
     ctx.save();
@@ -4070,11 +4093,11 @@ function drawRobotBay(st, mtr) {
     ctx.fillText('6-AXIS CELL', 96, 584);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = PAL.mute;
-    ctx.font = '400 14px ' + MONO;
+    ctx.font = '400 13.5px ' + MONO;
     const cellSub = st.rel
-        ? (st.rel.stnId + ' ' + tel.prog + '  ·  ' + st.rel.prof.robot.replace('FANUC ', '') + '  ·  SKU ' + tel.sku)
+        ? (st.rel.stnId + ' ' + tel.prog + ' · ' + st.rel.prof.robot.replace('FANUC ', '') + ' · ' + st.rel.prof.oem)
         : (tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku);
-    ctx.fillText(cellSub, 240, 584);
+    ctx.fillText(cellSub, 236, 584);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = tel.down ? PAL.fault : (tel.degraded ? PAL.derate : (tel.working ? PAL.run : PAL.mute));
@@ -4768,6 +4791,8 @@ function buildWeibullSvg(gates) {
     }
     const z1 = pl + 0.18 * iw, z2 = pl + 0.62 * iw;
     let dots = '';
+    let labels = '';
+    let labelIdx = 0;
     gates.forEach(st => {
         const r = st.rel;
         const u = r.prof.beta < 1 ? (0.04 + Math.min(0.13, (r.virtualAge / r.prof.eta) * 0.12))
@@ -4776,12 +4801,20 @@ function buildWeibullSvg(gates) {
         const infant = 0.72 * Math.exp(-u * 10.5);
         const wear = 0.84 * Math.pow(Math.max(0, (u - 0.50) / 0.50), 2.35);
         const yv = Math.min(0.96, infant + 0.16 + wear);
-        const cx = (pl + u * iw).toFixed(1);
-        const cy = (pt + (1 - yv) * ih).toFixed(1);
+        const cxN = pl + u * iw;
+        const cyN = pt + (1 - yv) * ih;
+        const cx = cxN.toFixed(1);
+        const cy = cyN.toFixed(1);
         const fill = st.down ? '#a33226' : (st.degraded ? '#b87a24' : '#245938');
-        const rad = (st.down || st.degraded) ? 4.4 : 3.2;
+        const rad = (st.down || st.degraded) ? 4.5 : 3.2;
         dots += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '" fill="' + fill + '" stroke="#fcfbf8" stroke-width="1.2">'
             + '<title>' + r.stnId + ' ' + st.rm.program + ' (β=' + r.prof.beta.toFixed(2) + ', η=' + r.prof.eta + 'h)</title></circle>';
+        if ((st.down || st.degraded) && labelIdx < 3) {
+            const lx = (cxN - 8).toFixed(1);
+            const ly = (Math.min(pt + ih - 8, cyN + 13 + labelIdx * 11)).toFixed(1);
+            labels += '<text x="' + lx + '" y="' + ly + '" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="700" fill="' + fill + '">' + r.stnId + '</text>';
+            labelIdx++;
+        }
     });
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="Weibull bathtub hazard curve">'
         + '<rect x="' + pl + '" y="' + pt + '" width="' + (z1 - pl).toFixed(1) + '" height="' + ih + '" fill="rgba(67,76,86,0.06)"/>'
@@ -4791,7 +4824,7 @@ function buildWeibullSvg(gates) {
         + '<line x1="' + z1.toFixed(1) + '" y1="' + pt + '" x2="' + z1.toFixed(1) + '" y2="' + (pt + ih) + '" stroke="#b8b4aa" stroke-dasharray="3 3"/>'
         + '<line x1="' + z2.toFixed(1) + '" y1="' + pt + '" x2="' + z2.toFixed(1) + '" y2="' + (pt + ih) + '" stroke="#b8b4aa" stroke-dasharray="3 3"/>'
         + '<polyline fill="none" stroke="#434c56" stroke-width="2" points="' + pts.join(' ') + '"/>'
-        + dots
+        + dots + labels
         + '<g font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">'
         + '<text x="' + (pl + 4) + '" y="' + (pt + 10) + '">β&lt;1 INFANT</text>'
         + '<text x="' + (z1 + 8).toFixed(1) + '" y="' + (pt + 10) + '">β≈1 USEFUL LIFE</text>'
@@ -4835,7 +4868,7 @@ function buildLambdaSvg(gates) {
         + '<polyline fill="none" stroke="#181b1f" stroke-width="2" points="' + pts.join(' ') + '"/>'
         + '<circle cx="' + (pl + iw) + '" cy="' + (pt + (1 - Math.min(1, cur / maxV)) * ih).toFixed(1) + '" r="4" fill="' + (cur > targetV ? '#a33226' : '#245938') + '"/>'
         + '<g font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">'
-        + '<text x="' + (pl + 4) + '" y="' + (Number(ty) - 4) + '" fill="#9a651a">TARGET λ≤1.40 /100h</text>'
+        + '<text x="' + (pl + iw - 4) + '" y="' + (pt + 9) + '" text-anchor="end" fill="#9a651a">TARGET λ≤1.40 /100h</text>'
         + '<text x="4" y="' + (pt + 9) + '">' + maxV.toFixed(1) + '</text>'
         + '<text x="4" y="' + (pt + ih) + '">0.0</text>'
         + '<text x="' + pl + '" y="' + (h - 6) + '">D-30</text>'

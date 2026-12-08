@@ -2522,7 +2522,8 @@ function robotCellTelemetry(st, m) {
         tcpSpeedMmS: Math.round(tcpSpeedMmS),
         peakVelPct: Math.min(100, Math.round(peakVelPct)),
         softMargins,
-        overridePct: (mode === 'down' || mode === 'andon') ? 0 : (st.degraded ? 78 : 100),
+        overridePct: (mode === 'down' || mode === 'andon') ? 0 : (m && m.dcsHold ? 0 : (st.degraded ? 78 : 100)),
+        dcsHold: !!(m && m.dcsHold),
         degraded: !!st.degraded,
         down: mode === 'down' || mode === 'andon',
     };
@@ -3224,6 +3225,23 @@ function stepLine(dt, warming) {
         if (idx >= 0 && idx < incomingTo.length) incomingTo[idx]++;
     }
 
+    /* Reset DCS Space Check interference flags for this simulation step */
+    L.activeDcsZones = [];
+    for (let i = 0; i < machines.length; i++) machines[i].dcsHold = false;
+    for (let i = 0; i < machines.length - 1; i++) {
+        const a = machines[i], b = machines[i + 1];
+        const famA = fanucFamilyFor(gates[i].rm.program);
+        const famB = fanucFamilyFor(gates[i + 1].rm.program);
+        if (famA.reachMm + famB.reachMm <= 3400) continue;
+        const aInZone = a.mode === 'run' && a.u >= 0.72 && a.u <= 0.91;
+        const bInZone = b.mode === 'run' && b.u >= 0.04 && b.u <= 0.24;
+        if (aInZone && bInZone) {
+            b.dcsHold = true;
+            L.activeDcsZones.push({ idx: i, zone: 'DCS-Z' + pad(i + 1, 2), up: gates[i].rm.program, dn: gates[i + 1].rm.program });
+            if (!warming) L.dcsHolds = (L.dcsHolds || 0) + 1;
+        }
+    }
+
     for (let i = machines.length - 1; i >= 0; i--) {
         const m = machines[i];
         if (m.down) {
@@ -3250,8 +3268,11 @@ function stepLine(dt, warming) {
             continue;
         }
         if (m.busy && m.remain > 0) {
-            m.remain -= simDt;
-            m.u = Math.max(0, Math.min(1, 1 - m.remain / Math.max(0.1, m.tau)));
+            /* DCS Space Check handshake: downstream cell pauses smoothly while upstream arm clears shared envelope */
+            if (!m.dcsHold) {
+                m.remain -= simDt;
+                m.u = Math.max(0, Math.min(1, 1 - m.remain / Math.max(0.1, m.tau)));
+            }
             m.mode = 'run';
         }
         if (m.busy && m.remain <= 0) {
@@ -4708,12 +4729,14 @@ function drawLineBoard(geom, duty, t, mtrIn) {
 
         const stateLabel = isAlert
             ? (st.faultCode || (mode === 'andon' ? 'ANDON' : 'FAULT'))
-            : (st.degraded && mode === 'run' ? (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE') : pose.step);
+            : (m && m.dcsHold ? 'DCS HOLD'
+            : (st.degraded && mode === 'run' ? (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE') : pose.step));
         const pillCol = isAlert ? PAL.fault
+            : (m && m.dcsHold ? PAL.derate
             : (st.degraded && mode === 'run' ? PAL.derate
             : (mode === 'setup' ? PAL.derate
             : (isIdle ? PAL.idleLine
-            : (pose.working ? PAL.run : PAL.slate))));
+            : (pose.working ? PAL.run : PAL.slate)))));
         ctx.fillStyle = pillCol;
         ctx.font = '700 ' + (n > 13 ? '10.5px ' : '11.5px ') + MONO;
         ctx.fillText(stateLabel, x, beltY + 63);
@@ -4752,6 +4775,44 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             ctx.stroke();
         }
     });
+
+    /* ---- 3b. Inter-Cell Fanuc DCS Space Check Interference Boundaries (batched) ---- */
+    const activeDcs = new Set((lineState.activeDcsZones || []).map(z => z.idx));
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(82,88,96,0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < n - 1; i++) {
+        const famA = fanucFamilyFor(gates[i].rm.program);
+        const famB = fanucFamilyFor(gates[i + 1].rm.program);
+        if (famA.reachMm + famB.reachMm <= 3400 || activeDcs.has(i)) continue;
+        const xMid = Math.round(96 + (i + 1) * colSpan);
+        ctx.moveTo(xMid + 0.5, guardTopY + 12);
+        ctx.lineTo(xMid + 0.5, armBaseY - 4);
+    }
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    for (let i = 0; i < n - 1; i++) {
+        const famA = fanucFamilyFor(gates[i].rm.program);
+        const famB = fanucFamilyFor(gates[i + 1].rm.program);
+        if (famA.reachMm + famB.reachMm <= 3400) continue;
+        const xMid = Math.round(96 + (i + 1) * colSpan);
+        const busy = activeDcs.has(i);
+        if (busy) {
+            ctx.fillStyle = 'rgba(184,122,36,0.16)';
+            ctx.fillRect(xMid - 10, guardTopY + 8, 20, armBaseY - guardTopY - 12);
+            ctx.strokeStyle = PAL.derate;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(xMid + 0.5, guardTopY + 12);
+            ctx.lineTo(xMid + 0.5, armBaseY - 4);
+            ctx.stroke();
+        }
+        ctx.fillStyle = busy ? PAL.derate : PAL.mute;
+        ctx.font = (busy ? '700 ' : '500 ') + '8.5px ' + MONO;
+        ctx.fillText(busy ? 'DCS HOLD' : ('Z' + pad(i + 1, 2)), xMid, guardTopY + 21);
+    }
+    ctx.setLineDash([]);
 
     /* ---- 4. Supermarket Queue Slots & Parts Seated on the Roller Conveyor ---- */
     gates.forEach((st, i) => {
@@ -5166,6 +5227,23 @@ function drawRobotBay(st, mtr) {
     ctx.strokeStyle = PAL.slate;
     ctx.lineWidth = 1.2;
     ctx.strokeRect(rack[0] - 11, rack[1] - 7, 22, 14);
+
+    /* Fanuc DCS Space Check Cartesian interference plane (shared neighbor corridor) */
+    const dcsX = convX - 44;
+    ctx.save();
+    ctx.strokeStyle = tel.dcsHold ? PAL.derate : 'rgba(82,88,96,0.42)';
+    ctx.lineWidth = tel.dcsHold ? 2 : 1.1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(dcsX, py0 + 18);
+    ctx.lineTo(dcsX, py0 + ph - 32);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    ctx.fillStyle = tel.dcsHold ? PAL.derate : PAL.mute;
+    ctx.font = (tel.dcsHold ? '700 ' : '500 ') + '9.5px ' + MONO;
+    ctx.textAlign = 'right';
+    ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
     /* Plan-view working reach envelope annulus & J1 soft-limit sweep arcs */
     const pReachOut = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * psc;
@@ -6143,7 +6221,7 @@ function renderFanucPane(focusSt) {
             '<span><strong>' + escHtml(famNow.model) + '</strong> · Reach <strong>' + famNow.reachMm + 'mm</strong> · Payload <strong id="dhPay">' + pd.totalKg + '/' + pd.maxKg + 'kg</strong> (' + pd.payloadPct + '% · EOAT ' + pd.eoatKg + ' + SKU ' + telNow.sku + ' ' + pd.partKg + 'kg) · Inertia Δt <strong>+' + pd.inertiaDeltaS.toFixed(2) + 's</strong></span>'
             + '<span>DH: D1 ' + d.D1 + ' · A1 ' + d.A1 + ' · A2 ' + d.A2 + ' · D4 ' + d.D4 + ' · D6 ' + d.D6
             + ' · J2 Static/Dyn <strong id="dhJ2Nm">' + pd.staticJ2Nm + '/' + pd.dynJ2Nm + ' Nm</strong> · I²t <strong id="dhI2t">' + pd.i2tPct + '%</strong>'
-            + ' · k46=' + wc.k46 + '/k56=' + wc.k56
+            + ' · DCS <strong id="dhDcs" style="color:' + (telNow.dcsHold ? '#9a651a' : 'var(--run)') + '">' + (telNow.dcsHold ? 'INTERLOCK HOLD' : 'ZONE CLEAR') + '</strong>'
             + (telNow.singularityGuard ? ' · <strong style="color:#9a651a">SINGULARITY GUARD</strong>' : ' · <strong style="color:var(--run)">WRIST CLEAR</strong>') + '</span>';
     }
     const mpSvg = (() => {
@@ -6254,6 +6332,7 @@ function syncAxisLive(mtr) {
         setTextCached('dhJ2Nm', tel.payload.staticJ2Nm + '/' + tel.payload.dynJ2Nm + ' Nm');
         setTextCached('dhI2t', tel.payload.i2tPct + '%');
     }
+    setTextCached('dhDcs', tel.dcsHold ? 'INTERLOCK HOLD' : 'ZONE CLEAR');
     const curLine = el('mpCursor');
     if (curLine) {
         const cx = (30 + Math.max(0, Math.min(1, tel.u || 0)) * 380).toFixed(1);

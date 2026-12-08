@@ -1957,6 +1957,27 @@ const CELL_TASK = {
 const SKUS = ['A', 'B', 'C'];
 const SKU_MULT = { A: 1.0, B: 1.14, C: 0.88 };
 const SKU_DZ   = { A: 0,   B: 52,   C: -44 };
+const SKU_MASS_KG = { A: 14, B: 28, C: 9 };
+const EOAT_MASS_KG = {
+    DOCK: 16, KITT: 8, ASRS: 19, PRESS: 24, CNC: 15, LASER: 11, WELD: 18,
+    ROBOT: 17, GANTRY: 26, ASSY: 12, PAINT: 8, VISION: 4, METRO: 5, TEST: 7, PACK: 22,
+};
+
+/* Payload & link inertia physics: computes effective J2/J3 reflected inertia,
+   Fanuc inertia-limited acceleration scale, and cycle-time slew penalty Δt (s). */
+function payloadDynamics(prog, sku, holding) {
+    const fam = fanucFamilyFor(prog);
+    const eoatKg = EOAT_MASS_KG[prog] || 14;
+    const partKg = holding ? (SKU_MASS_KG[sku] || 14) : 0;
+    const ratedPartKg = SKU_MASS_KG[sku] || 14;
+    const totalKg = eoatKg + partKg;
+    const loadedKg = eoatKg + ratedPartKg;
+    const payloadPct = Math.min(100, Math.round((loadedKg / Math.max(10, fam.payloadMax)) * 100));
+    const loadRatio = loadedKg / Math.max(20, fam.payloadMax);
+    const inertiaMult = 1 + 0.42 * loadRatio + (sku === 'B' ? 0.14 : (sku === 'C' ? -0.06 : 0));
+    const inertiaDeltaS = +Math.max(0, (loadedKg - eoatKg * 0.8) / Math.max(35, fam.payloadMax * 0.85) * 0.48).toFixed(2);
+    return { eoatKg, partKg, totalKg, loadedKg, maxKg: fam.payloadMax, payloadPct, inertiaMult, inertiaDeltaS };
+}
 
 function quintic(t) {
     const x = Math.max(0, Math.min(1, t));
@@ -2444,9 +2465,13 @@ function robotCellTelemetry(st, m) {
         if (pct > peakVelPct) peakVelPct = pct;
     }
 
+    const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
+    const partId = (m && m.busy && m.busy.id) || 0;
+    const pDyn = payloadDynamics(prog, sku, pNow.holding);
+
     const g = 9.81;
     const a2 = ROBOT_DH.A2 / 1000, d4 = ROBOT_DH.D4 / 1000, d6 = ROBOT_DH.D6 / 1000;
-    const m2 = 28, m3 = 22, mp = task.payload;
+    const m2 = 28, m3 = 22, mp = pDyn.totalKg;
     const s2 = Math.sin(q[1]), s23 = Math.sin(q[1] + q[2]);
     const toolR = Math.hypot(fk.z6[0], fk.z6[1]);
     const g2 = g * (m2 * (a2 * 0.5) * s2 + m3 * (a2 * s2 + (d4 * 0.5) * s23) + mp * (a2 * s2 + d4 * s23 + d6 * toolR));
@@ -2454,17 +2479,22 @@ function robotCellTelemetry(st, m) {
     const g5 = g * mp * d6 * toolR;
     const procLoad = pNow.working && prog === 'ASSY' ? 18 : (pNow.working ? 4 : 0);
 
+    const iScale = pNow.holding ? pDyn.inertiaMult : 0.92;
+    const dynJ2 = Math.abs(jSpec[1].inertia * iScale * ddq[1]);
     const torques = [
-        Math.abs(JOINT_SPEC[0].inertia * ddq[0] + 2.4 * dq[0]),
-        Math.abs(g2 + JOINT_SPEC[1].inertia * ddq[1]),
-        Math.abs(g3 + JOINT_SPEC[2].inertia * ddq[2]),
-        Math.abs(JOINT_SPEC[3].inertia * ddq[3] + 0.8 * dq[3] + procLoad * 0.35),
-        Math.abs(g5 + JOINT_SPEC[4].inertia * ddq[4]),
-        Math.abs(JOINT_SPEC[5].inertia * ddq[5] + 0.3 * dq[5] + procLoad),
+        Math.abs(jSpec[0].inertia * iScale * ddq[0] + 2.4 * dq[0]),
+        Math.abs(g2 + jSpec[1].inertia * iScale * ddq[1]),
+        Math.abs(g3 + jSpec[2].inertia * iScale * ddq[2]),
+        Math.abs(jSpec[3].inertia * ddq[3] + 0.8 * dq[3] + procLoad * 0.35),
+        Math.abs(g5 + jSpec[4].inertia * ddq[4]),
+        Math.abs(jSpec[5].inertia * ddq[5] + 0.3 * dq[5] + procLoad),
     ];
-
-    const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
-    const partId = (m && m.busy && m.busy.id) || 0;
+    let rmsRatio = 0;
+    for (let i = 0; i < 6; i++) {
+        const r = Math.min(1.2, torques[i] / Math.max(1, jSpec[i].tMax));
+        rmsRatio += r * r;
+    }
+    const i2tPct = Math.min(99, Math.max(14, Math.round(Math.sqrt(rmsRatio / 6) * 112 + (st.degraded ? 16 : 0))));
     const trail = getProcessTrail(prog, sku, partId);
 
     return {
@@ -2475,6 +2505,18 @@ function robotCellTelemetry(st, m) {
         q, dq, dq5Motor, dq6Motor, torques, fk, trail,
         mu: fk.mu,
         singularityGuard,
+        payload: {
+            eoatKg: pDyn.eoatKg,
+            partKg: pDyn.partKg,
+            totalKg: pDyn.totalKg,
+            loadedKg: pDyn.loadedKg,
+            maxKg: pDyn.maxKg,
+            payloadPct: pDyn.payloadPct,
+            inertiaDeltaS: pDyn.inertiaDeltaS,
+            staticJ2Nm: Math.round(Math.abs(g2)),
+            dynJ2Nm: Math.round(dynJ2),
+            i2tPct,
+        },
         u,
         tcpVelVec,
         tcpSpeedMmS: Math.round(tcpSpeedMmS),
@@ -3026,22 +3068,26 @@ function cycleBreakdown(st, sku, lastSku) {
     const base = nameplate(st);
     const mult = SKU_MULT[sku] || 1;
     const wear = st.degraded ? 1.28 : 1;
+    const pDyn = payloadDynamics(st.rm.program, sku || 'A', true);
     const va = base * task.va * mult * wear;
-    const nva = base * (1 - task.va) * wear;
+    const nva = (base * (1 - task.va) + pDyn.inertiaDeltaS) * wear;
     const setup = (task.smed && lastSku && lastSku !== sku && params.smed > 0)
         ? params.smed * wear : 0;
-    return { va, nva, setup, total: va + nva + setup };
+    return { va, nva, setup, inertiaDeltaS: pDyn.inertiaDeltaS, total: va + nva + setup };
 }
 
 /* Expected per-part work content for Yamazumi & Critical WIP W0:
-   includes amortized SMED changeover (smed / batch) and degraded penalty. */
+   includes amortized SMED changeover (smed / batch), payload inertia slew, and degraded penalty. */
 function expectedCycle(st) {
     const task = CELL_TASK[st.rm.program] || CELL_TASK.ROBOT;
     const base = nameplate(st);
     const wear = st.degraded ? 1.28 : 1;
+    const avgInertia = (payloadDynamics(st.rm.program, 'A', true).inertiaDeltaS
+        + payloadDynamics(st.rm.program, 'B', true).inertiaDeltaS
+        + payloadDynamics(st.rm.program, 'C', true).inertiaDeltaS) / 3;
     const va = base * task.va;
-    const nva = base * (1 - task.va);
-    const wearExtra = base * (wear - 1);
+    const nva = base * (1 - task.va) + avgInertia;
+    const wearExtra = (base + avgInertia) * (wear - 1);
     const smedAmort = task.smed ? (params.smed * wear) / Math.max(1, params.batch) : 0;
     return { va, nva, smed: smedAmort + wearExtra, total: va + nva + smedAmort + wearExtra };
 }
@@ -4879,9 +4925,10 @@ function drawRobotBay(st, mtr) {
     ctx.letterSpacing = '0px';
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 13.5px ' + MONO;
+    const pInfo = tel.payload ? (' · SKU ' + tel.sku + ' ' + tel.payload.totalKg + '/' + tel.payload.maxKg + 'kg' + (tel.holding ? ' LOADED' : ' EOAT') + ' · Δt +' + tel.payload.inertiaDeltaS.toFixed(2) + 's') : '';
     const cellSub = st.rel
-        ? (st.rel.stnId + ' ' + tel.prog + ' · ' + st.rel.prof.robot.replace('FANUC ', '') + ' · ' + st.rel.prof.oem)
-        : (tel.prog + '  ·  ' + tel.eoat + '  ·  SKU ' + tel.sku);
+        ? (st.rel.stnId + ' ' + tel.prog + ' · ' + st.rel.prof.robot.replace('FANUC ', '') + pInfo)
+        : (tel.prog + '  ·  ' + tel.eoat + pInfo);
     ctx.fillText(cellSub, 236, 584);
 
     ctx.textAlign = 'right';
@@ -6091,10 +6138,12 @@ function renderFanucPane(focusSt) {
     if (el('dhSpecStrip')) {
         const d = famNow.dhMm;
         const wc = famNow.wristCoupling;
+        const pd = telNow.payload || { eoatKg: 14, partKg: 14, totalKg: 28, maxKg: famNow.payloadMax, payloadPct: 20, inertiaDeltaS: 0.14, staticJ2Nm: 180, dynJ2Nm: 40, i2tPct: 48 };
         el('dhSpecStrip').innerHTML =
-            '<span><strong>' + escHtml(famNow.model) + '</strong> · Reach <strong>' + famNow.reachMm + 'mm</strong> · Max Payload <strong>' + famNow.payloadMax + 'kg</strong> · Repeat <strong>±' + famNow.repeatMm.toFixed(2) + 'mm</strong></span>'
-            + '<span>DH (mm): D1 ' + d.D1 + ' · A1 ' + d.A1 + ' · A2 ' + d.A2 + ' · A3 ' + d.A3 + ' · D4 ' + d.D4 + ' · D6 ' + d.D6
-            + ' · Wrist Coupling k46=' + wc.k46 + ' / k56=' + wc.k56
+            '<span><strong>' + escHtml(famNow.model) + '</strong> · Reach <strong>' + famNow.reachMm + 'mm</strong> · Payload <strong id="dhPay">' + pd.totalKg + '/' + pd.maxKg + 'kg</strong> (' + pd.payloadPct + '% · EOAT ' + pd.eoatKg + ' + SKU ' + telNow.sku + ' ' + pd.partKg + 'kg) · Inertia Δt <strong>+' + pd.inertiaDeltaS.toFixed(2) + 's</strong></span>'
+            + '<span>DH: D1 ' + d.D1 + ' · A1 ' + d.A1 + ' · A2 ' + d.A2 + ' · D4 ' + d.D4 + ' · D6 ' + d.D6
+            + ' · J2 Static/Dyn <strong id="dhJ2Nm">' + pd.staticJ2Nm + '/' + pd.dynJ2Nm + ' Nm</strong> · I²t <strong id="dhI2t">' + pd.i2tPct + '%</strong>'
+            + ' · k46=' + wc.k46 + '/k56=' + wc.k56
             + (telNow.singularityGuard ? ' · <strong style="color:#9a651a">SINGULARITY GUARD</strong>' : ' · <strong style="color:var(--run)">WRIST CLEAR</strong>') + '</span>';
     }
     const mpSvg = (() => {
@@ -6200,6 +6249,11 @@ function syncAxisLive(mtr) {
     setTextCached('mpOverride', tel.overridePct + '%');
     setTextCached('mpMu', tel.mu.toFixed(2));
     setTextCached('mpPeakW', tel.peakVelPct + '% wMax');
+    if (tel.payload) {
+        setTextCached('dhPay', tel.payload.totalKg + '/' + tel.payload.maxKg + 'kg');
+        setTextCached('dhJ2Nm', tel.payload.staticJ2Nm + '/' + tel.payload.dynJ2Nm + ' Nm');
+        setTextCached('dhI2t', tel.payload.i2tPct + '%');
+    }
     const curLine = el('mpCursor');
     if (curLine) {
         const cx = (30 + Math.max(0, Math.min(1, tel.u || 0)) * 380).toFixed(1);

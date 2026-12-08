@@ -290,6 +290,26 @@
     .drill-pills { display: flex; flex-wrap: wrap; gap: 5px; }
     .pareto-row.is-click { cursor: pointer; padding: 4px 6px; margin: 0 -6px; border-radius: 2px; transition: background 0.12s; }
     .pareto-row.is-click:hover { background: rgba(24,27,31,0.05); }
+    .ho-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--line-strong);
+    }
+    .ho-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ho-notes {
+        width: 100%; min-height: 78px; border: 1px solid var(--line-strong); background: var(--paper);
+        padding: 9px 11px; font-family: var(--mono); font-size: 10.5px; line-height: 1.5;
+        color: var(--ink); resize: vertical;
+    }
+    .ho-sign-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        margin-top: 8px; font-family: var(--mono); font-size: 10px; color: var(--mute);
+    }
+    @media print {
+        body { background: #fff; }
+        .panel, .legend-drawer, .legend-btn, .shift-ctls, .wb-bar, .ho-actions, .sim-ctl, .mini-btn, .export-toast { display: none !important; }
+        .stage { padding: 0 !important; }
+        .workbench, .board, .shift-bar { border-color: #181b1f; break-inside: avoid; }
+    }
     .scrub-svg { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
     .scrub-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -445,17 +465,17 @@
         contain: layout style;
     }
     .wb-bar {
-        display: grid; grid-template-columns: repeat(4, 1fr);
+        display: grid; grid-template-columns: repeat(5, 1fr);
         border-bottom: 1px solid var(--line-strong);
         background: #f3f0e8;
     }
     .wb-tab {
         appearance: none; background: transparent; border: none;
         border-right: 1px solid var(--line);
-        padding: 11px 12px; cursor: pointer; text-align: left;
-        display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
-        font-family: var(--grotesque); font-size: 10.5px; font-weight: 600;
-        letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute);
+        padding: 11px 10px; cursor: pointer; text-align: left;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 5px;
+        font-family: var(--grotesque); font-size: 10px; font-weight: 600;
+        letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute);
         transition: background 0.14s, color 0.14s;
     }
     .wb-tab:last-child { border-right: none; }
@@ -657,6 +677,7 @@
         .wb-bar { grid-template-columns: 1fr 1fr; }
         .wb-tab { padding: 11px 10px; border-bottom: 1px solid var(--line); font-size: 10px; letter-spacing: 0.12em; }
         .wb-tab:nth-child(2n) { border-right: none; }
+        .wb-tab:nth-child(5) { grid-column: 1 / -1; border-right: none; }
         .wb-pane { padding: 12px 12px 14px; }
         .fanuc-hero, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
         .motion-card, .forecast-grid { grid-template-columns: 1fr; }
@@ -816,6 +837,9 @@
                     </button>
                     <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="rca">
                         <span><i class="ti">04</i>RCA · FMEA</span><span class="tc" id="tabRcaCnt">RPN</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="handover">
+                        <span><i class="ti">05</i>Handover</span><span class="tc" id="tabHoCnt">S1→S2</span>
                     </button>
                 </div>
 
@@ -1087,6 +1111,73 @@
                                 </thead>
                                 <tbody id="andonBody"></tbody>
                             </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 05 SHIFT HANDOVER REPORT -->
+                <div class="wb-pane" id="wb-handover" role="tabpanel">
+                    <div class="ho-head">
+                        <div>
+                            <div class="drill-title" id="hoTitle">Shift 1 → Shift 2 Reliability Handover Report</div>
+                            <div class="oem-sub" id="hoMeta">Fanuc Line 04 · Sample Plant Data</div>
+                        </div>
+                        <div class="ho-actions">
+                            <button type="button" class="mini-btn" id="hoCopyMdBtn">Copy Markdown</button>
+                            <button type="button" class="mini-btn" id="hoJsonBtn">Export JSON</button>
+                            <button type="button" class="mini-btn ok" id="hoPrintBtn">Print / PDF</button>
+                        </div>
+                    </div>
+                    <div class="kpi-mini-strip" id="hoSummary"></div>
+                    <div class="wb-grid2-eq">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Incoming Shift 2 Priority Watchlist</span>
+                                <span class="s">Ranked by Weibull 30d hazard &amp; CBM</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn</th>
+                                            <th>Risk / Trigger</th>
+                                            <th class="num">30d P(f)</th>
+                                            <th>First Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hoWatchBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Shift 1 Top Downtime Losses</span>
+                                <span class="s">Shift timeline + Pareto exposure</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Time / Code</th>
+                                            <th>Station</th>
+                                            <th class="num">Loss</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hoLossBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Outgoing Lead Notes &amp; Shift Sign-Off</span>
+                            <span class="s">Appends immutable HANDOVER record to Audit Trail</span>
+                        </div>
+                        <textarea class="ho-notes" id="hoNotes" aria-label="Outgoing shift supervisor notes">Monitor ST05 J2 RV-320C reducer temp (Fe sample scheduled next window); verify ST06 Atlas Copco PF6000 Cpk ≥ 1.33 after socket swap; spare RV-160C-121 reorder flagged (8 wk lead).</textarea>
+                        <div class="ho-sign-row">
+                            <span>INCOMING SHIFT 2 LEAD <input type="text" class="op-input" id="hoIncomingInput" value="M. Chen (Shift 2 Lead)" aria-label="Incoming shift lead"></span>
+                            <button type="button" class="mini-btn ok" id="hoSignBtn">Sign Off Handover</button>
                         </div>
                     </div>
                 </div>
@@ -2363,7 +2454,7 @@ const shiftReplay = {
     events: [], sig: '', savedOv: null, activeEvId: null, scrubbing: false,
 };
 let focusedAlarmCode = null;
-let wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
+let wbDirty = { rel: true, fanuc: true, maint: true, rca: true, handover: true };
 let geomCacheKey = '';
 let geomCacheVal = null;
 
@@ -6159,7 +6250,8 @@ function renderWorkbench() {
     setTextCached('tabFanucCnt', focusSt && focusSt.rel ? focusSt.rel.stnId : 'ST01');
     setTextCached('tabMaintCnt', 'PM ' + R.pmCompliance + '%');
     setTextCached('tabRcaCnt', 'RPN ' + (R.fmea[0] ? R.fmea[0].rpn : 0));
-    wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
+    setTextCached('tabHoCnt', 'S1→S2');
+    wbDirty = { rel: true, fanuc: true, maint: true, rca: true, handover: true };
     renderWbTab(activeWbTab);
     renderShiftTimeline();
 }
@@ -6405,7 +6497,100 @@ function renderWbTab(tab) {
         }).join('');
 
         renderAndonTable();
+        return;
     }
+
+    if (tab === 'handover') {
+        renderHandoverPane(R);
+        return;
+    }
+}
+
+function renderHandoverPane(R) {
+    if (!R || !el('hoSummary')) return;
+    const mtr = lineMetrics();
+    const ad = getActiveAdapter();
+    const events = buildShiftEvents(R.gates);
+    const faults = events.filter(e => e.kind === 'fault');
+    const lostJph = events.reduce((s, e) => s + e.lostJph, 0);
+    const liveJph = Math.round((mtr.th || 0) * 60);
+    const targetJph = Math.round(3600 / Math.max(1, R.takt));
+    const openWo = view ? view.duty.orders.filter(o => o.state === 'OPEN' && !completedWOs.has(o.key)).length : 0;
+
+    el('hoTitle').textContent = 'Shift 1 → Shift 2 Reliability Handover · Day ' + pad(params.day, 3);
+    el('hoMeta').textContent = 'Fanuc Line 04 · Seed ' + params.seed + ' · ' + (ad.isSample ? 'SAMPLE PLANT DATA' : ('LIVE ' + ad.protocol)) + ' · Outgoing: ' + currentOperator();
+
+    el('hoSummary').innerHTML =
+        '<div class="kpi-mini"><div class="k">Shift OEE</div><div class="v">' + Math.round(mtr.oee * 100) + '%</div></div>'
+        + '<div class="kpi-mini"><div class="k">Live / Target JPH</div><div class="v">' + liveJph + ' / ' + targetJph + '</div></div>'
+        + '<div class="kpi-mini"><div class="k">Shift Stops · Loss</div><div class="v bad">' + faults.length + ' · −' + lostJph + ' JPH</div></div>'
+        + '<div class="kpi-mini"><div class="k">PM / Open WOs</div><div class="v ' + (R.pmCompliance >= 90 ? 'good' : 'bad') + '">' + R.pmCompliance + '% · ' + pad(openWo, 2) + '</div></div>';
+
+    const watch = (R.weibullForecast || []).slice(0, 5);
+    el('hoWatchBody').innerHTML = watch.map(f => {
+        const st = R.gates.find(g => g.rm.n === f.roomN);
+        const trig = st && st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : ('β=' + f.beta.toFixed(2) + ' wear-out');
+        const cls = f.action === 'ORDER NOW' ? 'fault' : (f.action === 'SCHEDULE PM' ? 'derate' : 'run');
+        return '<tr class="is-click" data-room="' + f.roomN + '">'
+            + '<td><strong>' + f.stnId + ' ' + f.prog + '</strong></td>'
+            + '<td>' + escHtml(trig) + '<span class="oem-sub">' + escHtml(f.spare.part) + '</span></td>'
+            + '<td class="num"><strong>' + f.p30 + '%</strong></td>'
+            + '<td><span class="badge ' + cls + '">' + f.action + '</span></td>'
+            + '</tr>';
+    }).join('');
+
+    const losses = events.filter(e => e.kind !== 'smed').sort((a, b) => b.lostJph - a.lostJph).slice(0, 5);
+    el('hoLossBody').innerHTML = losses.map(ev => {
+        const cls = ev.kind === 'fault' ? 'fault' : 'derate';
+        return '<tr class="is-click" data-room="' + ev.roomN + '" data-alarm-code="' + escHtml(ev.code) + '">'
+            + '<td><strong>' + fmtShiftTime(ev.start) + '</strong><span class="oem-sub">' + escHtml(ev.code) + '</span></td>'
+            + '<td><strong>' + escHtml(ev.stnId + ' ' + ev.prog) + '</strong><span class="oem-sub">' + escHtml(ev.desc) + '</span></td>'
+            + '<td class="num"><strong>−' + ev.dur + 'm</strong><span class="oem-sub">−' + ev.lostJph + ' JPH</span></td>'
+            + '<td><span class="badge ' + cls + '">' + ev.kind.toUpperCase() + '</span></td>'
+            + '</tr>';
+    }).join('');
+}
+
+function buildHandoverPayload() {
+    const snap = buildSnapshotData();
+    const R = reliabilityModel || buildReliabilityModel();
+    const events = R ? buildShiftEvents(R.gates) : [];
+    const notes = el('hoNotes') ? el('hoNotes').value.trim() : '';
+    const incoming = el('hoIncomingInput') ? el('hoIncomingInput').value.trim() : 'Shift 2 Lead';
+    return {
+        schema: 'maintenance-os-handover/v1',
+        exportedAt: new Date().toISOString(),
+        dataSource: snap.dataSource,
+        shift: 'Shift 1 (06:00-14:00) -> Shift 2',
+        outgoingLead: currentOperator(),
+        incomingLead: incoming,
+        plant: snap.plant,
+        watchlist: (R && R.weibullForecast ? R.weibullForecast.slice(0, 5) : []).map(f => ({
+            station: f.stnId + ' ' + f.prog, p30Pct: f.p30, p60Pct: f.p60, p90Pct: f.p90, spare: f.spare.part, action: f.action,
+        })),
+        shiftIncidents: events,
+        auditTrail: auditLog.slice(),
+        notes,
+    };
+}
+
+function buildHandoverMarkdown() {
+    const p = buildHandoverPayload();
+    const lines = [
+        '# Fanuc Line 04 — Shift 1 → Shift 2 Handover (' + p.dataSource + ')',
+        '- **Day**: D' + pad(p.plant.day, 3) + ' · **Seed**: ' + p.plant.seed + ' · **Outgoing**: ' + p.outgoingLead + ' · **Incoming**: ' + p.incomingLead,
+        '- **KPIs**: OEE **' + p.plant.oeePct + '%** (A ' + p.plant.availabilityPct + '% / P ' + p.plant.performancePct + '% / Q ' + p.plant.qualityPct + '%) · FPY **' + p.plant.fpyPct + '%** · MTBF **' + p.plant.lineMtbfHrs + 'h** · PM **' + p.plant.pmCompliancePct + '%**',
+        '',
+        '## Shift 2 Priority Watchlist (Weibull 30d Risk)',
+        ...p.watchlist.map(w => '- **' + w.station + '**: 30d P(fail) `' + w.p30Pct + '%` / 90d `' + w.p90Pct + '%` · Spare `' + w.spare + '` · **' + w.action + '**'),
+        '',
+        '## Supervisor Notes',
+        p.notes || '(None)',
+        '',
+        '## Audit Sign-Offs This Shift (' + p.auditTrail.length + ')',
+        ...(p.auditTrail.length ? p.auditTrail.slice(0, 8).map(a => '- `' + a.when + '` · **' + a.who + '** · ' + a.stn + ' — ' + a.action + ': ' + a.detail) : ['- No audit actions logged yet.']),
+    ];
+    return lines.join('\n');
 }
 
 let view = null;
@@ -6992,6 +7177,42 @@ el('register').addEventListener('click', e => {
     }
     paint();
 });
+
+if (el('hoCopyMdBtn')) {
+    el('hoCopyMdBtn').addEventListener('click', async () => {
+        const md = buildHandoverMarkdown();
+        try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(md); } catch (_) {}
+        showExportToast('Copied Shift 1→2 Markdown handover (' + md.length + ' chars).');
+    });
+}
+if (el('hoJsonBtn')) {
+    el('hoJsonBtn').addEventListener('click', () => {
+        const payload = buildHandoverPayload();
+        const name = 'maintenance-os-handover-seed-' + params.seed + '-d' + pad(params.day, 3) + '.json';
+        triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), name);
+        showExportToast('Exported ' + name + ' (' + payload.watchlist.length + ' watchlist items).');
+    });
+}
+if (el('hoPrintBtn')) {
+    el('hoPrintBtn').addEventListener('click', () => window.print());
+}
+if (el('hoSignBtn')) {
+    el('hoSignBtn').addEventListener('click', () => {
+        const inc = el('hoIncomingInput') ? el('hoIncomingInput').value.trim() : 'Shift 2 Lead';
+        const rec = appendAuditRecord({
+            stn: 'LINE 04',
+            roomN: 1,
+            code: 'SHIFT-HO',
+            action: 'HANDOVER',
+            detail: 'Shift 1→2 signed off to ' + inc + ' (' + currentOperator() + ')',
+        });
+        wbDirty.maint = true;
+        wbDirty.rca = true;
+        renderAuditTable();
+        renderAndonTable();
+        showExportToast('Shift 1→2 handover signed off to ' + inc + ' (' + rec.id + ').');
+    });
+}
 
 if (el('legendBtn') && el('legendDrawer')) {
     el('legendBtn').addEventListener('click', () => {

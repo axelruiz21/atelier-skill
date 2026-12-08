@@ -440,6 +440,21 @@
     .oem-card .ov { font-size: 12px; font-weight: 700; color: var(--ink); margin: 3px 0 2px; }
     .oem-card.is-warn .ov { color: #9a651a; }
     .oem-card.is-bad  .ov { color: var(--accent); }
+    .motion-card {
+        display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: center;
+        border: 1px solid var(--line); background: #f8f6f0; padding: 11px 14px; margin-bottom: 16px;
+    }
+    .motion-card svg { width: 100%; height: auto; display: block; }
+    .motion-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .motion-stat {
+        border: 1px solid var(--line); background: var(--paper); padding: 7px 9px;
+        font-family: var(--mono); font-size: 9.5px;
+    }
+    .motion-stat .mk { font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+    .motion-stat .mv { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .motion-stat .mv.good { color: var(--run); }
+    .motion-stat .mv.warn { color: #9a651a; }
+    .motion-stat .mv.bad  { color: var(--accent); }
     .sim-ctl.is-derate { border-color: #b87a24; background: rgba(184,122,36,0.08); }
     .sim-ctl.is-fault  { border-color: var(--accent); background: rgba(163,50,38,0.08); }
     .swipe-hint { display: none; font-family: var(--mono); font-size: 9px; color: var(--mute); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -576,6 +591,7 @@
         .wb-tab:nth-child(2n) { border-right: none; }
         .wb-pane { padding: 12px 12px 14px; }
         .fanuc-hero, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
+        .motion-card { grid-template-columns: 1fr; }
         .cbm-list { grid-template-columns: 1fr; }
         .placard-right { margin-left: 0; flex-wrap: wrap; }
         .pareto-row { grid-template-columns: 78px 1fr 42px 46px; gap: 6px; }
@@ -741,10 +757,11 @@
                     <div class="sim-ctl" id="simCtl"></div>
                     <div class="fanuc-hero" id="fanucHero"></div>
                     <div class="oem-strip" id="oemStrip" aria-label="Companion OEM live telemetry"></div>
+                    <div class="motion-card" id="motionCard" aria-label="Fanuc trapezoidal S-curve motion profile"></div>
                     <div class="wb-block">
                         <div class="wb-h">
                             <span class="t">J1–J6 Reducer &amp; Servo Telemetry</span>
-                            <span class="s">Live torque · current · temp · SRVO-050 collisions</span>
+                            <span class="s">Live torque · current · vel (°/s) · soft-limit margin · temp · SRVO-050</span>
                         </div>
                         <div class="tbl-wrap">
                             <table class="rtbl">
@@ -754,6 +771,8 @@
                                         <th>Reducer</th>
                                         <th class="num">Torque %</th>
                                         <th class="num">Current</th>
+                                        <th class="num">Vel (°/s)</th>
+                                        <th class="num">Limit Margin</th>
                                         <th class="num">Temp</th>
                                         <th class="num">Collisions</th>
                                         <th>Health</th>
@@ -1572,12 +1591,12 @@ const motion = { t: 0, year: 0 };
    ABB IRB 2600 / FANUC M-20iD class geometry. */
 const ROBOT_DH = { D1: 445, A1: 150, A2: 700, D4: 795, D6: 135 };
 const JOINT_SPEC = [
-    { id: 'J1', role: 'WAIST',  wMax: 175, tMax: 240, inertia: 18 },
-    { id: 'J2', role: 'SHLDR',  wMax: 175, tMax: 320, inertia: 24 },
-    { id: 'J3', role: 'ELBOW',  wMax: 175, tMax: 190, inertia: 12 },
-    { id: 'J4', role: 'W-ROLL', wMax: 360, tMax: 65,  inertia: 2.2 },
-    { id: 'J5', role: 'W-PTCH', wMax: 360, tMax: 65,  inertia: 2.0 },
-    { id: 'J6', role: 'FLANGE', wMax: 500, tMax: 40,  inertia: 0.8 },
+    { id: 'J1', role: 'WAIST',  wMax: 175, tMax: 240, inertia: 18,  limMin: -185, limMax: 185 },
+    { id: 'J2', role: 'SHLDR',  wMax: 175, tMax: 320, inertia: 24,  limMin: -105, limMax: 145 },
+    { id: 'J3', role: 'ELBOW',  wMax: 175, tMax: 190, inertia: 12,  limMin: -165, limMax: 230 },
+    { id: 'J4', role: 'W-ROLL', wMax: 360, tMax: 65,  inertia: 2.2, limMin: -200, limMax: 200 },
+    { id: 'J5', role: 'W-PTCH', wMax: 360, tMax: 65,  inertia: 2.0, limMin: -135, limMax: 135 },
+    { id: 'J6', role: 'FLANGE', wMax: 500, tMax: 40,  inertia: 0.8, limMin: -360, limMax: 360 },
 ];
 
 const CELL_TASK = {
@@ -1813,13 +1832,37 @@ const CARRY_PROGS = {
 
 const HOME_POSE = { pos: [880, 0, 900], pitch: 0.22, yaw: 0, roll: 0 };
 
-/* Critically-damped industrial servo S-curve with subtle arrival overshoot & settle. */
+/* 7-segment jerk-limited trapezoidal S-curve motion profile:
+   smooth S-curve accel (0..r), constant-velocity cruise plateau (r..1-r),
+   and S-curve decel (1-r..1), matching Fanuc CNT/FINE servo planners. */
+function trapezoidalSCurve(t, ramp) {
+    const x = Math.max(0, Math.min(1, t));
+    const r = Math.max(0.08, Math.min(0.45, ramp == null ? 0.28 : ramp));
+    const vMax = 1 / (1 - r); // area under unit-duration velocity profile = 1
+    let s, vNorm;
+    if (x < r) {
+        const u = x / r;
+        // S-curve velocity ramp v(u) = vMax * (3u^2 - 2u^3), integral = vMax * r * (u^3 - 0.5 u^4)
+        vNorm = 3 * u * u - 2 * u * u * u;
+        s = vMax * r * (u * u * u - 0.5 * u * u * u * u);
+    } else if (x <= 1 - r) {
+        vNorm = 1;
+        s = 0.5 * vMax * r + vMax * (x - r);
+    } else {
+        const u = (1 - x) / r;
+        vNorm = 3 * u * u - 2 * u * u * u;
+        s = 1 - vMax * r * (u * u * u - 0.5 * u * u * u * u);
+    }
+    return { s: Math.max(0, Math.min(1, s)), vNorm };
+}
+
+/* Critically-damped industrial servo S-curve with trapezoidal cruise & subtle FINE settle. */
 function servoEase(t, os) {
     const x = Math.max(0, Math.min(1, t));
-    const base = x * x * x * (x * (x * 6 - 15) + 10);
-    if (!os || x <= 0.62) return base;
-    const u = (x - 0.62) / 0.38;
-    return base + os * Math.sin(u * Math.PI * 1.5) * Math.pow(1 - u, 0.9) * 2.2;
+    const base = trapezoidalSCurve(x, 0.28).s;
+    if (!os || x <= 0.72) return base;
+    const u = (x - 0.72) / 0.28;
+    return base + os * Math.sin(u * Math.PI * 1.5) * Math.pow(1 - u, 1.1) * 1.6;
 }
 
 function sampleCellPose(prog, m, uOverride) {
@@ -1991,6 +2034,8 @@ function robotCellTelemetry(st, m) {
 
     const dq = [0, 0, 0, 0, 0, 0];
     const ddq = [0, 0, 0, 0, 0, 0];
+    let tcpVelVec = [0, 0, 0];
+    let tcpSpeedMmS = 0;
     if (moving) {
         const du = 0.008;
         const dt = du * tau;
@@ -1998,12 +2043,29 @@ function robotCellTelemetry(st, m) {
         const p2 = sampleCellPose(prog, m, Math.max(0, u - 2 * du));
         const q1 = ik6(p1.pos, p1.pitch, p1.yaw, p1.roll, q);
         const q2 = ik6(p2.pos, p2.pitch, p2.yaw, p2.roll, q1);
+        const fk1 = fk6(q1);
+        tcpVelVec = [
+            (fk.tcp[0] - fk1.tcp[0]) / dt,
+            (fk.tcp[1] - fk1.tcp[1]) / dt,
+            (fk.tcp[2] - fk1.tcp[2]) / dt,
+        ];
+        tcpSpeedMmS = Math.hypot(tcpVelVec[0], tcpVelVec[1], tcpVelVec[2]);
         for (let i = 0; i < 6; i++) {
             const v1 = wrapDiff(q[i], q1[i]) / dt;
             const v0 = wrapDiff(q1[i], q2[i]) / dt;
             dq[i] = v1;
             ddq[i] = Math.max(-18, Math.min(18, (v1 - v0) / dt));
         }
+    }
+
+    const softMargins = JOINT_SPEC.map((sp, i) => {
+        const deg = q[i] * 180 / Math.PI;
+        return Math.max(0, Math.round(Math.min(deg - sp.limMin, sp.limMax - deg)));
+    });
+    let peakVelPct = 0;
+    for (let i = 0; i < 6; i++) {
+        const pct = (Math.abs(dq[i] * 180 / Math.PI) / JOINT_SPEC[i].wMax) * 100;
+        if (pct > peakVelPct) peakVelPct = pct;
     }
 
     const g = 9.81;
@@ -2036,6 +2098,12 @@ function robotCellTelemetry(st, m) {
         sway: pNow.sway || 0, toolPulse: pNow.toolPulse || 0,
         q, dq, torques, fk, trail,
         mu: fk.mu,
+        u,
+        tcpVelVec,
+        tcpSpeedMmS: Math.round(tcpSpeedMmS),
+        peakVelPct: Math.min(100, Math.round(peakVelPct)),
+        softMargins,
+        overridePct: (mode === 'down' || mode === 'andon') ? 0 : (st.degraded ? 78 : 100),
         degraded: !!st.degraded,
         down: mode === 'down' || mode === 'andon',
     };
@@ -3697,6 +3765,19 @@ function drawFanucArm(opts) {
             ctx.beginPath();
             ctx.arc(tc[0], tc[1], isCell ? 3.2 : 1.8, 0, Math.PI * 2);
             ctx.fill();
+            /* Ballistic weld spatter streaks (deterministic, zero allocation) */
+            if (isCell) {
+                ctx.strokeStyle = PAL.derate;
+                ctx.lineWidth = 1.1;
+                for (let s = 0; s < 3; s++) {
+                    const sa = -0.35 - s * 0.62 + Math.sin(pulse * 29 + s) * 0.25;
+                    const d0 = 9 + ((pulse * 37 + s * 7) % 9);
+                    ctx.beginPath();
+                    ctx.moveTo(tc[0] + Math.cos(sa) * d0, tc[1] + Math.sin(sa) * d0);
+                    ctx.lineTo(tc[0] + Math.cos(sa) * (d0 + 5), tc[1] + Math.sin(sa) * (d0 + 5) + 2);
+                    ctx.stroke();
+                }
+            }
         }
     } else if (prog === 'LASER') {
         /* Collimating fiber-laser optics barrel + copper nozzle */
@@ -4423,7 +4504,7 @@ function drawRobotBay(st, mtr) {
     }
     ctx.stroke();
 
-    /* Floor datum + reach envelope arc */
+    /* Floor datum + Fanuc working reach envelope annulus (inner dead-zone & outer max reach) */
     ctx.strokeStyle = PAL.steelMid;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -4431,14 +4512,34 @@ function drawRobotBay(st, mtr) {
     ctx.lineTo(ex + ew - 8, oy + 0.5);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(67,76,86,0.22)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 6]);
-    ctx.beginPath();
     const reachR = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * sc;
-    ctx.arc(ox, oy - ROBOT_DH.D1 * sc, reachR, -Math.PI * 0.52, 0.2);
+    const innerR = 460 * sc;
+    const shY = oy - ROBOT_DH.D1 * sc;
+    ctx.fillStyle = 'rgba(203,167,82,0.045)';
+    ctx.beginPath();
+    ctx.arc(ox, shY, reachR, -Math.PI * 0.52, 0.18);
+    ctx.arc(ox, shY, innerR, 0.18, -Math.PI * 0.52, true);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(67,76,86,0.28)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.arc(ox, shY, reachR, -Math.PI * 0.52, 0.18);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(163,50,38,0.24)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(ox, shY, innerR, -Math.PI * 0.45, 0.18);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = PAL.mute;
+    ctx.font = '600 9.5px ' + MONO;
+    ctx.textAlign = 'right';
+    ctx.fillText('R_MAX 1645mm', ex + ew - 10, ey + 16);
+    ctx.textAlign = 'left';
+    ctx.fillText('R_MIN 460', ox + innerR + 5, oy - 6);
 
     /* Fault safety-curtain hatch overlay inside cell elevation */
     if (tel.down) {
@@ -4472,10 +4573,10 @@ function drawRobotBay(st, mtr) {
         drawSkuPart((fx0 + fx1) * 0.5, fy - 11, 20, tel.sku, tel.down);
     }
 
-    /* Process path trail projected to R-Z */
-    ctx.strokeStyle = 'rgba(67,76,86,0.38)';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([4, 4]);
+    /* Velocity-coded process path trail projected to R-Z (solid ochre active feed vs dashed rapid) */
+    ctx.strokeStyle = tel.working && !tel.down ? PAL.fanucSh : 'rgba(67,76,86,0.44)';
+    ctx.lineWidth = tel.working && !tel.down ? 2.1 : 1.4;
+    if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
         const [px, py] = projRZ(pt);
@@ -4484,6 +4585,15 @@ function drawRobotBay(st, mtr) {
     });
     ctx.stroke();
     ctx.setLineDash([]);
+    /* Start & end fixture path waypoints */
+    if (tel.trail.length > 1) {
+        const pS = projRZ(tel.trail[0]);
+        const pE = projRZ(tel.trail[tel.trail.length - 1]);
+        ctx.fillStyle = PAL.run;
+        ctx.beginPath(); ctx.arc(pS[0], pS[1], 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = PAL.slate;
+        ctx.beginPath(); ctx.arc(pE[0], pE[1], 2.8, 0, Math.PI * 2); ctx.fill();
+    }
 
     /* Hero Full-Anatomy Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
     drawFanucArm({
@@ -4507,12 +4617,27 @@ function drawRobotBay(st, mtr) {
         ctx.lineWidth = 1.2;
         ctx.strokeRect(Math.round(tc[0] - 10) + 0.5, Math.round(tc[1] - 10) + 0.5, 20, 20);
     }
+    /* Live TCP velocity vector arrow (R-Z projection) */
+    if (tel.tcpSpeedMmS > 40 && !tel.down) {
+        const rNow = Math.max(1, Math.hypot(tel.fk.tcp[0], tel.fk.tcp[1]));
+        const vr = (tel.fk.tcp[0] * tel.tcpVelVec[0] + tel.fk.tcp[1] * tel.tcpVelVec[1]) / rNow;
+        const vz = tel.tcpVelVec[2];
+        const vMag = Math.max(1, Math.hypot(vr, vz));
+        const len = Math.min(28, 8 + (tel.tcpSpeedMmS / 900) * 20);
+        const vx = (vr / vMag) * len, vy = (-vz / vMag) * len;
+        ctx.strokeStyle = tel.working ? PAL.run : PAL.slate;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tc[0], tc[1]);
+        ctx.lineTo(tc[0] + vx, tc[1] + vy);
+        ctx.stroke();
+    }
 
     ctx.fillStyle = PAL.mute;
-    ctx.font = '400 13px ' + MONO;
+    ctx.font = '400 12.5px ' + MONO;
     ctx.textAlign = 'left';
     const tcp = tel.fk.tcp;
-    ctx.fillText('ELEV R-Z  ·  TCP ' + Math.round(tcp[0]) + ', ' + Math.round(tcp[1]) + ', ' + Math.round(tcp[2]) + ' mm', ex + 12, ey + eh - 10);
+    ctx.fillText('ELEV R-Z · TCP ' + Math.round(tcp[0]) + ',' + Math.round(tcp[1]) + ',' + Math.round(tcp[2]) + 'mm · ' + tel.tcpSpeedMmS + 'mm/s', ex + 12, ey + eh - 10);
     ctx.restore();
 
     /* ---- Top Plan View (X-Y plane) ---- */
@@ -4572,17 +4697,39 @@ function drawRobotBay(st, mtr) {
     ctx.lineWidth = 1.2;
     ctx.strokeRect(rack[0] - 11, rack[1] - 7, 22, 14);
 
+    /* Plan-view working reach envelope annulus & J1 soft-limit sweep arcs */
+    const pReachOut = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * psc;
+    const pReachIn = 460 * psc;
+    ctx.fillStyle = 'rgba(203,167,82,0.045)';
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pReachOut, -Math.PI * 0.48, Math.PI * 0.48);
+    ctx.arc(pcx, pcy, pReachIn, Math.PI * 0.48, -Math.PI * 0.48, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(67,76,86,0.28)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pReachOut, -Math.PI * 0.48, Math.PI * 0.48);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(163,50,38,0.22)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pReachIn, -Math.PI * 0.48, Math.PI * 0.48);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     /* J1 waist sweep arc */
-    ctx.strokeStyle = 'rgba(67,76,86,0.24)';
+    ctx.strokeStyle = 'rgba(67,76,86,0.26)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65);
     ctx.stroke();
 
-    /* Process path projected to X-Y */
-    ctx.strokeStyle = 'rgba(67,76,86,0.38)';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([4, 4]);
+    /* Velocity-coded process path projected to X-Y */
+    ctx.strokeStyle = tel.working && !tel.down ? PAL.fanucSh : 'rgba(67,76,86,0.44)';
+    ctx.lineWidth = tel.working && !tel.down ? 2.1 : 1.4;
+    if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
         const [x, y] = projXY(pt);
@@ -4705,7 +4852,9 @@ function drawRobotBay(st, mtr) {
         const wFrac = Math.min(1, wDeg / spec.wMax);
         const trq = tel.torques[j];
         const tFrac = Math.min(1, trq / spec.tMax);
-        const hot = tel.down || tFrac > 0.85 || (j === 4 && Math.abs(Math.sin(tel.q[4])) < 0.16);
+        const margin = tel.softMargins ? tel.softMargins[j] : 90;
+        const nearLim = margin <= 18;
+        const hot = tel.down || tFrac > 0.85 || nearLim || (j === 4 && Math.abs(Math.sin(tel.q[4])) < 0.16);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = hot ? PAL.fault : PAL.ink;
@@ -5446,13 +5595,68 @@ function renderFanucPane(focusSt) {
         + '<div class="ov">Cpk ' + ol.atlasCpk.toFixed(2) + '</div>'
         + '<div class="oem-sub">Tensor STR61 · ' + ol.atlasCycs.toLocaleString() + ' cyc</div></div>';
 
+    /* Live 7-Segment Trapezoidal S-Curve Motion Profile & Kinematics Strip */
+    const mNow = lineState ? lineState.machines.get(focusSt.rm.n) : null;
+    const telNow = robotCellTelemetry(focusSt, mNow);
+    const mpSvg = (() => {
+        const w = 420, h = 92, pl = 30, pr = 10, pt = 14, pb = 22;
+        const iw = w - pl - pr, ih = h - pt - pb;
+        const segs = [
+            { name: 'PICK', u0: 0.00, u1: 0.22, peak: 0.72, fill: 'rgba(67,76,86,0.12)', stroke: '#434c56' },
+            { name: 'MOVE', u0: 0.22, u1: 0.42, peak: 0.98, fill: 'rgba(203,167,82,0.18)', stroke: '#9a7a33' },
+            { name: WORK_VERB[focusSt.rm.program] || 'WORK', u0: 0.42, u1: 0.80, peak: 0.48, fill: 'rgba(36,89,56,0.14)', stroke: '#245938' },
+            { name: 'HOME', u0: 0.80, u1: 1.00, peak: 0.82, fill: 'rgba(67,76,86,0.10)', stroke: '#434c56' },
+        ];
+        let paths = '';
+        let labels = '';
+        segs.forEach(sg => {
+            const pts = [];
+            for (let k = 0; k <= 16; k++) {
+                const frac = k / 16;
+                const v = trapezoidalSCurve(frac, 0.26).vNorm * sg.peak * (telNow.overridePct / 100);
+                const px = pl + (sg.u0 + frac * (sg.u1 - sg.u0)) * iw;
+                const py = pt + (1 - v) * ih;
+                pts.push(px.toFixed(1) + ',' + py.toFixed(1));
+            }
+            const x0 = (pl + sg.u0 * iw).toFixed(1), x1 = (pl + sg.u1 * iw).toFixed(1), yb = (pt + ih).toFixed(1);
+            paths += '<polygon points="' + x0 + ',' + yb + ' ' + pts.join(' ') + ' ' + x1 + ',' + yb + '" fill="' + sg.fill + '"/>'
+                + '<polyline fill="none" stroke="' + sg.stroke + '" stroke-width="1.7" points="' + pts.join(' ') + '"/>';
+            labels += '<text x="' + (pl + ((sg.u0 + sg.u1) * 0.5) * iw).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle">' + sg.name + '</text>';
+        });
+        const cx = (pl + Math.max(0, Math.min(1, telNow.u || 0)) * iw).toFixed(1);
+        return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="7-segment trapezoidal S-curve velocity profile">'
+            + '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (pl + iw) + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1"/>'
+            + '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1"/>'
+            + paths
+            + '<line id="mpCursor" x1="' + cx + '" y1="' + pt + '" x2="' + cx + '" y2="' + (pt + ih) + '" stroke="#a33226" stroke-width="1.6"/>'
+            + '<g font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#6b7178">'
+            + '<text x="' + pl + '" y="9" fill="#181b1f" font-weight="700">7-SEG S-CURVE VELOCITY v(t) · CNT/FINE PLANNER</text>'
+            + '<text x="4" y="' + (pt + 6) + '">100%</text><text x="12" y="' + (pt + ih) + '">0</text>'
+            + labels + '</g></svg>';
+    })();
+    const ovCls = telNow.overridePct === 0 ? 'bad' : (telNow.overridePct < 100 ? 'warn' : 'good');
+    const muCls = telNow.mu < 0.18 ? 'bad' : (telNow.mu < 0.30 ? 'warn' : 'good');
+    if (el('motionCard')) {
+        el('motionCard').innerHTML = '<div>' + mpSvg + '</div>'
+            + '<div class="motion-stats">'
+            + '<div class="motion-stat"><div class="mk">TCP Linear Speed</div><div class="mv" id="mpTcpV">' + telNow.tcpSpeedMmS + ' mm/s</div></div>'
+            + '<div class="motion-stat"><div class="mk">Fanuc Override</div><div class="mv ' + ovCls + '" id="mpOverride">' + telNow.overridePct + '%</div></div>'
+            + '<div class="motion-stat"><div class="mk">Manipulability μ</div><div class="mv ' + muCls + '" id="mpMu">' + telNow.mu.toFixed(2) + '</div></div>'
+            + '<div class="motion-stat"><div class="mk">Peak Joint Vel</div><div class="mv" id="mpPeakW">' + telNow.peakVelPct + '% wMax</div></div>'
+            + '</div>';
+    }
+
     el('axisBody').innerHTML = r.axes.map((a, j) => {
         const cls = a.health === 'ALARM' ? 'fault' : (a.health === 'ELEVATED' ? 'derate' : 'run');
+        const wDeg = Math.round(Math.abs(telNow.dq[j] * 180 / Math.PI));
+        const marg = telNow.softMargins ? telNow.softMargins[j] : 90;
         return '<tr>'
             + '<td><strong>' + a.ax + '</strong></td>'
             + '<td>' + a.red + '</td>'
             + '<td class="num" id="axT' + j + '">' + a.baseTorque + '%</td>'
             + '<td class="num" id="axI' + j + '">' + a.baseCurrent.toFixed(1) + ' A</td>'
+            + '<td class="num" id="axW' + j + '">' + wDeg + ' / ' + JOINT_SPEC[j].wMax + '</td>'
+            + '<td class="num" id="axM' + j + '">' + marg + '&deg;</td>'
             + '<td class="num">' + a.temp + '&deg;C</td>'
             + '<td class="num">' + a.coll + '</td>'
             + '<td><span class="badge ' + cls + '">' + a.health + '</span></td>'
@@ -5482,9 +5686,22 @@ function syncAxisLive(mtr) {
         const dyn = Math.abs(Math.sin(motion.t * (1.8 + j * 0.37) + tel.q[j]));
         const tq = Math.min(99, Math.max(4, Math.round(a.baseTorque * loadMult + dyn * (tel.down ? 2 : 9))));
         const cur = Math.max(0.4, +(a.baseCurrent * (0.45 + (tq / Math.max(1, a.baseTorque)) * 0.58)).toFixed(1));
+        const wDeg = Math.round(Math.abs(tel.dq[j] * 180 / Math.PI));
+        const marg = tel.softMargins ? tel.softMargins[j] : 90;
         setTextCached('axT' + j, tq + '%');
         setTextCached('axI' + j, cur.toFixed(1) + ' A');
+        setTextCached('axW' + j, wDeg + ' / ' + JOINT_SPEC[j].wMax);
+        setTextCached('axM' + j, marg + '°');
     });
+    setTextCached('mpTcpV', tel.tcpSpeedMmS + ' mm/s');
+    setTextCached('mpOverride', tel.overridePct + '%');
+    setTextCached('mpMu', tel.mu.toFixed(2));
+    setTextCached('mpPeakW', tel.peakVelPct + '% wMax');
+    const curLine = el('mpCursor');
+    if (curLine) {
+        const cx = (30 + Math.max(0, Math.min(1, tel.u || 0)) * 380).toFixed(1);
+        if (curLine._x !== cx) { curLine.setAttribute('x1', cx); curLine.setAttribute('x2', cx); curLine._x = cx; }
+    }
 }
 
 function renderWorkbench() {

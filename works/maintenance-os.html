@@ -730,7 +730,23 @@
         }
         .rtbl.rtbl-wide th:first-child, .rtbl.rtbl-wide td:first-child { min-width: 126px; }
         .rtbl tbody tr.is-sel td:first-child { background: #eae6dc; }
+        .wb-tab, .stn-pill, .fr-btn, .shift-btn, .mini-btn, .legend-btn { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+        .focus-ribbon { padding: 10px 12px; gap: 8px; }
+        .focus-ribbon .fr-acts { width: 100%; }
+        .focus-ribbon .fr-btn { flex: 1 1 auto; }
+        .oem-strip { grid-template-columns: repeat(2, 1fr); }
+        .motion-stats { grid-template-columns: repeat(2, 1fr); }
+        .dh-strip { font-size: 9px; line-height: 1.55; }
     }
+
+    /* Micro-typography: tabular lining figures across every live KPI & telemetry cell (zero horizontal jitter) */
+    .gauge-n, .oee-split b, .rtbl td.num, .rtbl th.num, .motion-stat .mv,
+    .oem-card .ov, .dh-strip, .shift-meta, .ho-k .hv, .kpi-mini .v,
+    .pareto-row, .wb-tab .tc, .focus-ribbon, #topMeta {
+        font-variant-numeric: tabular-nums lining-nums;
+    }
+    .rtbl tbody tr.is-click:hover { background: #f4f1e8; box-shadow: inset 3px 0 0 var(--ink); }
+    .rtbl tbody tr.is-sel { box-shadow: inset 3px 0 0 var(--ink); }
 </style>
 </head>
 <body>
@@ -757,12 +773,13 @@
             <div class="legend-item"><span class="lg-sw" style="background:#cba752"></span>Solid Ochre: Process Feed Toolpath</div>
             <div class="legend-item"><span class="lg-sw" style="background:#434c56"></span>Dashed Slate: Rapid Transit Move</div>
             <div class="legend-item"><span class="lg-sw" style="background:rgba(203,167,82,0.2)"></span>Shaded Arc: R_MIN–R_MAX Envelope</div>
+            <div class="legend-item">DCS Z01–Z09: Shared-Envelope Interlock</div>
             <div class="legend-item">7-Seg S-Curve: PICK → MOVE → WORK → HOME</div>
         </div>
         <div class="legend-col">
             <h4>03 · Reliability Actions</h4>
             <div class="legend-item">Click any robot arm on canvas to inspect</div>
-            <div class="legend-item">Drag 30d λ(t) chart to scrub spike days</div>
+            <div class="legend-item">Drag 30d λ(t) or Shift 1 Timeline to replay</div>
             <div class="legend-item">03 Maintenance: Acknowledge CBM / PM Done</div>
             <div class="legend-item">CSV / JSON / 1960×1260 PNG deterministic exports</div>
         </div>
@@ -770,7 +787,7 @@
             <h4>04 · Keyboard Shortcuts</h4>
             <div class="legend-item"><span class="kbd">←</span><span class="kbd">→</span> Step Duty Day</div>
             <div class="legend-item"><span class="kbd">Space</span> Run / Hold Calendar</div>
-            <div class="legend-item"><span class="kbd">1</span>–<span class="kbd">4</span> Switch Workbench Tabs</div>
+            <div class="legend-item"><span class="kbd">1</span>–<span class="kbd">5</span> Switch Workbench Tabs</div>
             <div class="legend-item"><span class="kbd">?</span> Toggle Legend · <span class="kbd">Esc</span> Close</div>
         </div>
     </div>

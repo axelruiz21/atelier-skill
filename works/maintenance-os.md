@@ -121,9 +121,14 @@ Focus 6000 / Tensor STR61 nutrunners:
   `h(t)` across infant-mortality, useful-life, and wear-out regimes,
   30-day failure-rate trend `λ(t)`, and top downtime Pareto by OEM
   fault code.
-- **02 Fanuc Cell**: mastering status (`MASTERED` / `VERIFY` / `BZAL`),
+- **02 Fanuc Cell**: touch-friendly station selector pills, live
+  `RUN / DERATE (CBM) / FAULT` state test toggles driving the canvas
+  and Andon log, mastering status (`MASTERED` / `VERIFY` / `BZAL`),
   RV-C grease, pulsecoder battery, and dress-pack PM intervals, live
-  J1–J6 reducer/servo telemetry (torque %, motor current, temperature,
+  companion OEM telemetry cards with threshold alerts (Siemens
+  S7-1517F PLC scan/CRC, SEW MDX61B bus/I²t, Siemens RF340R
+  read-rate/RSSI, Atlas Copco PF6000 Cpk/cycles), live J1–J6
+  reducer/servo telemetry (torque %, motor current, temperature,
   `SRVO-050` collision counts), and an OEM alarm playbook (`SRVO-050`,
   `SRVO-062`, `SRVO-053`, `SRVO-023`, `MOTN-017`, `MOTN-049`,
   `S7-F012`, `SEW-F08`, `RF340R-E04`, `PF6K-E204`).

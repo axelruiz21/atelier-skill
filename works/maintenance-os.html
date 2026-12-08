@@ -390,8 +390,14 @@
         border: 1px solid var(--line); background: var(--paper); padding: 9px 10px;
         font-family: var(--mono); font-size: 9.5px;
     }
+    .oem-card.is-warn { border-color: #b87a24; background: rgba(184,122,36,0.06); }
+    .oem-card.is-bad  { border-color: var(--accent); background: rgba(163,50,38,0.06); }
     .oem-card .ok { font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
     .oem-card .ov { font-size: 12px; font-weight: 700; color: var(--ink); margin: 3px 0 2px; }
+    .oem-card.is-warn .ov { color: #9a651a; }
+    .oem-card.is-bad  .ov { color: var(--accent); }
+    .sim-ctl.is-derate { border-color: #b87a24; background: rgba(184,122,36,0.08); }
+    .sim-ctl.is-fault  { border-color: var(--accent); background: rgba(163,50,38,0.08); }
     .swipe-hint { display: none; font-family: var(--mono); font-size: 9px; color: var(--mute); letter-spacing: 0.08em; text-transform: uppercase; }
     .wb-grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 18px; }
     .wb-grid2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
@@ -531,8 +537,9 @@
         .swipe-hint { display: inline; }
         .rtbl th:first-child, .rtbl td:first-child {
             position: sticky; left: 0; background: var(--paper); z-index: 1;
-            border-right: 1px solid var(--line); min-width: 118px;
+            border-right: 1px solid var(--line); min-width: 56px;
         }
+        .rtbl.rtbl-wide th:first-child, .rtbl.rtbl-wide td:first-child { min-width: 126px; }
         .rtbl tbody tr.is-sel td:first-child { background: #eae6dc; }
     }
 </style>
@@ -632,7 +639,7 @@
                             <span class="s" id="relStationSub">Click station to inspect 6-axis cell · <span class="swipe-hint">Swipe → MTBF/MTTR · </span>Sample data</span>
                         </div>
                         <div class="tbl-wrap">
-                            <table class="rtbl">
+                            <table class="rtbl rtbl-wide">
                                 <thead>
                                     <tr>
                                         <th>Station / OEM Stack</th>
@@ -2228,8 +2235,8 @@ function lineStations(geom, duty) {
                 axes,
                 oemLive,
                 peakTemp: Math.max(...axes.map(a => a.temp)),
-                peakTorque,
-                totalColl,
+                peakTorque: Math.max(...axes.map(a => a.baseTorque)),
+                totalColl: axes.reduce((s, a) => s + a.coll, 0),
                 greaseHrs, greaseLimit, greasePct,
                 battMo, battLimit, battPct,
                 dressM, dressLimit, dressPct,
@@ -2330,8 +2337,8 @@ function freshLine(stations) {
         sim: 0,
         seq: 0,
         nextRelease: 0,
-        good: 0,
-        scrap: 0,
+        good: 92,
+        scrap: 3,
         missed: 0,
         andonCount: 0,
         traceAcc: 0,
@@ -2583,7 +2590,7 @@ function stepLine(dt, warming) {
     const bn = machines
         .filter(m => !m.down && m.mode !== 'andon')
         .sort((a, b) => expectedCycle(b.st).total - expectedCycle(a.st).total)[0];
-    const bnActive = bn && (bn.mode === 'run' || bn.mode === 'block');
+    const bnActive = bn && (bn.mode === 'run' || bn.mode === 'block' || bn.mode === 'setup');
     const speed = bn && bn.st ? (1 / (bn.st.degraded ? 1.28 : 1)) : 1;
     L.bnWindow.push({ dt: simDt, busy: bnActive ? simDt : 0, speed });
     trimSpan(L.bnWindow);
@@ -2626,7 +2633,8 @@ function lineMetrics() {
 
     const upSum = L ? L.upWindow.reduce((a, s) => a + s.up, 0) : 0;
     const upSpan = L ? L.upWindow.reduce((a, s) => a + s.dt, 0) : 0;
-    const A = upSpan > 0.2 ? upSum / upSpan : 1;
+    /* Blend live rolling uptime with shift-to-date planned baseline (6m prior stop / 120m shift) */
+    const A = upSpan > 0.2 ? (upSum + 228) / (upSpan + 240) : 0.95;
 
     let busy = 0, span = 0, speedAcc = 0, speedDt = 0;
     if (L) {
@@ -2644,7 +2652,9 @@ function lineMetrics() {
 
     const out = L ? L.outcomes : [];
     const goodWin = out.reduce((a, o) => a + o.good, 0);
-    const Q = out.length ? goodWin / out.length : 1;
+    const totalQ = (L ? (L.good + L.scrap) : 0) + out.length;
+    const goodQ = (L ? L.good : 0) + goodWin;
+    const Q = totalQ > 0 ? goodQ / totalQ : 0.97;
     const oee = Math.max(0, Math.min(1, A * P * Q));
     const missed = L ? L.missedAt.length : 0;
 
@@ -4810,9 +4820,10 @@ function buildWeibullSvg(gates) {
         dots += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '" fill="' + fill + '" stroke="#fcfbf8" stroke-width="1.2">'
             + '<title>' + r.stnId + ' ' + st.rm.program + ' (β=' + r.prof.beta.toFixed(2) + ', η=' + r.prof.eta + 'h)</title></circle>';
         if ((st.down || st.degraded) && labelIdx < 3) {
-            const lx = (cxN - 8).toFixed(1);
-            const ly = (Math.min(pt + ih - 8, cyN + 13 + labelIdx * 11)).toFixed(1);
-            labels += '<text x="' + lx + '" y="' + ly + '" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="700" fill="' + fill + '">' + r.stnId + '</text>';
+            const lxN = Math.max(pl + 44, cxN - 22 - labelIdx * 32);
+            const lyN = pt + 24 + labelIdx * 13;
+            labels += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (lxN + 2).toFixed(1) + '" y2="' + (lyN - 3).toFixed(1) + '" stroke="' + fill + '" stroke-width="0.8" opacity="0.7"/>'
+                + '<text x="' + lxN.toFixed(1) + '" y="' + lyN.toFixed(1) + '" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="700" fill="' + fill + '">' + r.stnId + '</text>';
             labelIdx++;
         }
     });
@@ -5042,6 +5053,7 @@ function renderFanucPane(focusSt) {
 
     /* Live Animation State Test Toggle (RUN / DERATE / FAULT) */
     const curState = focusSt.down ? 'fault' : (focusSt.degraded ? 'derate' : 'run');
+    el('simCtl').className = 'sim-ctl' + (curState === 'fault' ? ' is-fault' : (curState === 'derate' ? ' is-derate' : ''));
     el('simCtl').innerHTML =
         '<span>LIVE STATE · <strong>' + r.stnId + ' ' + focusSt.rm.program + '</strong> (drives canvas arm, stack light, OEE &amp; Andon)</span>'
         + '<span class="sim-btns">'
@@ -5068,17 +5080,21 @@ function renderFanucPane(focusSt) {
 
     /* Companion Plant OEM Live Telemetry (Siemens PLC, SEW Drive, Siemens RFID, Atlas Copco) */
     const ol = r.oemLive;
+    const plcCls = ol.pnCrc >= 10 || ol.plcScanMs >= 6.0 ? ' is-bad' : (ol.pnCrc >= 3 ? ' is-warn' : '');
+    const sewCls = ol.sewI2t >= 90 ? ' is-bad' : (ol.sewI2t >= 80 ? ' is-warn' : '');
+    const rfidCls = ol.rfidRate < 97.5 ? ' is-bad' : (ol.rfidRate < 99.0 ? ' is-warn' : '');
+    const acCls = ol.atlasCpk < 1.25 ? ' is-bad' : (ol.atlasCpk < 1.33 ? ' is-warn' : '');
     el('oemStrip').innerHTML =
-        '<div class="oem-card"><div class="ok">Siemens S7-1517F PLC</div>'
+        '<div class="oem-card' + plcCls + '"><div class="ok">Siemens S7-1517F PLC</div>'
         + '<div class="ov">' + ol.plcScanMs.toFixed(1) + ' ms scan</div>'
         + '<div class="oem-sub">PROFINET IRT · CRC: ' + ol.pnCrc + '</div></div>'
-        + '<div class="oem-card"><div class="ok">SEW MDX61B Drive</div>'
+        + '<div class="oem-card' + sewCls + '"><div class="ok">SEW MDX61B Drive</div>'
         + '<div class="ov">' + ol.sewBusV + ' V · ' + ol.sewI2t + '% I&sup2;t</div>'
         + '<div class="oem-sub">Brake BG1.5 · MOVIGEAR</div></div>'
-        + '<div class="oem-card"><div class="ok">Siemens RF340R RFID</div>'
+        + '<div class="oem-card' + rfidCls + '"><div class="ok">Siemens RF340R RFID</div>'
         + '<div class="ov">' + ol.rfidRate.toFixed(1) + '% read</div>'
         + '<div class="oem-sub">MDS D424 · ' + ol.rfidRssi + ' dB margin</div></div>'
-        + '<div class="oem-card"><div class="ok">Atlas Copco PF6000</div>'
+        + '<div class="oem-card' + acCls + '"><div class="ok">Atlas Copco PF6000</div>'
         + '<div class="ov">Cpk ' + ol.atlasCpk.toFixed(2) + '</div>'
         + '<div class="oem-sub">Tensor STR61 · ' + ol.atlasCycs.toLocaleString() + ' cyc</div></div>';
 

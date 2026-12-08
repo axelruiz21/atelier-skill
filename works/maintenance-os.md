@@ -121,37 +121,55 @@ Focus 6000 / Tensor STR61 nutrunners:
   `h(t)` across infant-mortality, useful-life, and wear-out regimes,
   interactive touch-friendly drag-to-scrub 30-day failure-rate trend
   `λ(t)` with terracotta fault-spike markers and one-tap Peak Spike
-  jump, and top downtime Pareto by OEM fault code.
+  jump, and clickable top downtime Pareto rows that drill directly into
+  root-cause analysis.
 - **02 Fanuc Cell**: touch-friendly station selector pills, live
   `RUN / DERATE (CBM) / FAULT` state test toggles driving the canvas
   and Andon log, mastering status (`MASTERED` / `VERIFY` / `BZAL`),
   RV-C grease, pulsecoder battery, and dress-pack PM intervals, live
   companion OEM telemetry cards with threshold alerts (Siemens
   S7-1517F PLC scan/CRC, SEW MDX61B bus/I²t, Siemens RF340R
-  read-rate/RSSI, Atlas Copco PF6000 Cpk/cycles), live J1–J6
-  reducer/servo telemetry (torque %, motor current, temperature,
-  `SRVO-050` collision counts), and an OEM alarm playbook (`SRVO-050`,
-  `SRVO-062`, `SRVO-053`, `SRVO-023`, `MOTN-017`, `MOTN-049`,
-  `S7-F012`, `SEW-F08`, `RF340R-E04`, `PF6K-E204`).
+  read-rate/RSSI, Atlas Copco PF6000 Cpk/cycles), live **7-segment
+  jerk-limited trapezoidal S-curve velocity profile `v(t)`** with TCP
+  linear speed, Fanuc override %, manipulability `μ`, and peak joint
+  velocity, plus live J1–J6 reducer/servo telemetry (torque %, motor
+  current, velocity `°/s`, soft-limit margin, temperature, `SRVO-050`
+  collisions) and clickable OEM alarm playbook. The orthographic 6-axis
+  bay draws inner/outer reach envelopes (`R_MIN 460 mm` to `R_MAX 1645 mm`),
+  velocity-coded TCP toolpaths, live TCP velocity vectors, and baked
+  architectural skylight/overhead gantry busway lighting.
 - **03 Maintenance**: PM schedule and 90-day compliance % with
-  interactive **Complete** actions, condition-based monitoring (CBM)
-  triggers with **Acknowledge** actions, work-order **Done** actions
-  that clear station derates on the live canvas and append immutable
-  who/when/what records to the **Maintenance Audit Trail** (also
-  mirrored into Andon history), plus spares criticality (VED) and the
-  live work-order backlog.
-- **04 RCA · FMEA**: 5-Why root-cause investigation tied to the
-  active repeat-fault or focused station, FMEA register ranked by
-  `RPN = S × O × D`, and shift + live Jidoka Andon history.
-- **Data Exports & Pluggable Telemetry Adapter (`window.MaintenanceOS`)**:
-  RFC-4180 **CSV** and structured **JSON** snapshot export of KPIs,
-  the Reliability Matrix, Downtime Pareto, FMEA Register, and
-  Maintenance Audit Trail alongside the deterministic 1960×1260 PNG
-  board export. A zero-credential pluggable adapter registry keeps
-  `SAMPLE PLANT DATA` as the default adapter, includes an inspectable
-  JSON telemetry contract (`OPC-UA` / `PROFINET` / Historian node IDs)
-  and sample OPC-UA/PROFINET bridge demo, and allows plant engineers
-  to register live adapters via `window.MaintenanceOS.registerAdapter()`.
+  interactive **Overdue · Done / Complete** actions, CBM triggers with
+  **Acknowledge** actions, work-order **Done** actions that clear
+  station derates on the live canvas and append immutable who/when/what
+  records to the **Maintenance Audit Trail** (also mirrored into Andon
+  history), **Weibull 30/60/90-day conditional failure & spares reorder
+  forecast** (`ORDER NOW` / `SCHEDULE PM` vs. OEM lead time), VED
+  spares criticality, and the live work-order backlog.
+- **04 RCA · FMEA**: interactive **Alarm Drill-Down** panel triggered
+  from any alarm code across the workbench (showing live telemetry vs.
+  OEM spec limits, Pareto exposure, mapped VED spare, playbook response,
+  and one-click **Log Containment & Clear Derate**), 5-Why root-cause
+  trace, FMEA register ranked by `RPN = S × O × D`, and shift + live
+  Jidoka Andon history.
+- **05 Handover**: Shift 1 → Shift 2 executive reliability handover
+  report with Shift OEE / Live vs. Target JPH / Stops & JPH loss,
+  Weibull 30-day **Incoming Shift 2 Priority Watchlist**, top Shift 1
+  downtime losses, editable supervisor notes, incoming lead sign-off
+  (logged to the Audit Trail), **Copy Markdown**, **Export JSON**, and
+  a dedicated `@media print` archival print stylesheet.
+- **Shift 1 Timeline & Replay Scrubber (`06:00–14:00`)**: interactive
+  touch/keyboard-accessible 8-hour shift timeline above the workbench
+  with `Replay / Pause`, `1× / 4× / 16×` speed, `Next Incident`, and
+  `Live` reset that replays historical fault/derate windows directly
+  onto the live Fanuc canvas and links incidents straight to RCA.
+- **Data Exports, Pluggable Telemetry Adapter (`window.MaintenanceOS`),
+  Legend & Accessibility**: RFC-4180 **CSV** and structured **JSON**
+  snapshots alongside deterministic `1960×1260` PNG export; zero-credential
+  pluggable adapter contract with graceful fallback banner if an adapter
+  throws; collapsible **Plant Floor Legend & Shortcuts (`?`)**; WCAG AA
+  contrast (`#525860` muted ink), `:focus-visible` outlines, skip link,
+  and full keyboard navigation (`←/→`, `Space`, `1–5`, `?`, `Esc`).
 
 Controls: stations, plant age, duty day, horizon, demand, crew,
 CONWIP pull, kanban cap, batch/Heijunka level, SMED setup, Jidoka

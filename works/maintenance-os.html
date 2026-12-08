@@ -270,6 +270,26 @@
     .shift-ribbon strong { color: var(--ink); }
     .shift-ribbon.is-fault { color: var(--accent); }
     .shift-ribbon.is-derate { color: #9a651a; }
+    .forecast-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; align-items: start; }
+    .drill-card {
+        border: 1px solid var(--line-strong); background: #f8f6f0; padding: 12px 14px;
+        margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .drill-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        border-bottom: 1px solid var(--line); padding-bottom: 8px;
+    }
+    .drill-title { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--ink); text-transform: uppercase; }
+    .drill-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .drill-stat {
+        border: 1px solid var(--line); background: var(--paper); padding: 7px 9px;
+        font-family: var(--mono); font-size: 9.5px;
+    }
+    .drill-stat .dk { font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+    .drill-stat .dv { font-size: 11.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .drill-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pareto-row.is-click { cursor: pointer; padding: 4px 6px; margin: 0 -6px; border-radius: 2px; transition: background 0.12s; }
+    .pareto-row.is-click:hover { background: rgba(24,27,31,0.05); }
     .scrub-svg { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
     .scrub-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -639,7 +659,8 @@
         .wb-tab:nth-child(2n) { border-right: none; }
         .wb-pane { padding: 12px 12px 14px; }
         .fanuc-hero, .kpi-mini-strip, .oem-strip { grid-template-columns: 1fr 1fr; }
-        .motion-card { grid-template-columns: 1fr; }
+        .motion-card, .forecast-grid { grid-template-columns: 1fr; }
+        .drill-meta { grid-template-columns: 1fr 1fr; }
         .legend-drawer { padding: 12px 14px; }
         .legend-grid { grid-template-columns: 1fr; gap: 12px; }
         .cbm-list { grid-template-columns: 1fr; }
@@ -961,6 +982,29 @@
                     </div>
                     <div class="wb-block wb-block-sep">
                         <div class="wb-h">
+                            <span class="t">Weibull 30 / 60 / 90-Day Failure &amp; Spares Forecast</span>
+                            <span class="s">Conditional P(fail | t<sub>v</sub>) vs. OEM lead time &amp; VED stock</span>
+                        </div>
+                        <div class="forecast-grid">
+                            <div class="svg-box" id="forecastSvgBox"></div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn / Spare</th>
+                                            <th class="num">30d</th>
+                                            <th class="num">60d</th>
+                                            <th class="num">90d</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="forecastBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
                             <span class="t">Maintenance Audit Trail</span>
                             <span class="s" id="auditSub">Immutable who / when / what record (mirrored to Andon History)</span>
                         </div>
@@ -994,6 +1038,7 @@
 
                 <!-- 04 RCA · FMEA · ANDON -->
                 <div class="wb-pane" id="wb-rca" role="tabpanel">
+                    <div class="drill-card" id="alarmDrillBox" aria-label="Interactive alarm root-cause drill-down"></div>
                     <div class="wb-block">
                         <div class="wb-h">
                             <span class="t" id="rcaTitle">RCA / 5-Why Investigation</span>
@@ -2317,6 +2362,7 @@ const shiftReplay = {
     active: false, playing: false, min: 480, speed: 4,
     events: [], sig: '', savedOv: null, activeEvId: null, scrubbing: false,
 };
+let focusedAlarmCode = null;
 let wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
 let geomCacheKey = '';
 let geomCacheVal = null;
@@ -5645,20 +5691,86 @@ function buildReliabilityModel() {
         };
     });
 
+    /* Weibull 30 / 60 / 90-day conditional failure & spare-parts forecast:
+       P(fail in Δt | t_v) = 1 - exp(-(((t_v + Δt)/η)^β - (t_v/η)^β)) */
+    const spareForProg = prog => {
+        if (prog === 'WELD' || prog === 'PRESS') return spares[1] || spares[0]; // RV-160C reducer
+        if (prog === 'ASSY' || prog === 'TEST') return spares[6] || spares[0];  // Atlas Copco nutrunner
+        if (prog === 'ASRS' || prog === 'GANTRY') return spares[5] || spares[0];// SEW MDX61B drive
+        if (prog === 'DOCK' || prog === 'PACK') return spares[4] || spares[0];  // Siemens RF340R reader
+        return spares[3] || spares[0];                                          // Siemens S7-1517F / Fanuc amp
+    };
+    const condProb = (tv, beta, eta, dt) => {
+        const dH = Math.pow((tv + dt) / eta, beta) - Math.pow(tv / eta, beta);
+        return Math.max(0.02, Math.min(0.98, 1 - Math.exp(-Math.max(0, dH))));
+    };
+    const weibullForecast = gates.map(g => {
+        const r = g.rel;
+        const p30 = Math.round(condProb(r.virtualAge, r.prof.beta, r.prof.eta, 480) * 100);
+        const p60 = Math.round(condProb(r.virtualAge, r.prof.beta, r.prof.eta, 960) * 100);
+        const p90 = Math.round(condProb(r.virtualAge, r.prof.beta, r.prof.eta, 1440) * 100);
+        const sp = spareForProg(g.rm.program);
+        const action = (p90 >= 65 && (sp.risk !== 'OK' || sp.stock <= sp.min))
+            ? 'ORDER NOW'
+            : (p60 >= 50 ? 'SCHEDULE PM' : 'MONITOR');
+        return {
+            roomN: g.rm.n, stnId: r.stnId, prog: g.rm.program,
+            beta: r.prof.beta, eta: r.prof.eta, tv: r.virtualAge,
+            p30, p60, p90, spare: sp, action,
+        };
+    }).sort((a, b) => b.p90 - a.p90);
+
     return {
         gates, takt, bn, lineMtbf, lineMttr, lineMttf, repeatStations,
         pareto, paretoTotal, cbmItems, pmTasks, pmCompliance, spares, fmea, seededAndon,
+        weibullForecast,
     };
+}
+
+function buildForecastSvg(forecast) {
+    const w = 380, h = 152, pl = 34, pr = 12, pt = 16, pb = 24;
+    const iw = w - pl - pr, ih = h - pt - pb;
+    const top5 = forecast.slice(0, 5);
+    const grpW = iw / Math.max(1, top5.length);
+    const bw = Math.max(8, Math.floor((grpW - 14) / 3));
+    let bars = '';
+    top5.forEach((f, i) => {
+        const gx = pl + i * grpW + 7;
+        const vals = [
+            { v: f.p30, col: '#434c56' },
+            { v: f.p60, col: '#b87a24' },
+            { v: f.p90, col: f.p90 >= 65 ? '#a33226' : '#245938' },
+        ];
+        vals.forEach((b, j) => {
+            const bh = (b.v / 100) * ih;
+            const bx = gx + j * (bw + 2);
+            const by = pt + ih - bh;
+            bars += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw + '" height="' + bh.toFixed(1) + '" fill="' + b.col + '" opacity="0.88">'
+                + '<title>' + f.stnId + ' ' + f.prog + ' · ' + [30, 60, 90][j] + 'd P(fail)=' + b.v + '%</title></rect>';
+        });
+        bars += '<text x="' + (gx + bw * 1.5).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#181b1f">' + f.stnId + '</text>';
+    });
+    const y65 = (pt + ih * 0.35).toFixed(1);
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-label="Weibull 30/60/90 day conditional failure probability forecast">'
+        + '<line x1="' + pl + '" y1="' + y65 + '" x2="' + (pl + iw) + '" y2="' + y65 + '" stroke="#a33226" stroke-dasharray="3 3" stroke-width="1"/>'
+        + '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (pl + iw) + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1"/>'
+        + '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#181b1f" stroke-width="1"/>'
+        + bars
+        + '<g font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#6b7178">'
+        + '<text x="3" y="' + (pt + 7) + '">100%</text><text x="7" y="' + (pt + ih) + '">0%</text>'
+        + '<text x="' + (pl + iw - 2) + '" y="' + (pt + 9) + '" text-anchor="end" fill="#a33226">65% REORDER GATE</text>'
+        + '</g></svg>'
+        + '<div class="svg-foot"><span>Slate: 30d</span><span>Amber: 60d</span><span>Terracotta/Sage: 90d</span></div>';
 }
 
 function renderAndonTable() {
     if (!reliabilityModel || !el('andonBody')) return;
     const rows = liveAndonLog.concat(reliabilityModel.seededAndon).slice(0, 12);
     el('andonSub').textContent = liveAndonLog.length
-        ? (liveAndonLog.length + ' live Jidoka + shift history · Sample data')
-        : 'Shift history + live Jidoka events · Sample data';
+        ? (liveAndonLog.length + ' live Jidoka + shift history · click row to drill alarm')
+        : 'Shift history + live Jidoka events · click row to drill alarm';
     el('andonBody').innerHTML = rows.map(a =>
-        '<tr class="is-click" data-room="' + a.roomN + '">'
+        '<tr class="is-click" data-room="' + a.roomN + '" data-alarm-code="' + escHtml(a.code) + '">'
         + '<td>' + escHtml(a.time) + '</td>'
         + '<td><strong>' + escHtml(a.stn) + '</strong></td>'
         + '<td><strong>' + escHtml(a.code) + '</strong></td>'
@@ -5804,8 +5916,8 @@ function renderFanucPane(focusSt) {
     const activeCodes = new Set(reliabilityModel.gates.filter(g => g.down || g.degraded).map(g => g.faultCode));
     el('alarmBookBody').innerHTML = ALARM_PLAYBOOK.map(al => {
         const hit = activeCodes.has(al.code);
-        return '<tr' + (hit ? ' class="is-sel"' : '') + '>'
-            + '<td><strong>' + al.code + '</strong>' + (hit ? '<span class="oem-sub" style="color:var(--accent)">ACTIVE ON LINE</span>' : '') + '</td>'
+        return '<tr class="is-click' + (hit ? ' is-sel' : '') + '" data-alarm-code="' + escHtml(al.code) + '">'
+            + '<td><strong>' + al.code + '</strong>' + (hit ? '<span class="oem-sub" style="color:var(--accent)">ACTIVE · CLICK RCA</span>' : '<span class="oem-sub">Click for RCA</span>') + '</td>'
             + '<td>' + al.oem + '</td>'
             + '<td>' + escHtml(al.meaning) + '</td>'
             + '<td>' + escHtml(al.response) + '</td>'
@@ -6099,10 +6211,10 @@ function renderWbTab(tab) {
             const wPct = Math.round((p.mins / maxMins) * 100);
             const al = ALARM_BY_CODE[p.code];
             const isRep = p.cnt >= 3;
-            return '<div class="pareto-row">'
+            return '<div class="pareto-row is-click" data-alarm-code="' + escHtml(p.code) + '" title="Click to drill down to root cause & 5-Why">'
                 + '<div><strong>' + p.code + '</strong><span class="oem-sub">' + (al ? al.oem : 'OEM') + '</span></div>'
                 + '<div><div class="pareto-bar"><i class="' + (isRep ? 'is-rep' : '') + '" style="width:' + wPct + '%"></i></div>'
-                + '<span class="oem-sub">' + (al ? al.meaning : '') + (isRep ? (' · REPEAT ×' + p.cnt) : '') + '</span></div>'
+                + '<span class="oem-sub">' + (al ? al.meaning : '') + (isRep ? (' · REPEAT ×' + p.cnt) : '') + ' · Click for RCA</span></div>'
                 + '<div style="text-align:right"><strong>' + p.mins + 'm</strong></div>'
                 + '<div style="text-align:right;color:var(--mute)">' + cumPct + '%</div>'
                 + '</div>';
@@ -6158,6 +6270,20 @@ function renderWbTab(tab) {
                 + '</tr>';
         }).join('');
 
+        if (el('forecastSvgBox') && R.weibullForecast) {
+            el('forecastSvgBox').innerHTML = buildForecastSvg(R.weibullForecast);
+            el('forecastBody').innerHTML = R.weibullForecast.slice(0, 6).map(f => {
+                const aCls = f.action === 'ORDER NOW' ? 'fault' : (f.action === 'SCHEDULE PM' ? 'derate' : 'run');
+                return '<tr class="is-click" data-room="' + f.roomN + '">'
+                    + '<td><strong>' + f.stnId + ' ' + f.prog + '</strong><span class="oem-sub">' + f.spare.oem + ' ' + f.spare.part + ' · ' + f.spare.lead + ' lead</span></td>'
+                    + '<td class="num">' + f.p30 + '%</td>'
+                    + '<td class="num">' + f.p60 + '%</td>'
+                    + '<td class="num"><strong>' + f.p90 + '%</strong></td>'
+                    + '<td><span class="badge ' + aCls + '">' + f.action + '</span></td>'
+                    + '</tr>';
+            }).join('');
+        }
+
         renderAuditTable();
 
         el('sparesBody').innerHTML = R.spares.map(s => {
@@ -6176,12 +6302,48 @@ function renderWbTab(tab) {
     }
 
     if (tab === 'rca') {
-        const rcaSt = (focusSt && (focusSt.down || focusSt.degraded || focusSt.rel.isRepeat))
-            ? focusSt
-            : (R.repeatStations[0] || focusSt || R.gates[0]);
+        const byCodeSt = focusedAlarmCode
+            ? R.gates.find(g => g.faultCode === focusedAlarmCode || g.rel.repeatCode === focusedAlarmCode || g.rel.prof.codes.includes(focusedAlarmCode))
+            : null;
+        const rcaSt = byCodeSt
+            || ((focusSt && (focusSt.down || focusSt.degraded || focusSt.rel.isRepeat))
+                ? focusSt
+                : (R.repeatStations[0] || focusSt || R.gates[0]));
         if (rcaSt && rcaSt.rel) {
             const rr = rcaSt.rel;
-            const code = rcaSt.down ? rcaSt.faultCode : rr.repeatCode;
+            const code = (focusedAlarmCode && ALARM_BY_CODE[focusedAlarmCode])
+                ? focusedAlarmCode
+                : (rcaSt.down ? rcaSt.faultCode : rr.repeatCode);
+            const alObj = ALARM_BY_CODE[code] || ALARM_PLAYBOOK[0];
+            const parObj = R.pareto.find(p => p.code === code);
+            const spObj = (code === 'PF6K-E204') ? R.spares[6] : ((code === 'SEW-F08') ? R.spares[5] : ((code === 'S7-F012') ? R.spares[3] : ((code === 'RF340R-E04') ? R.spares[4] : R.spares[1])));
+            const specTxt = code === 'PF6K-E204'
+                ? ('Cpk ' + rr.oemLive.atlasCpk.toFixed(2) + ' (Spec ≥ 1.33)')
+                : (code === 'SEW-F08'
+                    ? ('SEW I²t ' + rr.oemLive.sewI2t + '% (Trip ≥ 90%)')
+                    : (code === 'S7-F012'
+                        ? ('PLC ' + rr.oemLive.plcScanMs.toFixed(1) + 'ms · CRC ' + rr.oemLive.pnCrc)
+                        : (code === 'RF340R-E04'
+                            ? ('RFID ' + rr.oemLive.rfidRate.toFixed(1) + '% (Spec ≥ 99%)')
+                            : ('J2 ' + rr.peakTemp + '°C (CBM 65°C / Fault 72°C)'))));
+            const pillHtml = R.pareto.slice(0, 6).map(p =>
+                '<button type="button" class="mini-btn' + (p.code === code ? ' warn' : '') + '" data-alarm-code="' + escHtml(p.code) + '">' + escHtml(p.code) + '</button>'
+            ).join('');
+            if (el('alarmDrillBox')) {
+                el('alarmDrillBox').innerHTML =
+                    '<div class="drill-head">'
+                    + '<span class="drill-title">Alarm Drill-Down · ' + escHtml(code) + ' (' + escHtml(alObj.oem) + ') — ' + escHtml(alObj.meaning) + '</span>'
+                    + '<button type="button" class="mini-btn ok drill-contain" data-room="' + rcaSt.rm.n + '" data-code="' + escHtml(code) + '" data-stn="' + escHtml(rr.stnId + ' ' + rcaSt.rm.program) + '">Log Containment &amp; Clear Derate</button>'
+                    + '</div>'
+                    + '<div class="drill-pills">' + pillHtml + '</div>'
+                    + '<div class="drill-meta">'
+                    + '<div class="drill-stat"><div class="dk">Primary Station</div><div class="dv">' + rr.stnId + ' ' + rcaSt.rm.program + '</div></div>'
+                    + '<div class="drill-stat"><div class="dk">Live Telemetry vs Spec</div><div class="dv">' + escHtml(specTxt) + '</div></div>'
+                    + '<div class="drill-stat"><div class="dk">30d Pareto Loss</div><div class="dv">' + (parObj ? (parObj.mins + 'm · ×' + parObj.cnt) : (rr.mttrMin + 'm MTTR')) + '</div></div>'
+                    + '<div class="drill-stat"><div class="dk">Mapped VED Spare</div><div class="dv">' + escHtml(spObj ? (spObj.part + ' (' + spObj.stock + '/' + spObj.min + ')') : 'RV-160C-161') + '</div></div>'
+                    + '</div>'
+                    + '<div style="font-family:var(--mono);font-size:10px;color:#363c42"><strong>OEM PLAYBOOK:</strong> ' + escHtml(alObj.response) + '</div>';
+            }
             el('rcaTitle').textContent = 'RCA / 5-Why · ' + rr.stnId + ' ' + rcaSt.rm.program + ' (' + code + ')';
             el('rcaSub').textContent = rr.prof.robot + ' · ' + rr.prof.aux + ' · Sample data';
             const isAtlas = code === 'PF6K-E204';
@@ -6732,6 +6894,36 @@ el('workbench').addEventListener('click', e => {
         }
         return;
     }
+    const containBtn = e.target.closest('.drill-contain');
+    if (containBtn) {
+        e.stopPropagation();
+        const roomN = parseInt(containBtn.dataset.room, 10);
+        if (Number.isFinite(roomN)) {
+            stationOverrides.set(roomN, 'run');
+            inspectCell = roomN;
+            const rec = appendAuditRecord({
+                stn: containBtn.dataset.stn || ('RM-' + pad(roomN, 2)),
+                roomN,
+                code: containBtn.dataset.code || 'RCA',
+                action: 'RCA CONTAIN',
+                detail: 'Logged containment for ' + (containBtn.dataset.code || 'alarm') + ' & cleared station derate',
+            });
+            refreshAfterMaintAction();
+            showExportToast('Containment logged for ' + rec.code + ' on ' + rec.stn + ' by ' + rec.who + ' (' + rec.id + ').');
+        }
+        return;
+    }
+    const alarmEl = e.target.closest('[data-alarm-code]');
+    if (alarmEl) {
+        const code = alarmEl.dataset.alarmCode;
+        const roomN = parseInt(alarmEl.dataset.room, 10);
+        if (Number.isFinite(roomN)) inspectCell = roomN;
+        if (code && ALARM_BY_CODE[code]) focusedAlarmCode = code;
+        wbDirty.rca = true;
+        switchWbTab('rca');
+        if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+        return;
+    }
     const row = e.target.closest('[data-room]');
     if (row) {
         const roomN = parseInt(row.dataset.room, 10);
@@ -6848,11 +7040,11 @@ if (el('shiftRibbon')) {
         const btn = e.target.closest('.shift-drill');
         if (!btn) return;
         const roomN = parseInt(btn.dataset.room, 10);
-        if (Number.isFinite(roomN)) {
-            inspectCell = roomN;
-            switchWbTab('rca');
-            if (el('wb-rca')) el('wb-rca').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        if (Number.isFinite(roomN)) inspectCell = roomN;
+        if (btn.dataset.code && ALARM_BY_CODE[btn.dataset.code]) focusedAlarmCode = btn.dataset.code;
+        wbDirty.rca = true;
+        switchWbTab('rca');
+        if (el('wb-rca')) el('wb-rca').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 }
 

@@ -4062,6 +4062,25 @@ function drawFanucArm(opts) {
     ctx.lineTo(cbPinX, cbPinY);
     ctx.stroke();
 
+    /* Cast strengthening ribs on J2 counterbalance cheek + Fanuc zero-position witness vernier (hero cell) */
+    if (isCell) {
+        ctx.strokeStyle = theme.sh;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(j2[0] + cbDx * 6, j2[1] - 4);
+        ctx.lineTo(j2[0] + cbDx * 19, j2[1] - 4);
+        ctx.moveTo(j2[0] + cbDx * 6, j2[1] + 5);
+        ctx.lineTo(j2[0] + cbDx * 20, j2[1] + 5);
+        ctx.stroke();
+        /* Engraved J2 mastering witness hairline */
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(j2[0] - 4, j2[1] - 15);
+        ctx.lineTo(j2[0] + 4, j2[1] - 15);
+        ctx.stroke();
+    }
+
     /* ---- 4. Upper Arm (Link 2) with Cast Contours, Pocket & Fasteners ---- */
     drawSculptedLink(j2[0], j2[1], j3[0], j3[1], isCell ? 11.5 : 5.6, isCell ? 8.2 : 4.0, theme, isCell, true);
 
@@ -4076,6 +4095,24 @@ function drawFanucArm(opts) {
     const cpx2 = (rearGuideX + wristClampX) * 0.5 + fnx * topSign * archH + fux * sway * (isCell ? 6 : 3);
     const cpy2 = (rearGuideY + wristClampY) * 0.5 + fny * topSign * archH + fuy * sway * (isCell ? 6 : 3);
     drawDressPack(rearGuideX, rearGuideY, cpx2, cpy2, wristClampX, wristClampY, isCell ? 3.8 : 1.9, theme);
+    if (isCell) {
+        /* Brass strain-relief dress-pack cable glands */
+        ctx.fillStyle = PAL.fanucSh;
+        ctx.fillRect(rearGuideX - 3, rearGuideY - 2.5, 6, 5);
+        ctx.fillRect(wristClampX - 2.5, wristClampY - 2, 5, 4);
+        /* Rear-mounted MIG wire-feed drive spool on WELD arms (Fanuc ARC Mate / R-2000iC layout) */
+        if (prog === 'WELD') {
+            const spX = j3[0] - fux * 18 - fnx * 8;
+            const spY = j3[1] - fuy * 18 - fny * 8;
+            ctx.fillStyle = theme.slate;
+            ctx.beginPath(); ctx.arc(spX, spY, 7.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = theme.line; ctx.lineWidth = 1.1; ctx.stroke();
+            ctx.fillStyle = PAL.fanucMid;
+            ctx.beginPath(); ctx.arc(spX, spY, 3.8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = PAL.ink;
+            ctx.beginPath(); ctx.arc(spX, spY, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+    }
 
     /* ---- 6. J3 Rear Servo Motor Pack + Counterbalance Fin Housing ---- */
     const aft = isCell ? 30 : 14;
@@ -4237,17 +4274,27 @@ function drawFanucArm(opts) {
             }
         }
     } else if (prog === 'LASER') {
-        /* Collimating fiber-laser optics barrel + copper nozzle */
+        /* Collimating fiber-laser optics barrel + water-cooled brass collar + copper nozzle */
+        const midLx = flx + wux * (isCell ? 9 : 4.5);
+        const midLy = fly + wuy * (isCell ? 9 : 4.5);
         ctx.strokeStyle = theme.slate;
         ctx.lineWidth = isCell ? 5.5 : 2.8;
         ctx.beginPath();
         ctx.moveTo(flx, fly);
-        ctx.lineTo(flx + wux * (isCell ? 9 : 4.5), fly + wuy * (isCell ? 9 : 4.5));
+        ctx.lineTo(midLx, midLy);
         ctx.stroke();
+        if (isCell) {
+            ctx.strokeStyle = PAL.fanucMid;
+            ctx.lineWidth = 7.4;
+            ctx.beginPath();
+            ctx.moveTo(flx + wux * 4, fly + wuy * 4);
+            ctx.lineTo(flx + wux * 7.5, fly + wuy * 7.5);
+            ctx.stroke();
+        }
         ctx.strokeStyle = theme.isIdle ? PAL.idleLine : PAL.fanucSh;
         ctx.lineWidth = isCell ? 3 : 1.7;
         ctx.beginPath();
-        ctx.moveTo(flx + wux * (isCell ? 9 : 4.5), fly + wuy * (isCell ? 9 : 4.5));
+        ctx.moveTo(midLx, midLy);
         ctx.lineTo(tc[0], tc[1]);
         ctx.stroke();
         if (working && !theme.isFault) {
@@ -4264,7 +4311,7 @@ function drawFanucArm(opts) {
             ctx.fill();
         }
     } else if (prog === 'PAINT') {
-        /* HVLP spray gun body + overhead cup + air cap */
+        /* HVLP spray gun body + overhead cup + 3-port air cap */
         ctx.strokeStyle = theme.slate;
         ctx.lineWidth = isCell ? 3.8 : 2;
         ctx.beginPath();
@@ -4278,6 +4325,14 @@ function drawFanucArm(opts) {
         ctx.strokeStyle = theme.line;
         ctx.lineWidth = 0.9;
         ctx.stroke();
+        if (isCell) {
+            ctx.strokeStyle = PAL.fanucSh;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(tc[0] - wnx * 3.5, tc[1] - wny * 3.5);
+            ctx.lineTo(tc[0] + wnx * 3.5, tc[1] + wny * 3.5);
+            ctx.stroke();
+        }
         if (working && !theme.isFault) {
             const fanL = (isCell ? 24 : 13) * (0.9 + 0.14 * Math.sin(pulse * 18));
             const fanW = isCell ? 13 : 7;
@@ -4300,7 +4355,7 @@ function drawFanucArm(opts) {
             ctx.setLineDash([]);
         }
     } else if (prog === 'ASSY') {
-        /* Inline DC servo nutrunner spindle + reaction arm + rotating socket */
+        /* Inline Atlas Copco DC servo nutrunner spindle + reaction bar + OK/NOK halo */
         ctx.strokeStyle = theme.slate;
         ctx.lineWidth = isCell ? 5 : 2.6;
         ctx.beginPath();
@@ -4313,6 +4368,22 @@ function drawFanucArm(opts) {
         ctx.moveTo(flx + wux * 3, fly + wuy * 3);
         ctx.lineTo(tc[0] - wux * 2, tc[1] - wuy * 2);
         ctx.stroke();
+        if (isCell) {
+            /* Torque reaction bar + live OK/NOK status ring */
+            ctx.strokeStyle = theme.metalHi;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(flx + wux * 4, fly + wuy * 4);
+            ctx.lineTo(flx + wux * 4 + wnx * 8, fly + wuy * 4 + wny * 8);
+            ctx.stroke();
+            if (working) {
+                ctx.strokeStyle = theme.isFault ? PAL.fault : (theme.isDerate ? PAL.derate : PAL.run);
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(tc[0], tc[1], 5.5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
         if (working && !theme.isFault) {
             ctx.strokeStyle = PAL.run;
             ctx.lineWidth = isCell ? 1.8 : 1.2;
@@ -4545,6 +4616,15 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         + '  ·  SMED ' + params.smed + 'S'
         + '  ·  ' + geom.site.toUpperCase();
     ctx.fillText(leanTag, 1864, 54);
+
+    /* Subtle ambient overhead 5-Ton bridge crane trolley gliding along baked gantry busway */
+    const craneX = 260 + (0.5 + 0.44 * Math.sin(lineState.sim * 0.045 + params.seed * 0.13)) * 1440;
+    ctx.fillStyle = PAL.slate;
+    ctx.fillRect(craneX - 18, 63, 36, 7);
+    ctx.fillStyle = PAL.fanucMid;
+    ctx.fillRect(craneX - 12, 65, 24, 3);
+    ctx.fillStyle = PAL.derate;
+    ctx.fillRect(craneX - 2, 61, 4, 2);
 
     /* ---- 2. Detailed Cylindrical Roller Conveyor ---- */
 

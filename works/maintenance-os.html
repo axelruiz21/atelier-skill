@@ -1577,6 +1577,8 @@ const params = {
 
 let focusKey = null;
 let inspectCell = null;
+let skuTestOverride = null;
+let dcsTestRoom = null;
 
 function pad(n, w) {
     return String(Math.max(0, Math.round(n))).padStart(w, '0');
@@ -2511,7 +2513,7 @@ function robotCellTelemetry(st, m) {
         if (pct > peakVelPct) peakVelPct = pct;
     }
 
-    const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
+    const sku = skuTestOverride || (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
     const partId = (m && m.busy && m.busy.id) || 0;
     const pDyn = payloadDynamics(prog, sku, pNow.holding);
 
@@ -3290,6 +3292,16 @@ function stepLine(dt, warming) {
             b.dcsHold = true;
             L.activeDcsZones.push({ idx: i, zone: 'DCS-Z' + pad(i + 1, 2), up: gates[i].rm.program, dn: gates[i + 1].rm.program });
             if (!warming) L.dcsHolds = (L.dcsHolds || 0) + 1;
+        }
+    }
+    if (dcsTestRoom != null) {
+        const idx = gates.findIndex(g => g.rm.n === dcsTestRoom);
+        if (idx >= 0 && machines[idx]) {
+            machines[idx].dcsHold = true;
+            const zIdx = Math.max(0, idx - 1);
+            if (!L.activeDcsZones.some(z => z.idx === zIdx)) {
+                L.activeDcsZones.push({ idx: zIdx, zone: 'DCS-Z' + pad(zIdx + 1, 2), up: gates[zIdx].rm.program, dn: gates[idx].rm.program });
+            }
         }
     }
 
@@ -6260,15 +6272,20 @@ function renderFanucPane(focusSt) {
             + st.rel.stnId + ' ' + st.rm.program + '</button>';
     }).join('');
 
-    /* Live Animation State Test Toggle (RUN / DERATE / FAULT) */
+    /* Live Animation State & Kinematics Stress Toggle (RUN / DERATE / FAULT / DCS TEST + SKU Payload) */
     const curState = focusSt.down ? 'fault' : (focusSt.degraded ? 'derate' : 'run');
-    el('simCtl').className = 'sim-ctl' + (curState === 'fault' ? ' is-fault' : (curState === 'derate' ? ' is-derate' : ''));
+    const isDcsTest = dcsTestRoom === focusSt.rm.n;
+    el('simCtl').className = 'sim-ctl' + (curState === 'fault' ? ' is-fault' : ((curState === 'derate' || isDcsTest) ? ' is-derate' : ''));
     el('simCtl').innerHTML =
-        '<span>LIVE STATE · <strong>' + r.stnId + ' ' + focusSt.rm.program + '</strong> (drives canvas arm, stack light, OEE &amp; Andon)</span>'
+        '<span>LIVE STATE · <strong>' + r.stnId + ' ' + focusSt.rm.program + '</strong> (drives canvas arm, stack light, DCS &amp; OEE)</span>'
         + '<span class="sim-btns">'
-        + '<button type="button" class="sim-btn' + (curState === 'run' ? ' is-on' : '') + '" data-sim="run" data-room="' + focusSt.rm.n + '">Run</button>'
+        + '<button type="button" class="sim-btn' + (curState === 'run' && !isDcsTest ? ' is-on' : '') + '" data-sim="run" data-room="' + focusSt.rm.n + '">Run</button>'
         + '<button type="button" class="sim-btn is-derate' + (curState === 'derate' ? ' is-on' : '') + '" data-sim="derate" data-room="' + focusSt.rm.n + '">Derate (CBM)</button>'
         + '<button type="button" class="sim-btn is-fault' + (curState === 'fault' ? ' is-on' : '') + '" data-sim="fault" data-room="' + focusSt.rm.n + '">Fault (' + escHtml(r.prof.codes[0]) + ')</button>'
+        + '<button type="button" class="sim-btn is-derate' + (isDcsTest ? ' is-on' : '') + '" data-dcs-room="' + focusSt.rm.n + '">' + (isDcsTest ? 'Release DCS' : 'DCS Hold') + '</button>'
+        + '<button type="button" class="sim-btn' + (skuTestOverride === null ? ' is-on' : '') + '" data-sku-ovr="">SKU Auto</button>'
+        + '<button type="button" class="sim-btn' + (skuTestOverride === 'B' ? ' is-on' : '') + '" data-sku-ovr="B">SKU B 28kg</button>'
+        + '<button type="button" class="sim-btn' + (skuTestOverride === 'C' ? ' is-on' : '') + '" data-sku-ovr="C">SKU C 9kg</button>'
         + '</span>';
 
     const barCls = p => p >= 1 ? 'bad' : (p >= 0.88 ? 'warn' : '');
@@ -7511,10 +7528,27 @@ el('workbench').addEventListener('click', e => {
         if (Number.isFinite(roomN)) completePm(roomN, pmBtn.dataset.pmTask, pmBtn.dataset.pmStn);
         return;
     }
+    const dcsBtn = e.target.closest('button[data-dcs-room]');
+    if (dcsBtn && view) {
+        const rn = parseInt(dcsBtn.dataset.dcsRoom, 10);
+        dcsTestRoom = (dcsTestRoom === rn) ? null : rn;
+        if (lineState) stepLine(0.016, false);
+        renderWorkbench();
+        drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+        return;
+    }
+    const skuBtn = e.target.closest('button[data-sku-ovr]');
+    if (skuBtn && view) {
+        skuTestOverride = skuBtn.dataset.skuOvr || null;
+        renderWorkbench();
+        drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+        return;
+    }
     const simBtn = e.target.closest('.sim-btn');
     if (simBtn && view) {
         const roomN = parseInt(simBtn.dataset.room, 10);
         const mode = simBtn.dataset.sim;
+        if (mode === 'run' && dcsTestRoom === roomN) dcsTestRoom = null;
         if (Number.isFinite(roomN) && mode) {
             stationOverrides.set(roomN, mode);
             inspectCell = roomN;

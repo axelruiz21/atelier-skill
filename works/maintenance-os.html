@@ -250,6 +250,26 @@
         font-family: var(--mono); font-size: 9.5px; color: var(--run);
         letter-spacing: 0.06em; text-transform: uppercase; min-height: 14px;
     }
+    .shift-bar {
+        width: 100%; border: 1px solid var(--line); background: var(--paper);
+        padding: 10px 14px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .shift-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .shift-title { font-family: var(--grotesque); font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; color: var(--ink); }
+    .shift-ctls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .shift-track-wrap { position: relative; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; padding: 4px 0 2px; }
+    .shift-track-wrap svg { width: 100%; height: auto; display: block; }
+    .shift-ribbon {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        font-family: var(--mono); font-size: 9.5px; color: var(--mute);
+        padding-top: 4px; border-top: 1px solid var(--line);
+    }
+    .shift-ribbon strong { color: var(--ink); }
+    .shift-ribbon.is-fault { color: var(--accent); }
+    .shift-ribbon.is-derate { color: #9a651a; }
     .scrub-svg { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
     .scrub-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -728,6 +748,22 @@
                     </div>
                 </div>
             </div>
+            <section class="shift-bar" id="shiftBar" aria-label="8-hour shift timeline and replay scrubber">
+                <div class="shift-top">
+                    <span class="shift-title">Shift 1 Timeline · <span id="shiftClock">14:00 (LIVE)</span></span>
+                    <div class="shift-ctls">
+                        <button type="button" class="mini-btn" id="shiftPlayBtn" title="Play or pause 8-hour shift replay">Replay</button>
+                        <button type="button" class="mini-btn" id="shiftSpeedBtn" title="Cycle replay speed">4&times;</button>
+                        <button type="button" class="mini-btn warn" id="shiftNextBtn" title="Jump to next fault or derate incident">Next Incident</button>
+                        <button type="button" class="mini-btn ok" id="shiftLiveBtn" title="Return canvas to live shift state">Live</button>
+                    </div>
+                </div>
+                <div class="shift-track-wrap" id="shiftTrackWrap"></div>
+                <div class="shift-ribbon" id="shiftRibbon">
+                    <span>Drag timeline or tap Next Incident to replay Shift 1 (06:00–14:00) on the live line.</span>
+                    <span id="shiftSummaryTxt">480 min shift</span>
+                </div>
+            </section>
             <div class="placard">
                 <div class="placard-left">
                     <div class="placard-title">Fanuc Line 04 · Reliability</div>
@@ -2277,6 +2313,10 @@ let auditLog = [];
 let lambdaWindowEnd = 30;
 let lambdaSeries = [];
 let lambdaScrubbing = false;
+const shiftReplay = {
+    active: false, playing: false, min: 480, speed: 4,
+    events: [], sig: '', savedOv: null, activeEvId: null, scrubbing: false,
+};
 let wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
 let geomCacheKey = '';
 let geomCacheVal = null;
@@ -5802,6 +5842,201 @@ function syncAxisLive(mtr) {
     }
 }
 
+function fmtShiftTime(min) {
+    const clamped = Math.max(0, Math.min(480, Math.round(min)));
+    const hh = 6 + Math.floor(clamped / 60);
+    const mm = clamped % 60;
+    return pad(hh, 2) + ':' + pad(mm, 2);
+}
+
+function buildShiftEvents(gates) {
+    const key = params.seed + ':' + params.day + ':' + gates.length;
+    if (shiftReplay.sig === key && shiftReplay.events.length) return shiftReplay.events;
+    const rs = mulberry32(mix(mix(params.seed, 997), params.day * 17 + 5));
+    const templates = [
+        { start: 34,  dur: 12, kind: 'smed',   prog: 'PRESS', code: 'SMED-B',  desc: 'SKU A → B die & EOAT changeover' },
+        { start: 96,  dur: 18, kind: 'derate', prog: 'ST06',  code: 'PF6K-E204', desc: 'Atlas Copco PF6000 torque Cpk drift (1.19)' },
+        { start: 162, dur: 14, kind: 'fault',  prog: 'WELD',  code: 'SRVO-050',  desc: 'Collision Detect disturbance spike on J2' },
+        { start: 238, dur: 24, kind: 'derate', prog: 'WELD',  code: 'SRVO-053',  desc: 'J2 RV-320C reducer thermal CBM derate (67°C)' },
+        { start: 308, dur: 11, kind: 'fault',  prog: 'ASRS',  code: 'SEW-F08',   desc: 'SEW MDX61B roller drive speed monitor trip' },
+        { start: 382, dur: 10, kind: 'smed',   prog: 'ASSY',  code: 'SMED-C',  desc: 'SKU B → C fixture nest & socket changeover' },
+        { start: 428, dur: 16, kind: 'fault',  prog: 'LASER', code: 'MOTN-017',  desc: 'J5 wrist singularity limit stop during trim' },
+    ];
+    const events = templates.map((tp, idx) => {
+        const st = gates.find(g => g.rm.program === tp.prog || (g.rel && g.rel.stnId === tp.prog))
+            || gates[Math.floor(rs() * gates.length)] || gates[0];
+        const jitter = Math.round((rs() - 0.5) * 20);
+        const start = Math.max(8, Math.min(452, tp.start + jitter));
+        const dur = Math.max(6, tp.dur + Math.round((rs() - 0.5) * 6));
+        const lostJph = tp.kind === 'fault' ? Math.round(dur * 3.8) : (tp.kind === 'derate' ? Math.round(dur * 1.1) : Math.round(dur * 2.2));
+        return {
+            id: 'SH-' + (idx + 1),
+            start, end: Math.min(478, start + dur), dur,
+            kind: tp.kind,
+            roomN: st ? st.rm.n : 1,
+            stnId: st && st.rel ? st.rel.stnId : 'ST01',
+            prog: st ? st.rm.program : 'WELD',
+            code: tp.code,
+            desc: tp.desc,
+            lostJph,
+        };
+    }).sort((a, b) => a.start - b.start);
+    shiftReplay.events = events;
+    shiftReplay.sig = key;
+    return events;
+}
+
+function renderShiftTimeline() {
+    if (!reliabilityModel || !el('shiftTrackWrap')) return;
+    const events = buildShiftEvents(reliabilityModel.gates);
+    const w = 960, h = 44, pl = 14, pr = 14, trackY = 12, trackH = 14;
+    const iw = w - pl - pr;
+    const xOf = m => pl + (Math.max(0, Math.min(480, m)) / 480) * iw;
+
+    let bars = '<rect x="' + pl + '" y="' + trackY + '" width="' + iw + '" height="' + trackH + '" fill="rgba(36,89,56,0.16)" stroke="#181b1f" stroke-width="0.9"/>';
+    events.forEach(ev => {
+        const x0 = xOf(ev.start), x1 = xOf(ev.end);
+        const col = ev.kind === 'fault' ? '#a33226' : (ev.kind === 'derate' ? '#b87a24' : '#434c56');
+        bars += '<rect x="' + x0.toFixed(1) + '" y="' + trackY + '" width="' + Math.max(3, x1 - x0).toFixed(1) + '" height="' + trackH + '" fill="' + col + '" opacity="0.86">'
+            + '<title>' + fmtShiftTime(ev.start) + ' ' + ev.stnId + ' ' + ev.code + ' (' + ev.dur + 'm)</title></rect>';
+        bars += '<circle cx="' + ((x0 + x1) * 0.5).toFixed(1) + '" cy="' + (trackY - 4) + '" r="2.6" fill="' + col + '"/>';
+    });
+    let ticks = '';
+    for (let hr = 0; hr <= 8; hr += 2) {
+        const tx = xOf(hr * 60);
+        const anchor = hr === 0 ? 'start' : (hr === 8 ? 'end' : 'middle');
+        ticks += '<line x1="' + tx.toFixed(1) + '" y1="' + (trackY + trackH) + '" x2="' + tx.toFixed(1) + '" y2="' + (trackY + trackH + 4) + '" stroke="#6b7178" stroke-width="1"/>'
+            + '<text x="' + tx.toFixed(1) + '" y="' + (h - 2) + '" text-anchor="' + anchor + '" font-family="IBM Plex Mono, monospace" font-size="9" fill="#6b7178">' + pad(6 + hr, 2) + ':00</text>';
+    }
+    const cx = xOf(shiftReplay.min).toFixed(1);
+    el('shiftTrackWrap').innerHTML = '<svg id="shiftSvg" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Shift 1 8-hour operational timeline">'
+        + bars + ticks
+        + '<line id="shiftCursor" x1="' + cx + '" y1="4" x2="' + cx + '" y2="' + (trackY + trackH + 5) + '" stroke="#181b1f" stroke-width="2"/>'
+        + '<polygon id="shiftHead" points="' + (parseFloat(cx) - 4).toFixed(1) + ',3 ' + (parseFloat(cx) + 4).toFixed(1) + ',3 ' + cx + ',9" fill="#181b1f"/>'
+        + '</svg>';
+
+    const faultCnt = events.filter(e => e.kind === 'fault').length;
+    const lostTotal = events.reduce((s, e) => s + e.lostJph, 0);
+    setTextCached('shiftSummaryTxt', faultCnt + ' stops · −' + lostTotal + ' JPH impact');
+    syncShiftRibbon();
+    attachShiftScrub();
+}
+
+function syncShiftRibbon() {
+    const clk = el('shiftClock');
+    if (clk) clk.textContent = fmtShiftTime(shiftReplay.min) + (shiftReplay.active ? ' (REPLAY)' : ' (LIVE)');
+    const rib = el('shiftRibbon');
+    if (!rib) return;
+    const ev = shiftReplay.active
+        ? shiftReplay.events.find(e => shiftReplay.min >= e.start && shiftReplay.min <= e.end)
+        : null;
+    rib.className = 'shift-ribbon' + (ev ? (ev.kind === 'fault' ? ' is-fault' : (ev.kind === 'derate' ? ' is-derate' : '')) : '');
+    if (ev) {
+        rib.innerHTML = '<span><strong>' + fmtShiftTime(ev.start) + '–' + fmtShiftTime(ev.end) + '</strong> · '
+            + escHtml(ev.stnId + ' ' + ev.prog) + ' · <strong>' + escHtml(ev.code) + '</strong> — ' + escHtml(ev.desc)
+            + ' (−' + ev.dur + 'm · −' + ev.lostJph + ' JPH)</span>'
+            + '<button type="button" class="mini-btn warn shift-drill" data-room="' + ev.roomN + '" data-code="' + escHtml(ev.code) + '">Inspect RCA</button>';
+    } else if (shiftReplay.active) {
+        rib.innerHTML = '<span><strong>' + fmtShiftTime(shiftReplay.min) + ' REPLAY</strong> · All 10 stations nominal running within 14.7s takt.</span>'
+            + '<span id="shiftSummaryTxt">Drag scrubber or tap Next Incident</span>';
+    } else {
+        const faultCnt = shiftReplay.events.filter(e => e.kind === 'fault').length;
+        const lostTotal = shiftReplay.events.reduce((s, e) => s + e.lostJph, 0);
+        rib.innerHTML = '<span>Drag timeline or tap <strong>Next Incident</strong> to replay Shift 1 (06:00–14:00) on the live line.</span>'
+            + '<span id="shiftSummaryTxt">' + faultCnt + ' stops · −' + lostTotal + ' JPH impact</span>';
+    }
+}
+
+function exitShiftReplay(silent) {
+    shiftReplay.playing = false;
+    if (el('shiftPlayBtn')) el('shiftPlayBtn').textContent = 'Replay';
+    if (shiftReplay.active) {
+        shiftReplay.active = false;
+        shiftReplay.activeEvId = null;
+        shiftReplay.min = 480;
+        stationOverrides.clear();
+        if (shiftReplay.savedOv) {
+            shiftReplay.savedOv.forEach((v, k) => stationOverrides.set(k, v));
+            shiftReplay.savedOv = null;
+        }
+        if (view && !silent) {
+            syncStations();
+            renderWorkbench();
+            const mtr = lineMetrics();
+            drawSheet(view.geom, view.duty, motion.t, mtr);
+            syncBoard(mtr);
+        }
+    }
+    renderShiftTimeline();
+}
+
+function applyShiftMinute(min) {
+    const clamped = Math.max(0, Math.min(480, min));
+    if (clamped >= 479) { exitShiftReplay(false); return; }
+    if (!shiftReplay.active) {
+        shiftReplay.savedOv = new Map(stationOverrides);
+        shiftReplay.active = true;
+    }
+    shiftReplay.min = clamped;
+    const ev = shiftReplay.events.find(e => clamped >= e.start && clamped <= e.end) || null;
+    const evId = ev ? ev.id : null;
+    if (evId !== shiftReplay.activeEvId) {
+        shiftReplay.activeEvId = evId;
+        stationOverrides.clear();
+        if (ev) {
+            if (ev.kind === 'fault') stationOverrides.set(ev.roomN, 'fault');
+            else if (ev.kind === 'derate') stationOverrides.set(ev.roomN, 'derate');
+            inspectCell = ev.roomN;
+        }
+        if (view) {
+            syncStations();
+            const mtr = lineMetrics();
+            drawSheet(view.geom, view.duty, motion.t, mtr);
+            syncBoard(mtr);
+        }
+    }
+    const cur = el('shiftCursor');
+    const hd = el('shiftHead');
+    if (cur && hd) {
+        const cx = (14 + (clamped / 480) * 932).toFixed(1);
+        cur.setAttribute('x1', cx); cur.setAttribute('x2', cx);
+        hd.setAttribute('points', (parseFloat(cx) - 4).toFixed(1) + ',3 ' + (parseFloat(cx) + 4).toFixed(1) + ',3 ' + cx + ',9');
+    }
+    syncShiftRibbon();
+}
+
+function attachShiftScrub() {
+    const wrap = el('shiftTrackWrap');
+    if (!wrap || wrap.dataset.bound) return;
+    wrap.dataset.bound = '1';
+    const scrubTo = clientX => {
+        const svg = el('shiftSvg');
+        if (!svg) return;
+        const r = svg.getBoundingClientRect();
+        const vx = ((clientX - r.left) / Math.max(1, r.width)) * 960;
+        const frac = Math.max(0, Math.min(1, (vx - 14) / 932));
+        applyShiftMinute(frac * 480);
+    };
+    wrap.addEventListener('pointerdown', e => {
+        shiftReplay.scrubbing = true;
+        shiftReplay.playing = false;
+        if (el('shiftPlayBtn')) el('shiftPlayBtn').textContent = 'Replay';
+        try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubTo(e.clientX);
+    });
+    wrap.addEventListener('pointermove', e => {
+        if (!shiftReplay.scrubbing) return;
+        scrubTo(e.clientX);
+    });
+    const end = e => {
+        if (!shiftReplay.scrubbing) return;
+        shiftReplay.scrubbing = false;
+        try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+}
+
 function renderWorkbench() {
     reliabilityModel = buildReliabilityModel();
     if (!reliabilityModel) return;
@@ -5814,6 +6049,7 @@ function renderWorkbench() {
     setTextCached('tabRcaCnt', 'RPN ' + (R.fmea[0] ? R.fmea[0].rpn : 0));
     wbDirty = { rel: true, fanuc: true, maint: true, rca: true };
     renderWbTab(activeWbTab);
+    renderShiftTimeline();
 }
 
 function renderWbTab(tab) {
@@ -6095,6 +6331,11 @@ function loop(now) {
     const mtr = lineMetrics();
     drawSheet(view.geom, view.duty, motion.t, mtr);
     if (!lastBoardSync || now - lastBoardSync >= 100) {
+        if (shiftReplay.playing) {
+            const nextMin = shiftReplay.min + shiftReplay.speed * 0.45;
+            if (nextMin >= 479) exitShiftReplay(false);
+            else applyShiftMinute(nextMin);
+        }
         syncBoard(mtr);
         lastBoardSync = now;
     }
@@ -6564,6 +6805,54 @@ if (el('legendBtn') && el('legendDrawer')) {
     el('legendBtn').addEventListener('click', () => {
         const open = el('legendDrawer').classList.toggle('is-open');
         el('legendBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+}
+if (el('shiftPlayBtn')) {
+    el('shiftPlayBtn').addEventListener('click', () => {
+        if (!shiftReplay.events.length && reliabilityModel) buildShiftEvents(reliabilityModel.gates);
+        if (shiftReplay.playing) {
+            shiftReplay.playing = false;
+            el('shiftPlayBtn').textContent = 'Replay';
+        } else {
+            if (!shiftReplay.active || shiftReplay.min >= 475) applyShiftMinute(0);
+            shiftReplay.playing = true;
+            el('shiftPlayBtn').textContent = 'Pause';
+        }
+    });
+}
+if (el('shiftSpeedBtn')) {
+    const speeds = [1, 4, 16];
+    el('shiftSpeedBtn').addEventListener('click', () => {
+        const idx = (speeds.indexOf(shiftReplay.speed) + 1) % speeds.length;
+        shiftReplay.speed = speeds[idx];
+        el('shiftSpeedBtn').textContent = shiftReplay.speed + '×';
+    });
+}
+if (el('shiftNextBtn')) {
+    el('shiftNextBtn').addEventListener('click', () => {
+        if (!shiftReplay.events.length && reliabilityModel) buildShiftEvents(reliabilityModel.gates);
+        const cur = shiftReplay.active ? shiftReplay.min : -1;
+        const nxt = shiftReplay.events.find(e => e.start > cur + 1) || shiftReplay.events[0];
+        if (nxt) {
+            shiftReplay.playing = false;
+            if (el('shiftPlayBtn')) el('shiftPlayBtn').textContent = 'Replay';
+            applyShiftMinute(nxt.start + Math.floor(nxt.dur * 0.4));
+        }
+    });
+}
+if (el('shiftLiveBtn')) {
+    el('shiftLiveBtn').addEventListener('click', () => exitShiftReplay(false));
+}
+if (el('shiftRibbon')) {
+    el('shiftRibbon').addEventListener('click', e => {
+        const btn = e.target.closest('.shift-drill');
+        if (!btn) return;
+        const roomN = parseInt(btn.dataset.room, 10);
+        if (Number.isFinite(roomN)) {
+            inspectCell = roomN;
+            switchWbTab('rca');
+            if (el('wb-rca')) el('wb-rca').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     });
 }
 

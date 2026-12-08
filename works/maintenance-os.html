@@ -7697,11 +7697,16 @@ if (el('focusRibbon')) {
         if (btn.dataset.frClear) {
             inspectCell = null;
             renderWorkbench();
-            drawFrame();
+            if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
             return;
         }
         if (btn.dataset.frAlarm) {
-            openAlarmDrill(btn.dataset.frAlarm, btn.dataset.frRoom ? +btn.dataset.frRoom : null);
+            const rn = btn.dataset.frRoom ? +btn.dataset.frRoom : null;
+            if (Number.isFinite(rn)) inspectCell = rn;
+            if (ALARM_BY_CODE[btn.dataset.frAlarm]) focusedAlarmCode = btn.dataset.frAlarm;
+            wbDirty.rca = true;
+            switchWbTab('rca');
+            if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
             return;
         }
         if (btn.dataset.frTab) {
@@ -7716,7 +7721,7 @@ if (el('hoWatchBody')) {
         inspectCell = +tr.dataset.room;
         renderWorkbench();
         switchWbTab('fanuc');
-        drawFrame();
+        if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
     });
 }
 if (el('hoSignBtn')) {

@@ -41,21 +41,32 @@ pulls the Andon on that cell, pausing flow briefly to contain the root
 cause and cutting repeat scrap across the next six parts.
 
 Every station along the assembly line runs a Fanuc-style 6-axis
-articulated manipulator solved with closed-form Pieper inverse
-kinematics — chamfered floor baseplate with anchor bolts, J1 slewing
-turntable with live yaw cursor, J2 shoulder yoke with circular AC
-servo motor cap and hydraulic counterbalance cylinder, sculpted cast
-upper arm (Link 2) with recessed structural pocket and fasteners,
-rear-mounted J3 elbow servo motor pack with cooling fins, Link 3
-forearm with rotating J4 roll collar, J5 spherical wrist clevis, J6
-ISO bolt-circle tool flange, corrugated dress-pack cable bundles with
-live secondary sway, and process-specific end effectors (MIG swan-neck
-weld torch with warm arc glow, collimating fiber-laser head, HVLP
-spray gun with translucent mist fan, DC servo nutrunner, optical
-inspection head, or 2-jaw parallel gripper carrying beveled SKU
-parts). Perimeter wire-mesh safety guarding, 3-lens stack-light
-towers, station workholding fixtures, concrete bay expansion joints,
-and a scrolling cylindrical steel roller conveyor ground the line.
+articulated manipulator solved across five real Fanuc OEM spec families
+(`R-2000iC/210F`, `M-710iC/50`, `M-410iC/185`, `P-250iB/15`, and
+`LR Mate 200iD`) with per-family Denavit–Hartenberg dimensions
+(`D1/A1/A2/A3/D4/D6`), closed-form Pieper inverse kinematics, dual-branch
+spherical wrist selection with Damped Least-Squares (DLS) singularity
+avoidance inside `|sin(q5)| < 0.14` (~8°), mechanical J4–J6 bevel-gear
+wrist coupling (`k45/k46/k56`), per-family joint soft-limit clamping,
+and SKU + EOAT payload/inertia dynamics coupled directly into cycle
+slew time (`Δt`), static gravity vs. dynamic inertial J2 torque (`Nm`),
+and RMS servo amplifier `I²t` thermal utilization. Adjacent overlapping
+cells enforce live **Fanuc Dual Check Safety (DCS) Space Check**
+interference interlocks (`Z01–Z09` boundaries on the Process Line and
+`DCS CPC` Cartesian plane in Plan X–Y). Mechanical CAD details include
+chamfered floor baseplates with anchor bolts, J1 slewing turntables with
+live yaw cursors, cast-ribbed J2 counterbalance housings with engraved
+mastering witness verniers, hydraulic counterbalance cylinders, sculpted
+cast upper arms, rear-mounted J3 elbow servo packs (and MIG wire-feed
+drive spools on `WELD`), brass dress-pack strain-relief glands,
+corrugated cable bundles with secondary sway, and process-specific end
+effectors (MIG torch with ballistic sparks, water-cooled brass fiber
+laser head, 3-port HVLP spray gun, Atlas Copco nutrunner with reaction
+bar and live OK/NOK halo, optical head, or 2-jaw gripper). Perimeter
+safety guarding, 3-lens stack-light towers, workholding fixtures, baked
+skylight/gantry busway lighting, an ambient 5-ton overhead bridge crane
+trolley, and a GPU-tiled cylindrical steel roller conveyor ground the
+line.
 
 Each active arm cycles continuously through four work steps — PICK,
 MOVE, WELD / PLACE / CUT / COAT / TORQ, and HOME — using a
@@ -80,12 +91,15 @@ line or a row in the maintenance register focuses that cell in the
 6-axis orthographic bay (annotated J1–J6 R–Z elevation, X–Y plan,
 and joint telemetry) without altering exported editions.
 
-For smooth mobile review on phones, the live canvas uses flat
-architectural cel-shading (zero per-frame gradient or shadowBlur
-allocations), batched guarding/roller paths, an opaque 2D context
-scaled to the viewport's device pixel ratio (restored to full
-1960×1260 for deterministic PNG export), cached 3D toolpath trails,
-10 Hz dirty-checked DOM gauge syncs, and background-tab pause.
+For smooth mobile review on phones (benchmarked under both standard
+and **4× CPU-throttled** Android `412×915` DPR 2 viewports), the live
+canvas uses flat architectural cel-shading (zero per-frame gradient or
+shadowBlur allocations), baked offscreen static backdrops (`bayBgCanvas`,
+`rzBgCanvas`, `xyBgCanvas`), a single GPU-tiled repeating roller pattern,
+memoized static idle/fault IK poses, an opaque 2D context scaled to
+viewport DPR (restored to full 1960×1260 for deterministic PNG export),
+cached 3D toolpath trails, 10 Hz dirty-checked DOM gauge syncs, and
+background-tab pause.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon
@@ -109,10 +123,12 @@ the plant it belongs to.
 
 Beneath the line board and 4-card KPI strip (OEE split into
 Availability, Performance, and Quality; Throughput in pcs/min and
-JPH; Cycle vs. Takt and Bottleneck; FPY and WIP), a four-tab Senior
-Reliability Engineer workbench surfaces deterministic sample plant
-data explicitly labeled `SAMPLE PLANT DATA` across Fanuc R-30iB Plus
-robots, Siemens S7-1517F / ET 200SP PLCs, SEW MOVIDRIVE / MOVIGEAR
+JPH; Cycle vs. Takt and Bottleneck; FPY and WIP), a five-tab Senior
+Reliability Engineer workbench — unified by a persistent cross-tab
+**Focus Context Ribbon** and organized into 10 documented internal
+modules (`TELEMETRY_CONTRACT v1.1`) — surfaces deterministic sample
+plant data explicitly labeled `SAMPLE PLANT DATA` across Fanuc R-30iB
+Plus robots, Siemens S7-1517F / ET 200SP PLCs, SEW MOVIDRIVE / MOVIGEAR
 drives, Siemens RF340R / RF380R RFID readers, and Atlas Copco Power
 Focus 6000 / Tensor STR61 nutrunners:
 
@@ -124,20 +140,16 @@ Focus 6000 / Tensor STR61 nutrunners:
   jump, and clickable top downtime Pareto rows that drill directly into
   root-cause analysis.
 - **02 Fanuc Cell**: touch-friendly station selector pills, live
-  `RUN / DERATE (CBM) / FAULT` state test toggles driving the canvas
-  and Andon log, mastering status (`MASTERED` / `VERIFY` / `BZAL`),
-  RV-C grease, pulsecoder battery, and dress-pack PM intervals, live
-  companion OEM telemetry cards with threshold alerts (Siemens
-  S7-1517F PLC scan/CRC, SEW MDX61B bus/I²t, Siemens RF340R
-  read-rate/RSSI, Atlas Copco PF6000 Cpk/cycles), live **7-segment
-  jerk-limited trapezoidal S-curve velocity profile `v(t)`** with TCP
-  linear speed, Fanuc override %, manipulability `μ`, and peak joint
-  velocity, plus live J1–J6 reducer/servo telemetry (torque %, motor
-  current, velocity `°/s`, soft-limit margin, temperature, `SRVO-050`
-  collisions) and clickable OEM alarm playbook. The orthographic 6-axis
-  bay draws inner/outer reach envelopes (`R_MIN 460 mm` to `R_MAX 1645 mm`),
-  velocity-coded TCP toolpaths, live TCP velocity vectors, and baked
-  architectural skylight/overhead gantry busway lighting.
+  `RUN / DERATE (CBM) / FAULT / DCS HOLD` and `SKU Auto / B 28kg / C 9kg`
+  state & payload stress toggles driving the canvas, DCS interlocks, and
+  Andon log, mastering status (`MASTERED` / `VERIFY` / `BZAL`), RV-C
+  grease, pulsecoder battery, and dress-pack PM intervals, live companion
+  OEM telemetry cards with threshold alerts, **Fanuc Spec-Family DH,
+  Payload/Inertia & DCS Strip** (`model`, DH mm, EOAT + SKU mass,
+  inertial cycle penalty `Δt`, J2 Static/Dynamic Nm, `I²t %`, DCS zone,
+  and wrist singularity guard), live **7-segment jerk-limited trapezoidal
+  S-curve velocity profile `v(t)`**, live J1–J6 reducer/servo telemetry
+  with coupled wrist motor speeds, and clickable OEM alarm playbook.
 - **03 Maintenance**: PM schedule and 90-day compliance % with
   interactive **Overdue · Done / Complete** actions, CBM triggers with
   **Acknowledge** actions, work-order **Done** actions that clear

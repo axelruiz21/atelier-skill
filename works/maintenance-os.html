@@ -543,6 +543,12 @@
     .oem-card .ov { font-size: 12px; font-weight: 700; color: var(--ink); margin: 3px 0 2px; }
     .oem-card.is-warn .ov { color: #9a651a; }
     .oem-card.is-bad  .ov { color: var(--accent); }
+    .dh-strip {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap;
+        border: 1px solid var(--line); background: var(--paper); padding: 8px 12px; margin-bottom: 12px;
+        font-family: var(--mono); font-size: 9.5px; color: var(--mute);
+    }
+    .dh-strip strong { color: var(--ink); }
     .motion-card {
         display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: center;
         border: 1px solid var(--line); background: #f8f6f0; padding: 11px 14px; margin-bottom: 16px;
@@ -919,6 +925,7 @@
                     <div class="sim-ctl" id="simCtl"></div>
                     <div class="fanuc-hero" id="fanucHero"></div>
                     <div class="oem-strip" id="oemStrip" aria-label="Companion OEM live telemetry"></div>
+                    <div class="dh-strip" id="dhSpecStrip" aria-label="Fanuc DH kinematic chain and wrist coupling parameters"></div>
                     <div class="motion-card" id="motionCard" aria-label="Fanuc trapezoidal S-curve motion profile"></div>
                     <div class="wb-block">
                         <div class="wb-h">
@@ -1841,8 +1848,8 @@ const motion = { t: 0, year: 0 };
 
 /* ================= 6-AXIS ARTICULATED ROBOTICS ================= */
 
-/* Standard 6R serial manipulator with spherical wrist (mm, kg, deg/s, N·m),
-   ABB IRB 2600 / FANUC M-20iD class geometry. */
+/* Standard 6R serial manipulator reference geometry (scaled to 1645mm cell bay)
+   plus real Fanuc OEM spec-family DH & joint-limit profiles with J4-J6 wrist coupling. */
 const ROBOT_DH = { D1: 445, A1: 150, A2: 700, D4: 795, D6: 135 };
 const JOINT_SPEC = [
     { id: 'J1', role: 'WAIST',  wMax: 175, tMax: 240, inertia: 18,  limMin: -185, limMax: 185 },
@@ -1852,6 +1859,82 @@ const JOINT_SPEC = [
     { id: 'J5', role: 'W-PTCH', wMax: 360, tMax: 65,  inertia: 2.0, limMin: -135, limMax: 135 },
     { id: 'J6', role: 'FLANGE', wMax: 500, tMax: 40,  inertia: 0.8, limMin: -360, limMax: 360 },
 ];
+
+const FANUC_FAMILIES = {
+    'R-2000iC/210F': {
+        model: 'FANUC R-2000iC/210F', ctrl: 'R-30iB Plus', payloadMax: 210, reachMm: 2655, repeatMm: 0.05,
+        dhMm: { D1: 670, A1: 312, A2: 1075, A3: 225, D4: 1280, D6: 215 },
+        wristCoupling: { k45: 0.08, k46: -0.14, k56: 0.22 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 120, tMax: 980,  inertia: 42,  limMin: -185, limMax: 185 },
+            { id: 'J2', role: 'SHLDR',  wMax: 105, tMax: 1350, inertia: 58,  limMin: -60,  limMax: 76  },
+            { id: 'J3', role: 'ELBOW',  wMax: 110, tMax: 740,  inertia: 28,  limMin: -132, limMax: 180 },
+            { id: 'J4', role: 'W-ROLL', wMax: 140, tMax: 210,  inertia: 5.8, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 140, tMax: 210,  inertia: 5.2, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 220, tMax: 145,  inertia: 2.4, limMin: -360, limMax: 360 },
+        ],
+    },
+    'M-710iC/50': {
+        model: 'FANUC M-710iC/50', ctrl: 'R-30iB Plus', payloadMax: 50, reachMm: 2050, repeatMm: 0.04,
+        dhMm: { D1: 565, A1: 150, A2: 870, A3: 170, D4: 1016, D6: 175 },
+        wristCoupling: { k45: 0.06, k46: -0.12, k56: 0.19 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 175, tMax: 420, inertia: 24,  limMin: -180, limMax: 180 },
+            { id: 'J2', role: 'SHLDR',  wMax: 175, tMax: 560, inertia: 30,  limMin: -90,  limMax: 135 },
+            { id: 'J3', role: 'ELBOW',  wMax: 175, tMax: 310, inertia: 15,  limMin: -160, limMax: 220 },
+            { id: 'J4', role: 'W-ROLL', wMax: 250, tMax: 115, inertia: 3.1, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 250, tMax: 115, inertia: 2.9, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 355, tMax: 78,  inertia: 1.3, limMin: -360, limMax: 360 },
+        ],
+    },
+    'M-410iC/185': {
+        model: 'FANUC M-410iC/185', ctrl: 'R-30iB Plus', payloadMax: 185, reachMm: 3143, repeatMm: 0.08,
+        dhMm: { D1: 720, A1: 240, A2: 1160, A3: 0, D4: 1350, D6: 215 },
+        wristCoupling: { k45: 0.04, k46: -0.09, k56: 0.16 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 140, tMax: 890,  inertia: 38,  limMin: -180, limMax: 180 },
+            { id: 'J2', role: 'SHLDR',  wMax: 115, tMax: 1180, inertia: 52,  limMin: -60,  limMax: 85  },
+            { id: 'J3', role: 'ELBOW',  wMax: 125, tMax: 680,  inertia: 26,  limMin: -140, limMax: 170 },
+            { id: 'J4', role: 'W-ROLL', wMax: 180, tMax: 180,  inertia: 4.5, limMin: -200, limMax: 200 },
+            { id: 'J5', role: 'W-PTCH', wMax: 180, tMax: 180,  inertia: 4.2, limMin: -120, limMax: 120 },
+            { id: 'J6', role: 'FLANGE', wMax: 300, tMax: 125,  inertia: 2.0, limMin: -360, limMax: 360 },
+        ],
+    },
+    'P-250iB/15': {
+        model: 'FANUC P-250iB/15', ctrl: 'R-30iB Mate', payloadMax: 15, reachMm: 2800, repeatMm: 0.10,
+        dhMm: { D1: 580, A1: 150, A2: 1100, A3: 150, D4: 1250, D6: 180 },
+        wristCoupling: { k45: 0.10, k46: -0.18, k56: 0.25 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 145, tMax: 240, inertia: 16,  limMin: -165, limMax: 165 },
+            { id: 'J2', role: 'SHLDR',  wMax: 140, tMax: 310, inertia: 20,  limMin: -75,  limMax: 145 },
+            { id: 'J3', role: 'ELBOW',  wMax: 150, tMax: 185, inertia: 11,  limMin: -140, limMax: 220 },
+            { id: 'J4', role: 'W-ROLL', wMax: 420, tMax: 58,  inertia: 1.9, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 420, tMax: 58,  inertia: 1.8, limMin: -135, limMax: 135 },
+            { id: 'J6', role: 'FLANGE', wMax: 600, tMax: 36,  inertia: 0.7, limMin: -360, limMax: 360 },
+        ],
+    },
+    'LR Mate 200iD': {
+        model: 'FANUC LR Mate 200iD', ctrl: 'R-30iB Mate', payloadMax: 7, reachMm: 717, repeatMm: 0.01,
+        dhMm: { D1: 330, A1: 50, A2: 330, A3: 35, D4: 335, D6: 80 },
+        wristCoupling: { k45: 0.05, k46: -0.11, k56: 0.18 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 450, tMax: 95,  inertia: 5.2, limMin: -170, limMax: 170 },
+            { id: 'J2', role: 'SHLDR',  wMax: 380, tMax: 120, inertia: 6.4, limMin: -100, limMax: 145 },
+            { id: 'J3', role: 'ELBOW',  wMax: 520, tMax: 78,  inertia: 3.6, limMin: -142, limMax: 215 },
+            { id: 'J4', role: 'W-ROLL', wMax: 550, tMax: 32,  inertia: 0.9, limMin: -190, limMax: 190 },
+            { id: 'J5', role: 'W-PTCH', wMax: 545, tMax: 32,  inertia: 0.8, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 1000, tMax: 20, inertia: 0.35, limMin: -360, limMax: 360 },
+        ],
+    },
+};
+
+function fanucFamilyFor(prog) {
+    if (prog === 'PRESS' || prog === 'WELD' || prog === 'GANTRY') return FANUC_FAMILIES['R-2000iC/210F'];
+    if (prog === 'DOCK' || prog === 'ASRS' || prog === 'PACK') return FANUC_FAMILIES['M-410iC/185'];
+    if (prog === 'PAINT') return FANUC_FAMILIES['P-250iB/15'];
+    if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') return FANUC_FAMILIES['LR Mate 200iD'];
+    return FANUC_FAMILIES['M-710iC/50'];
+}
 
 const CELL_TASK = {
     DOCK:   { va: 0.48, payload: 16, smed: false, robot: false, eoat: 'DEPALLET' },
@@ -1935,18 +2018,18 @@ function fk6(q) {
     return { p0: [0, 0, 0], p1: [0, 0, D1], p2, p3, pw, tcp, x6, y6, z6, mu };
 }
 
-function ik6(pos, pitch, yaw, roll, prev) {
+function ik6(pos, pitch, yaw, roll, prev, fam) {
     const { D1, A1, A2, D4, D6 } = ROBOT_DH;
     const [x6, y6, z6] = rotFromTool(pitch, yaw, roll);
     const pw = [pos[0] - D6 * z6[0], pos[1] - D6 * z6[1], pos[2] - D6 * z6[2]];
-    const q1 = Math.atan2(pw[1], pw[0]);
+    let q1 = Math.atan2(pw[1], pw[0]);
     const r = Math.hypot(pw[0], pw[1]) - A1;
     const s = pw[2] - D1;
     const D = Math.max(-0.996, Math.min(0.996, (r * r + s * s - A2 * A2 - D4 * D4) / (2 * A2 * D4)));
-    const q3 = Math.acos(D);
+    let q3 = Math.acos(D);
     const phi = Math.atan2(r, s);
     const psi = Math.atan2(D4 * Math.sin(q3), A2 + D4 * Math.cos(q3));
-    const q2 = phi - psi;
+    let q2 = phi - psi;
 
     const c1 = Math.cos(q1), s1 = Math.sin(q1);
     const b = q2 + q3, sb = Math.sin(b), cb = Math.cos(b);
@@ -1958,16 +2041,46 @@ function ik6(pos, pitch, yaw, roll, prev) {
     const M10 = dot(y3, x6), M12 = dot(y3, z6);
     const M20 = dot(z3, x6), M21 = dot(z3, y6), M22 = dot(z3, z6);
 
-    const q5 = Math.acos(Math.max(-1, Math.min(1, M22)));
-    let q4, q6;
-    if (Math.sin(q5) > 1e-4) {
-        q4 = Math.atan2(M12, M02);
-        q6 = Math.atan2(M21, -M20);
+    /* Dual-branch spherical wrist solver (+q5 Non-Flip vs -q5 Flip) with
+       damped singularity avoidance near |q5| < 8° (0.14 rad) to prevent J4/J6 spin-out. */
+    const q5Mag = Math.acos(Math.max(-1, Math.min(1, M22)));
+    const s5 = Math.sin(q5Mag);
+    let q4, q5, q6;
+    const SING_ZONE = 0.14;
+    if (s5 > SING_ZONE) {
+        const q4A = Math.atan2(M12, M02);
+        const q6A = Math.atan2(M21, -M20);
+        const q4B = Math.atan2(-M12, -M02);
+        const q6B = Math.atan2(-M21, M20);
+        if (prev) {
+            const costA = Math.abs(wrapDiff(q4A, prev[3])) + Math.abs(wrapDiff(q5Mag, prev[4])) + Math.abs(wrapDiff(q6A, prev[5]));
+            const costB = Math.abs(wrapDiff(q4B, prev[3])) + Math.abs(wrapDiff(-q5Mag, prev[4])) + Math.abs(wrapDiff(q6B, prev[5]));
+            if (costB < costA) { q4 = q4B; q5 = -q5Mag; q6 = q6B; }
+            else { q4 = q4A; q5 = q5Mag; q6 = q6A; }
+        } else {
+            q4 = q4A; q5 = q5Mag; q6 = q6A;
+        }
     } else {
-        q4 = prev ? prev[3] : 0;
-        q6 = Math.atan2(M10, M00) - q4;
+        /* Damped Least-Squares wrist regularization inside singularity guard band */
+        const damp = s5 / SING_ZONE;
+        const q4Nom = Math.atan2(M12, M02);
+        const q4Prev = prev ? prev[3] : 0;
+        q4 = q4Prev + wrapDiff(q4Nom, q4Prev) * damp * damp;
+        q5 = (prev && prev[4] < 0) ? -Math.max(0.03, q5Mag) : Math.max(0.03, q5Mag);
+        const q46Sum = Math.atan2(M10, M00);
+        q6 = wrapDiff(q46Sum - q4, 0);
     }
-    return [q1, q2, q3, q4, q5, q6];
+
+    /* Enforce real Fanuc spec-family joint soft limits */
+    const joints = fam ? fam.joints : JOINT_SPEC;
+    const out = [q1, q2, q3, q4, q5, q6];
+    for (let i = 0; i < 6; i++) {
+        const lo = joints[i].limMin * Math.PI / 180;
+        const hi = joints[i].limMax * Math.PI / 180;
+        if (out[i] < lo) out[i] = lo;
+        else if (out[i] > hi) out[i] = hi;
+    }
+    return out;
 }
 
 function wrapDiff(a, b) {
@@ -2277,14 +2390,18 @@ function getProcessTrail(prog, sku, partId) {
 function robotCellTelemetry(st, m) {
     const prog = st.rm.program;
     const task = CELL_TASK[prog] || CELL_TASK.ROBOT;
+    const fam = fanucFamilyFor(prog);
+    const jSpec = fam.joints;
+    const wc = fam.wristCoupling;
     const mode = m ? m.mode : 'starve';
     const moving = mode === 'run' || mode === 'setup';
     const tau = Math.max(1, mode === 'setup' ? (m.setupTotal || 3) : (m ? m.tau : 6));
     const u = m ? Math.max(0, Math.min(1, m.u)) : 0;
 
     const pNow = sampleCellPose(prog, m, u);
-    const q = ik6(pNow.pos, pNow.pitch, pNow.yaw, pNow.roll);
+    const q = ik6(pNow.pos, pNow.pitch, pNow.yaw, pNow.roll, null, fam);
     const fk = fk6(q);
+    const singularityGuard = Math.abs(Math.sin(q[4])) < 0.14;
 
     const dq = [0, 0, 0, 0, 0, 0];
     const ddq = [0, 0, 0, 0, 0, 0];
@@ -2295,8 +2412,8 @@ function robotCellTelemetry(st, m) {
         const dt = du * tau;
         const p1 = sampleCellPose(prog, m, Math.max(0, u - du));
         const p2 = sampleCellPose(prog, m, Math.max(0, u - 2 * du));
-        const q1 = ik6(p1.pos, p1.pitch, p1.yaw, p1.roll, q);
-        const q2 = ik6(p2.pos, p2.pitch, p2.yaw, p2.roll, q1);
+        const q1 = ik6(p1.pos, p1.pitch, p1.yaw, p1.roll, q, fam);
+        const q2 = ik6(p2.pos, p2.pitch, p2.yaw, p2.roll, q1, fam);
         const fk1 = fk6(q1);
         tcpVelVec = [
             (fk.tcp[0] - fk1.tcp[0]) / dt,
@@ -2312,13 +2429,18 @@ function robotCellTelemetry(st, m) {
         }
     }
 
-    const softMargins = JOINT_SPEC.map((sp, i) => {
+    /* Fanuc spherical-wrist bevel coupling (J4/J5 drive shafts mechanically couple into J6 motor) */
+    const dq6Motor = dq[5] + wc.k46 * dq[3] + wc.k56 * dq[4];
+    const dq5Motor = dq[4] + wc.k45 * dq[3];
+
+    const softMargins = jSpec.map((sp, i) => {
         const deg = q[i] * 180 / Math.PI;
         return Math.max(0, Math.round(Math.min(deg - sp.limMin, sp.limMax - deg)));
     });
     let peakVelPct = 0;
     for (let i = 0; i < 6; i++) {
-        const pct = (Math.abs(dq[i] * 180 / Math.PI) / JOINT_SPEC[i].wMax) * 100;
+        const wAbs = i === 5 ? Math.abs(dq6Motor) : (i === 4 ? Math.abs(dq5Motor) : Math.abs(dq[i]));
+        const pct = (wAbs * 180 / Math.PI / jSpec[i].wMax) * 100;
         if (pct > peakVelPct) peakVelPct = pct;
     }
 
@@ -2346,12 +2468,13 @@ function robotCellTelemetry(st, m) {
     const trail = getProcessTrail(prog, sku, partId);
 
     return {
-        prog, eoat: task.eoat, sku, mode,
+        prog, eoat: task.eoat, sku, mode, fam, jSpec,
         phase: pNow.phase, step: pNow.step,
         holding: pNow.holding, working: pNow.working,
         sway: pNow.sway || 0, toolPulse: pNow.toolPulse || 0,
-        q, dq, torques, fk, trail,
+        q, dq, dq5Motor, dq6Motor, torques, fk, trail,
         mu: fk.mu,
+        singularityGuard,
         u,
         tcpVelVec,
         tcpSpeedMmS: Math.round(tcpSpeedMmS),
@@ -5120,10 +5243,10 @@ function drawRobotBay(st, mtr) {
     ctx.fillStyle = tel.working && !tel.down ? PAL.arcCore : (tel.down ? PAL.fault : PAL.ink);
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
 
-    ctx.fillStyle = PAL.mute;
-    ctx.font = '400 13px ' + MONO;
+    ctx.fillStyle = tel.singularityGuard ? PAL.derate : PAL.mute;
+    ctx.font = '400 12.5px ' + MONO;
     ctx.textAlign = 'left';
-    ctx.fillText('PLAN X-Y  ·  μ ' + tel.mu.toFixed(2) + (tel.mu < 0.18 ? ' SINGULAR' : ' CLEAR'), px0 + 12, py0 + ph - 10);
+    ctx.fillText('PLAN X-Y · μ ' + tel.mu.toFixed(2) + (tel.singularityGuard ? ' · SINGULARITY GUARD' : ' · WRIST CLEAR'), px0 + 12, py0 + ph - 10);
     ctx.restore();
 
     /* ---- 6-Axis Joint Telemetry Strip (J1..J6) ---- */
@@ -5137,7 +5260,7 @@ function drawRobotBay(st, mtr) {
     ctx.stroke();
 
     for (let j = 0; j < 6; j++) {
-        const spec = JOINT_SPEC[j];
+        const spec = (tel.jSpec && tel.jSpec[j]) || JOINT_SPEC[j];
         const x = 96 + j * jwCol;
         if (j) {
             ctx.strokeStyle = PAL.floorLine;
@@ -5964,6 +6087,16 @@ function renderFanucPane(focusSt) {
     /* Live 7-Segment Trapezoidal S-Curve Motion Profile & Kinematics Strip */
     const mNow = lineState ? lineState.machines.get(focusSt.rm.n) : null;
     const telNow = robotCellTelemetry(focusSt, mNow);
+    const famNow = telNow.fam || fanucFamilyFor(focusSt.rm.program);
+    if (el('dhSpecStrip')) {
+        const d = famNow.dhMm;
+        const wc = famNow.wristCoupling;
+        el('dhSpecStrip').innerHTML =
+            '<span><strong>' + escHtml(famNow.model) + '</strong> · Reach <strong>' + famNow.reachMm + 'mm</strong> · Max Payload <strong>' + famNow.payloadMax + 'kg</strong> · Repeat <strong>±' + famNow.repeatMm.toFixed(2) + 'mm</strong></span>'
+            + '<span>DH (mm): D1 ' + d.D1 + ' · A1 ' + d.A1 + ' · A2 ' + d.A2 + ' · A3 ' + d.A3 + ' · D4 ' + d.D4 + ' · D6 ' + d.D6
+            + ' · Wrist Coupling k46=' + wc.k46 + ' / k56=' + wc.k56
+            + (telNow.singularityGuard ? ' · <strong style="color:#9a651a">SINGULARITY GUARD</strong>' : ' · <strong style="color:var(--run)">WRIST CLEAR</strong>') + '</span>';
+    }
     const mpSvg = (() => {
         const w = 420, h = 92, pl = 30, pr = 10, pt = 14, pb = 22;
         const iw = w - pl - pr, ih = h - pt - pb;
@@ -6012,16 +6145,18 @@ function renderFanucPane(focusSt) {
             + '</div>';
     }
 
+    const jSpecNow = telNow.jSpec || JOINT_SPEC;
     el('axisBody').innerHTML = r.axes.map((a, j) => {
         const cls = a.health === 'ALARM' ? 'fault' : (a.health === 'ELEVATED' ? 'derate' : 'run');
-        const wDeg = Math.round(Math.abs(telNow.dq[j] * 180 / Math.PI));
+        const wRaw = j === 5 ? telNow.dq6Motor : (j === 4 ? telNow.dq5Motor : telNow.dq[j]);
+        const wDeg = Math.round(Math.abs(wRaw * 180 / Math.PI));
         const marg = telNow.softMargins ? telNow.softMargins[j] : 90;
         return '<tr>'
             + '<td><strong>' + a.ax + '</strong></td>'
             + '<td>' + a.red + '</td>'
             + '<td class="num" id="axT' + j + '">' + a.baseTorque + '%</td>'
             + '<td class="num" id="axI' + j + '">' + a.baseCurrent.toFixed(1) + ' A</td>'
-            + '<td class="num" id="axW' + j + '">' + wDeg + ' / ' + JOINT_SPEC[j].wMax + '</td>'
+            + '<td class="num" id="axW' + j + '">' + wDeg + ' / ' + jSpecNow[j].wMax + '</td>'
             + '<td class="num" id="axM' + j + '">' + marg + '&deg;</td>'
             + '<td class="num">' + a.temp + '&deg;C</td>'
             + '<td class="num">' + a.coll + '</td>'
@@ -6048,15 +6183,17 @@ function syncAxisLive(mtr) {
     const m = lineState.machines.get(focusSt.rm.n);
     const tel = robotCellTelemetry(focusSt, m);
     const loadMult = tel.down ? 0.12 : (tel.working ? 1.18 : (tel.mode === 'starve' ? 0.34 : 0.92));
+    const jSpec = tel.jSpec || JOINT_SPEC;
     focusSt.rel.axes.forEach((a, j) => {
         const dyn = Math.abs(Math.sin(motion.t * (1.8 + j * 0.37) + tel.q[j]));
         const tq = Math.min(99, Math.max(4, Math.round(a.baseTorque * loadMult + dyn * (tel.down ? 2 : 9))));
         const cur = Math.max(0.4, +(a.baseCurrent * (0.45 + (tq / Math.max(1, a.baseTorque)) * 0.58)).toFixed(1));
-        const wDeg = Math.round(Math.abs(tel.dq[j] * 180 / Math.PI));
+        const wRaw = j === 5 ? tel.dq6Motor : (j === 4 ? tel.dq5Motor : tel.dq[j]);
+        const wDeg = Math.round(Math.abs(wRaw * 180 / Math.PI));
         const marg = tel.softMargins ? tel.softMargins[j] : 90;
         setTextCached('axT' + j, tq + '%');
         setTextCached('axI' + j, cur.toFixed(1) + ' A');
-        setTextCached('axW' + j, wDeg + ' / ' + JOINT_SPEC[j].wMax);
+        setTextCached('axW' + j, wDeg + ' / ' + jSpec[j].wMax);
         setTextCached('axM' + j, marg + '°');
     });
     setTextCached('mpTcpV', tel.tcpSpeedMmS + ' mm/s');

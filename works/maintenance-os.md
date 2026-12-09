@@ -91,15 +91,45 @@ line or a row in the maintenance register focuses that cell in the
 6-axis orthographic bay (annotated J1–J6 R–Z elevation, X–Y plan,
 and joint telemetry) without altering exported editions.
 
+The hero stage defaults to a **true 3D WebGL modeled robotic
+manufacturing line** (pinned `three@0.170.0` ES module in `MODULE 11`,
+with one-click **2D Board** toggle and automatic graceful fallback to
+the 2D `#sheet` canvas if WebGL or the CDN is unavailable). Laid out
+station-by-station along a continuous roller/skillet conveyor inside
+a cantilevered architectural cutaway bay (rear structural steel spine,
+overhead 480V/PROFINET busway, cable tray, and live 5-ton overhead
+bridge crane), every cell hosts a 6-axis articulated Fanuc arm driven
+directly by the shared Pieper IK, DH geometry, S-curve motion, wrist
+coupling, and payload engine (`robotCellTelemetry().q`), process EOAT
+(including instanced ballistic weld sparks, laser beam, paint mist,
+nutrunner halo, and metrology scan cone), workholding clamping jig,
+perimeter wire-mesh guarding with hinged safety gate interlocks,
+optical light curtains, 3-lens industrial stack-light tower, Fanuc
+R-30iB Plus controller cabinet with teach pendant stand, floor-painted
+station bay stencils (`ST01..ST10`), baked contact AO shadows, and
+live inter-cell DCS interference planes. Sculpted automotive
+Body-in-White (BIW) EV unibody skillets travel station-to-station and
+transform progressively from stamped floorpans to welded A/B/C-pillar
+greenhouses and primed satin finishes. Camera controls support damped
+mouse orbit/pan/zoom, Android touch 1-finger orbit and 2-finger
+pinch-zoom/pan, preset views (`Overview`, `Isometric`, `Close-Up`,
+`Plan`, `Orbit`), smooth camera fly-to on station/robot selection,
+priority-sorted screen-space floating callouts with de-collision and
+edge clamping, and high-resolution `1960×1260` 3D PNG export
+(`line-3d_seed-NNNN.png`).
+
 For smooth mobile review on phones (benchmarked under both standard
-and **4× CPU-throttled** Android `412×915` DPR 2 viewports), the live
-canvas uses flat architectural cel-shading (zero per-frame gradient or
-shadowBlur allocations), baked offscreen static backdrops (`bayBgCanvas`,
-`rzBgCanvas`, `xyBgCanvas`), a single GPU-tiled repeating roller pattern,
-memoized static idle/fault IK poses, an opaque 2D context scaled to
-viewport DPR (restored to full 1960×1260 for deterministic PNG export),
-cached 3D toolpath trails, 10 Hz dirty-checked DOM gauge syncs, and
-background-tab pause.
+and **4× CPU-throttled** Android `412×915` DPR 2 viewports), the 3D
+scene batches repeated cell hardware into `InstancedMesh` pools
+(rollers, bay columns/trusses, contact shadows, guard posts, light
+curtains, jigs, controller cabinets, teach pendants, wire-mesh panels,
+weld sparks), pre-merges BIW unibody geometry into 2 indexed meshes,
+caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile shadow
+maps on a 3-frame cadence, skips roller uploads when stopped, and
+pauses when scrolled out of view. The 2D canvas fallback likewise uses
+flat architectural cel-shading, baked offscreen backdrops (`bayBgCanvas`,
+`rzBgCanvas`, `xyBgCanvas`), GPU-tiled rollers, memoized static idle/fault
+IK poses, 10 Hz dirty-checked DOM gauge syncs, and background-tab pause.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon

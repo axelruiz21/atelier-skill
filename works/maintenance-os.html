@@ -157,8 +157,96 @@
         max-width: 1020px;
         border: 1px solid var(--line-strong);
         background: var(--paper); line-height: 0;
+        position: relative;
     }
-    #canvas-container canvas { display: block; width: 100%; height: auto; }
+    #canvas-container canvas#sheet { display: block; width: 100%; height: auto; }
+    #canvas-container.is-3d canvas#sheet { display: none; }
+    #stage3d {
+        display: none; position: relative; width: 100%; aspect-ratio: 1960 / 1260;
+        background: #efeae0; overflow: hidden; line-height: 1.2;
+        user-select: none; -webkit-user-select: none;
+    }
+    #canvas-container.is-3d #stage3d { display: block; }
+    #webgl3d {
+        display: block; width: 100% !important; height: 100% !important;
+        touch-action: none; cursor: grab;
+    }
+    #webgl3d:active { cursor: grabbing; }
+    #labels3d {
+        position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3;
+    }
+    .lbl3d {
+        position: absolute; top: 0; left: 0; transform: translate(-50%, -100%);
+        pointer-events: auto; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 7px; border: 1px solid rgba(24,27,31,0.38);
+        background: rgba(252,251,248,0.92); color: var(--ink);
+        font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
+        white-space: nowrap; box-shadow: 0 2px 6px rgba(24,27,31,0.10);
+        transition: border-color 0.12s, background 0.12s;
+    }
+    .lbl3d:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .lbl3d.is-focus { background: var(--ink); color: var(--paper); border-color: var(--ink); z-index: 6; }
+    .lbl3d.is-fault { border-color: var(--accent); background: rgba(253,242,240,0.96); color: var(--accent); }
+    .lbl3d.is-fault.is-focus { background: var(--accent); color: var(--paper); }
+    .lbl3d.is-derate { border-color: #b87a24; background: rgba(253,248,238,0.95); color: #8c5a12; }
+    .lbl3d.is-derate.is-focus { background: #9a651a; color: var(--paper); }
+    .lbl3d .ldot { width: 6px; height: 6px; border-radius: 50%; background: var(--run); flex-shrink: 0; }
+    .lbl3d.is-fault .ldot { background: var(--accent); }
+    .lbl3d.is-derate .ldot { background: #b87a24; }
+    .lbl3d.is-idle .ldot { background: #9ca3af; }
+    .lbl3d .lsub { font-weight: 400; opacity: 0.82; font-size: 8.5px; }
+
+    .hud3d-top {
+        position: absolute; top: 10px; left: 10px; right: 10px; z-index: 5;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        pointer-events: none;
+    }
+    .hud3d-grp {
+        display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap;
+        background: rgba(252,251,248,0.92); border: 1px solid var(--line-strong);
+        padding: 3px; pointer-events: auto;
+        box-shadow: 0 2px 8px rgba(24,27,31,0.08);
+    }
+    .hud3d-btn {
+        appearance: none; border: 1px solid transparent; background: transparent;
+        color: var(--ink); font-family: var(--mono); font-size: 9px; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px;
+        cursor: pointer; transition: background 0.12s, color 0.12s;
+    }
+    .hud3d-btn:hover { background: rgba(24,27,31,0.08); }
+    .hud3d-btn.is-on { background: var(--ink); color: var(--paper); }
+    .hud3d-sep { width: 1px; height: 14px; background: var(--line-2); margin: 0 3px; }
+    .hud3d-stat {
+        font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--mute);
+        padding: 4px 8px; background: rgba(252,251,248,0.90); border: 1px solid var(--line-strong);
+        pointer-events: auto; font-variant-numeric: tabular-nums;
+    }
+    .hud3d-stat strong { color: var(--ink); }
+    .hud3d-bot {
+        position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 5;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        pointer-events: none;
+    }
+    .hud3d-hint {
+        font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--mute);
+        background: rgba(252,251,248,0.88); border: 1px solid var(--line);
+        padding: 4px 8px; pointer-events: auto;
+    }
+    .mode2d-bar {
+        display: flex; justify-content: flex-end; padding: 6px 8px; border-bottom: 1px solid var(--line);
+        background: var(--paper-2); line-height: 1;
+    }
+    #canvas-container.is-3d .mode2d-bar { display: none; }
+    @media (max-width: 680px) {
+        #stage3d { aspect-ratio: 4 / 3; min-height: 300px; }
+        .hud3d-top { top: 6px; left: 6px; right: 6px; gap: 4px; }
+        .hud3d-btn { font-size: 8.5px; padding: 6px 7px; min-height: 32px; }
+        .hud3d-stat { display: none; }
+        .hud3d-bot { bottom: 6px; left: 6px; right: 6px; }
+        .hud3d-hint { font-size: 8px; padding: 3px 6px; }
+        .lbl3d { font-size: 8px; padding: 2px 5px; }
+    }
 
     .panel {
         width: 348px; flex-shrink: 0;
@@ -797,6 +885,30 @@
 
     <main class="stage">
         <div id="canvas-container">
+            <div class="mode2d-bar" id="mode2dBar">
+                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Gigafactory Line</button>
+            </div>
+            <div id="stage3d" aria-label="Interactive 3D Fanuc robot manufacturing line">
+                <canvas id="webgl3d"></canvas>
+                <div id="labels3d" aria-label="3D station telemetry callouts"></div>
+                <div class="hud3d-top">
+                    <div class="hud3d-grp" role="toolbar" aria-label="3D view and camera presets">
+                        <button type="button" class="hud3d-btn is-on" id="btnMode3d">3D Line</button>
+                        <button type="button" class="hud3d-btn" id="btnMode2d">2D Board</button>
+                        <span class="hud3d-sep"></span>
+                        <button type="button" class="hud3d-btn is-on" data-cam="overview">Overview</button>
+                        <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
+                        <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
+                        <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
+                        <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
+                    </div>
+                    <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
+                </div>
+                <div class="hud3d-bot">
+                    <div class="hud3d-hint" id="hud3dHint">Drag Orbit · Right-Drag Pan · Pinch/Scroll Zoom · Tap Robot Cell to Fly-In</div>
+                    <div class="hud3d-stat" id="hud3dFocus">ST05 WELD · R-2000iC/210F</div>
+                </div>
+            </div>
             <canvas id="sheet" width="1960" height="1260"></canvas>
         </div>
         <div class="caption">
@@ -5847,7 +5959,11 @@ function selectStation(roomN, openFanuc) {
     inspectCell = roomN;
     if (openFanuc) switchWbTab('fanuc');
     renderWorkbench();
-    if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+    if (window.__maint3d && window.__maint3d.isActive()) {
+        window.__maint3d.flyToStation(roomN);
+    } else if (view) {
+        drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+    }
 }
 
 function switchWbTab(tab) {
@@ -7131,7 +7247,11 @@ function loop(now) {
     motion.t = now / 1000;
     motion.year = ((params.day - 1) + (running ? carry / STEP : 0)) / 365;
     const mtr = lineMetrics();
-    drawSheet(view.geom, view.duty, motion.t, mtr);
+    if (window.__maint3d && window.__maint3d.isActive()) {
+        window.__maint3d.renderFrame(Math.min(0.05, dt / 1000), mtr);
+    } else {
+        drawSheet(view.geom, view.duty, motion.t, mtr);
+    }
     if (!lastBoardSync || now - lastBoardSync >= 100) {
         if (shiftReplay.playing) {
             const nextMin = shiftReplay.min + shiftReplay.speed * 0.45;
@@ -7697,7 +7817,8 @@ if (el('focusRibbon')) {
         if (btn.dataset.frClear) {
             inspectCell = null;
             renderWorkbench();
-            if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+            if (window.__maint3d && window.__maint3d.isActive()) window.__maint3d.setPreset('overview');
+            else if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
             return;
         }
         if (btn.dataset.frAlarm) {
@@ -7721,7 +7842,8 @@ if (el('hoWatchBody')) {
         inspectCell = +tr.dataset.room;
         renderWorkbench();
         switchWbTab('fanuc');
-        if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+        if (window.__maint3d && window.__maint3d.isActive()) window.__maint3d.flyToStation(inspectCell);
+        else if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
     });
 }
 if (el('hoSignBtn')) {
@@ -7822,6 +7944,10 @@ document.addEventListener('keydown', e => {
 });
 
 el('exportBtn').addEventListener('click', () => {
+    if (window.__maint3d && window.__maint3d.isActive()) {
+        window.__maint3d.exportPng(params.seed, lineMetrics());
+        return;
+    }
     cancelAnimationFrame(raf);
     const saved = lineState;
     const savedSig = plantSig;
@@ -7866,6 +7992,39 @@ window.addEventListener('resize', () => {
     resizeTimer = setTimeout(() => { syncCanvasSize(false); }, 120);
 });
 
+/* Bridge for MODULE 11 (Three.js 3D Gigafactory Line ES Module) */
+window.__maintBridge = {
+    getLineState: () => lineState,
+    getRelModel: () => reliabilityModel,
+    getParams: () => params,
+    getInspectCell: () => inspectCell,
+    getShiftReplay: () => shiftReplay,
+    getView: () => view,
+    setInspectCell(roomN, openTab) {
+        inspectCell = roomN;
+        renderWorkbench();
+        if (openTab) switchWbTab(openTab);
+        const mtr = lineMetrics();
+        syncBoard(mtr);
+        if (view && !(window.__maint3d && window.__maint3d.isActive())) {
+            drawSheet(view.geom, view.duty, motion.t, mtr);
+        }
+    },
+    robotCellTelemetry,
+    fanucFamilyFor,
+    activeRobotStation,
+    lineMetrics,
+    exportName,
+    pad,
+    PAL,
+    ROBOT_DH,
+    FANUC_FAMILIES,
+    redraw2d() {
+        syncCanvasSize(false);
+        if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+    },
+};
+
 function boot() {
     syncAdapterUi();
     syncCanvasSize(false);
@@ -7873,6 +8032,1308 @@ function boot() {
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 else boot();
+</script>
+
+<!-- ================= MODULE 11 · THREE.JS 3D GIGAFACTORY LINE ================= -->
+<script type="module">
+(async function initMaintenance3D() {
+    const container = document.getElementById('canvas-container');
+    const stage3d = document.getElementById('stage3d');
+    const webglCanvas = document.getElementById('webgl3d');
+    const labelsHost = document.getElementById('labels3d');
+    const switch3dBtn = document.getElementById('switch3dFrom2dBtn');
+    const btnMode3d = document.getElementById('btnMode3d');
+    const btnMode2d = document.getElementById('btnMode2d');
+    const btnOrbit3d = document.getElementById('btnOrbit3d');
+    const hudStat = document.getElementById('hud3dStat');
+    const hudFocus = document.getElementById('hud3dFocus');
+    if (!container || !stage3d || !webglCanvas) return;
+
+    /* Check WebGL availability cleanly before importing Three.js; fallback to 2D silently */
+    let hasWebGL = false;
+    try {
+        const probe = document.createElement('canvas');
+        hasWebGL = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+    } catch (_) { hasWebGL = false; }
+    if (!hasWebGL) {
+        if (switch3dBtn) switch3dBtn.style.display = 'none';
+        return;
+    }
+
+    let THREE;
+    try {
+        THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
+    } catch (_) {
+        if (switch3dBtn) switch3dBtn.style.display = 'none';
+        return;
+    }
+
+    const B = window.__maintBridge;
+    if (!B) return;
+
+    const isMobile = () => window.innerWidth <= 680;
+    const CELL_PITCH = 3.6;
+    const CONV_Z = 0.72;
+    const CONV_Y = 0.76;
+    const ROB_Z = -0.96;
+    const CAB_Z = -2.52;
+
+    /* ---- Renderer & Scene ---- */
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({
+            canvas: webglCanvas,
+            antialias: !isMobile(),
+            powerPreference: 'high-performance',
+            alpha: false,
+            preserveDrawingBuffer: false,
+        });
+    } catch (_) {
+        if (switch3dBtn) switch3dBtn.style.display = 'none';
+        return;
+    }
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const BG_COL = 0xefeae0;
+    scene.background = new THREE.Color(BG_COL);
+    scene.fog = new THREE.Fog(BG_COL, 34, 92);
+
+    const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 160);
+
+    /* ---- Architectural Soft Skylight + Rim Lighting ---- */
+    const hemi = new THREE.HemisphereLight(0xfffdf8, 0xc7c0b2, 1.18);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff6e8, 1.52);
+    sun.position.set(16, 26, 15);
+    sun.castShadow = true;
+    const shSize = isMobile() ? 1024 : 2048;
+    sun.shadow.mapSize.set(shSize, shSize);
+    sun.shadow.camera.near = 4;
+    sun.shadow.camera.far = 78;
+    sun.shadow.camera.left = -26;
+    sun.shadow.camera.right = 26;
+    sun.shadow.camera.top = 14;
+    sun.shadow.camera.bottom = -14;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.028;
+    scene.add(sun);
+
+    const rim = new THREE.DirectionalLight(0xd4e0ec, 0.48);
+    rim.position.set(-18, 13, -16);
+    scene.add(rim);
+
+    /* ---- Procedural Architectural Textures (Baked Once) ---- */
+    function makeFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 512;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ebe6dc';
+        g.fillRect(0, 0, 1024, 512);
+        /* Subtle honed concrete aggregate noise */
+        g.fillStyle = 'rgba(24,27,31,0.022)';
+        for (let i = 0; i < 650; i++) {
+            const x = ((i * 197) % 1024), y = ((i * 353) % 512);
+            g.fillRect(x, y, 2, 2);
+        }
+        /* Architectural concrete slab expansion joints */
+        g.strokeStyle = 'rgba(130,124,112,0.28)';
+        g.lineWidth = 2;
+        for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+        for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
+        /* Conveyor pit darker recessed concrete lane */
+        g.fillStyle = '#ded9ce';
+        g.fillRect(0, 260, 1024, 86);
+        /* Muted safety ochre walkway stripes */
+        g.fillStyle = '#c9a653';
+        g.fillRect(0, 86, 1024, 7);
+        g.fillRect(0, 424, 1024, 7);
+        /* Subtle robot zone hatch border */
+        g.strokeStyle = 'rgba(184,122,36,0.35)';
+        g.lineWidth = 3;
+        g.setLineDash([12, 10]);
+        g.beginPath(); g.moveTo(0, 160); g.lineTo(1024, 160); g.stroke();
+        g.setLineDash([]);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(4, 1);
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+    }
+
+    function makeMeshTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 128, 128);
+        g.strokeStyle = 'rgba(58,66,76,0.52)';
+        g.lineWidth = 2;
+        for (let i = 0; i <= 128; i += 16) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.stroke();
+            g.beginPath(); g.moveTo(0, i); g.lineTo(128, i); g.stroke();
+        }
+        g.strokeStyle = 'rgba(40,46,54,0.85)';
+        g.lineWidth = 6;
+        g.strokeRect(3, 3, 122, 122);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    function makeAoTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(64, 64, 10, 64, 64, 62);
+        gr.addColorStop(0, 'rgba(24,27,31,0.34)');
+        gr.addColorStop(0.55, 'rgba(24,27,31,0.14)');
+        gr.addColorStop(1, 'rgba(24,27,31,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        return tex;
+    }
+
+    function makeHazardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#cfa94e';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#252b33';
+        g.beginPath();
+        for (let x = -64; x < 128; x += 24) {
+            g.moveTo(x, 64); g.lineTo(x + 12, 64); g.lineTo(x + 44, 0); g.lineTo(x + 32, 0);
+        }
+        g.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 5);
+        return tex;
+    }
+
+    /* ---- Shared Architectural PBR Material Pool (Zero Per-Frame Material Allocation) ---- */
+    const MAT = {
+        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.88, metalness: 0.04 }),
+        ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
+        slate:     new THREE.MeshStandardMaterial({ color: 0x3b444e, roughness: 0.42, metalness: 0.56 }),
+        slateDark: new THREE.MeshStandardMaterial({ color: 0x252b33, roughness: 0.48, metalness: 0.52 }),
+        steel:     new THREE.MeshStandardMaterial({ color: 0xb5bec7, roughness: 0.30, metalness: 0.68 }),
+        steelDark: new THREE.MeshStandardMaterial({ color: 0x7c8691, roughness: 0.38, metalness: 0.62 }),
+        cabinet:   new THREE.MeshStandardMaterial({ color: 0xdad6cc, roughness: 0.56, metalness: 0.12 }),
+        screen:    new THREE.MeshStandardMaterial({ color: 0x22303c, emissive: 0x1b4259, emissiveIntensity: 0.55, roughness: 0.25 }),
+        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xcfa94e, roughness: 0.40, metalness: 0.22 }),
+        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xd5d0c4, roughness: 0.62, metalness: 0.10 }),
+        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc49540, roughness: 0.44, metalness: 0.20 }),
+        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb86658, roughness: 0.46, metalness: 0.18 }),
+        copper:    new THREE.MeshStandardMaterial({ color: 0x9c6e38, roughness: 0.34, metalness: 0.72 }),
+        cable:     new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.75, metalness: 0.12 }),
+        guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+        hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.5, metalness: 0.15 }),
+        skuA:      new THREE.MeshStandardMaterial({ color: 0xc4ccd4, roughness: 0.34, metalness: 0.65 }),
+        skuB:      new THREE.MeshStandardMaterial({ color: 0x7f8994, roughness: 0.40, metalness: 0.62 }),
+        skuC:      new THREE.MeshStandardMaterial({ color: 0xd7d1c4, roughness: 0.46, metalness: 0.38 }),
+        lampOff:   new THREE.MeshStandardMaterial({ color: 0x454c54, roughness: 0.55, metalness: 0.2 }),
+        lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.4, roughness: 0.25 }),
+        lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.5, roughness: 0.25 }),
+        lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.7, roughness: 0.25 }),
+        arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffd27d, transparent: true, opacity: 0.92 }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.72 }),
+        paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+        scanBeam:  new THREE.MeshBasicMaterial({ color: 0x3b8c7a, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
+        dcsClear:  new THREE.MeshBasicMaterial({ color: 0x525860, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }),
+        dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }),
+        focusRing: new THREE.MeshBasicMaterial({ color: 0x181b1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
+        focusFlt:  new THREE.MeshBasicMaterial({ color: 0xa33226, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+        spark:     new THREE.MeshBasicMaterial({ color: 0xffc456 }),
+    };
+
+    /* ---- Shared Unit Geometries ---- */
+    const GEO = {
+        box:      new THREE.BoxGeometry(1, 1, 1),
+        cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
+        cylLow:   new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+        sphere:   new THREE.SphereGeometry(0.5, 10, 8),
+        cone:     new THREE.ConeGeometry(0.5, 1, 12, 1, true),
+        ring:     new THREE.RingGeometry(0.72, 0.84, 28),
+        plane:    new THREE.PlaneGeometry(1, 1),
+    };
+
+    /* ---- Scene Containers ---- */
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(120, 48), MAT.floor);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    /* Subtle distant backdrop floor apron */
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0xe7e2d6, roughness: 0.94, metalness: 0.0 });
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), apronMat);
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.y = -0.01;
+    scene.add(apron);
+
+    /* ---- Dynamic Line State in 3D ---- */
+    let builtKey = '';
+    let stationEntries = [];
+    let dcsPlanes = [];
+    let rollerInst = null;
+    let rollerMatrices = [];
+    let craneGroup = null;
+    let lineHalfSpan = 18;
+    let pickTargets = [];
+
+    /* Reusable pool of sculpted 3D automotive BIW / subframe skillet carriers */
+    const partGroup = new THREE.Group();
+    scene.add(partGroup);
+    const MAX_PARTS = 32;
+    const partPool = [];
+    function buildSkilletPart() {
+        const g = new THREE.Group();
+        /* Dark transfer skillet pallet + RFID puck */
+        const skid = new THREE.Mesh(GEO.box, MAT.slateDark);
+        skid.scale.set(0.88, 0.06, 0.78);
+        skid.position.y = 0.03;
+        skid.castShadow = true;
+        g.add(skid);
+        const rfid = new THREE.Mesh(GEO.cylLow, MAT.copper);
+        rfid.scale.set(0.09, 0.025, 0.09);
+        rfid.position.set(0.34, 0.065, 0.30);
+        g.add(rfid);
+        /* Automotive BIW / underbody subframe body */
+        const body = new THREE.Group();
+        body.position.y = 0.07;
+        const pan = new THREE.Mesh(GEO.box, MAT.skuA);
+        pan.scale.set(0.76, 0.04, 0.56);
+        pan.position.y = 0.02;
+        pan.castShadow = true;
+        body.add(pan);
+        /* Side rocker sills */
+        [-0.27, 0.27].forEach(z => {
+            const sill = new THREE.Mesh(GEO.box, MAT.skuA);
+            sill.scale.set(0.78, 0.09, 0.07);
+            sill.position.set(0, 0.06, z);
+            sill.castShadow = true;
+            body.add(sill);
+        });
+        /* Front & rear crossmember arches */
+        [-0.31, 0.31].forEach(x => {
+            const xm = new THREE.Mesh(GEO.box, MAT.skuA);
+            xm.scale.set(0.08, 0.14, 0.54);
+            xm.position.set(x, 0.08, 0);
+            xm.castShadow = true;
+            body.add(xm);
+        });
+        /* Center battery-pack spine */
+        const spine = new THREE.Mesh(GEO.box, MAT.skuA);
+        spine.scale.set(0.56, 0.11, 0.14);
+        spine.position.set(0, 0.08, 0);
+        body.add(spine);
+        g.add(body);
+        g.userData = { body, meshes: [pan, ...body.children] };
+        g.visible = false;
+        partGroup.add(g);
+        return g;
+    }
+    for (let i = 0; i < MAX_PARTS; i++) partPool.push(buildSkilletPart());
+
+    /* Instanced ballistic weld sparks (1 draw call for entire line!) */
+    const MAX_SPARKS = 96;
+    const sparkInst = new THREE.InstancedMesh(GEO.box, MAT.spark, MAX_SPARKS);
+    sparkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    sparkInst.frustumCulled = false;
+    scene.add(sparkInst);
+
+    /* Scratch objects (zero per-frame allocations) */
+    const _m4 = new THREE.Matrix4();
+    const _v3 = new THREE.Vector3();
+    const _v3b = new THREE.Vector3();
+    const _q = new THREE.Quaternion();
+    const _s = new THREE.Vector3();
+    const _zAxis = new THREE.Vector3(0, 0, 1);
+
+    /* ---- Build One Articulated 6-Axis Fanuc Robot (True DH Scaling) ---- */
+    function buildFanuc3D(fam, prog, roomN) {
+        const root = new THREE.Group();
+        /* Rotate -90 deg around Y so local +X faces +Z (straight toward the conveyor!) */
+        root.rotation.y = -Math.PI / 2;
+
+        /* Normalize OEM DH dimensions into clean ~1.0–1.25 scale for architectural harmony */
+        const d1 = Math.max(0.52, Math.min(0.74, (fam.dhMm.D1 || 650) / 1000));
+        const a1 = Math.max(0.14, Math.min(0.32, (fam.dhMm.A1 || 260) / 1000));
+        const a2 = Math.max(0.72, Math.min(1.12, (fam.dhMm.A2 || 880) / 1000));
+        const d4 = Math.max(0.66, Math.min(1.06, (fam.dhMm.D4 || 820) / 1000));
+        const d6 = Math.max(0.14, Math.min(0.24, (fam.dhMm.D6 || 180) / 1000));
+        const bulk = fam.payloadMax >= 150 ? 1.12 : (fam.payloadMax <= 20 ? 0.80 : 0.96);
+
+        const paintable = [];
+        const addPart = (parent, geo, mat, sx, sy, sz, px, py, pz, rx, ry, rz, isPaint) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.scale.set(sx, sy, sz);
+            m.position.set(px || 0, py || 0, pz || 0);
+            if (rx) m.rotation.x = rx;
+            if (ry) m.rotation.y = ry;
+            if (rz) m.rotation.z = rz;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            m.userData.roomN = roomN;
+            parent.add(m);
+            if (isPaint) paintable.push(m);
+            return m;
+        };
+
+        /* Baseplate, floor pedestal & lower casting */
+        addPart(root, GEO.box, MAT.slateDark, 0.72 * bulk, 0.08, 0.72 * bulk, 0, 0.04, 0);
+        addPart(root, GEO.cyl, MAT.slate, 0.50 * bulk, d1 * 0.48, 0.50 * bulk, 0, 0.08 + d1 * 0.24, 0);
+        /* J1 rear junction box */
+        addPart(root, GEO.box, MAT.slateDark, 0.16 * bulk, 0.22, 0.26 * bulk, -0.30 * bulk, 0.22, 0);
+
+        /* J1 Turntable Pivot (rotates around +Y by q[0]) */
+        const j1Pivot = new THREE.Group();
+        j1Pivot.position.set(0, 0, 0);
+        root.add(j1Pivot);
+
+        /* Slewing ring & rotating Fanuc ochre turret + shoulder yoke */
+        addPart(j1Pivot, GEO.cyl, MAT.steelDark, 0.52 * bulk, 0.06, 0.52 * bulk, 0, d1 * 0.50, 0);
+        addPart(j1Pivot, GEO.cyl, MAT.fanucRun, 0.44 * bulk, d1 * 0.42, 0.44 * bulk, 0, d1 * 0.72, 0, 0, 0, 0, true);
+        addPart(j1Pivot, GEO.box, MAT.fanucRun, 0.42 * bulk, 0.28 * bulk, 0.36 * bulk, a1 * 0.45, d1 - 0.06, 0, 0, 0, 0, true);
+        /* Hydraulic counterbalance cylinder along rear of J2 */
+        addPart(j1Pivot, GEO.cylLow, MAT.slate, 0.11 * bulk, 0.42 * bulk, 0.11 * bulk, -0.22 * bulk, d1 + 0.02, 0.18 * bulk, 0, 0, -0.55);
+        addPart(j1Pivot, GEO.cylLow, MAT.steel, 0.055 * bulk, 0.28 * bulk, 0.055 * bulk, -0.06 * bulk, d1 + 0.14, 0.18 * bulk, 0, 0, -0.55);
+
+        /* J2 Shoulder Pivot (at (a1, d1, 0), rotates around Z by -q[1]) */
+        const j2Pivot = new THREE.Group();
+        j2Pivot.position.set(a1, d1, 0);
+        j1Pivot.add(j2Pivot);
+
+        /* J2 AC servo motor drum & circular cap */
+        addPart(j2Pivot, GEO.cyl, MAT.slateDark, 0.24 * bulk, 0.44 * bulk, 0.24 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
+        addPart(j2Pivot, GEO.cyl, MAT.steelDark, 0.16 * bulk, 0.48 * bulk, 0.16 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
+        /* Sculpted cast Link 2 upper arm */
+        addPart(j2Pivot, GEO.box, MAT.fanucRun, 0.20 * bulk, a2 * 0.96, 0.18 * bulk, 0, a2 * 0.48, 0, 0, 0, 0, true);
+        addPart(j2Pivot, GEO.box, MAT.slate, 0.10 * bulk, a2 * 0.62, 0.20 * bulk, 0, a2 * 0.48, 0);
+
+        /* J3 Elbow Pivot (at (0, a2, 0), rotates around Z by -q[2]) */
+        const j3Pivot = new THREE.Group();
+        j3Pivot.position.set(0, a2, 0);
+        j2Pivot.add(j3Pivot);
+
+        /* J3 elbow casting + rear servo motor pack */
+        addPart(j3Pivot, GEO.cyl, MAT.slateDark, 0.21 * bulk, 0.34 * bulk, 0.21 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
+        addPart(j3Pivot, GEO.box, MAT.fanucRun, 0.22 * bulk, 0.24 * bulk, 0.22 * bulk, 0, 0.02, 0, 0, 0, 0, true);
+        addPart(j3Pivot, GEO.box, MAT.slate, 0.16 * bulk, 0.28 * bulk, 0.18 * bulk, 0, -0.18 * bulk, 0);
+        /* Rear-mounted MIG wire-feed drive drum on WELD arms */
+        if (prog === 'WELD') {
+            addPart(j3Pivot, GEO.cyl, MAT.slateDark, 0.24, 0.11, 0.24, -0.14, -0.22, 0, Math.PI / 2, 0, 0);
+            addPart(j3Pivot, GEO.cyl, MAT.fanucRun, 0.13, 0.13, 0.13, -0.14, -0.22, 0, Math.PI / 2, 0, 0, true);
+        }
+        /* Forearm boom lower section + dress-pack conduit */
+        addPart(j3Pivot, GEO.cyl, MAT.fanucRun, 0.16 * bulk, d4 * 0.56, 0.16 * bulk, 0, d4 * 0.28, 0, 0, 0, 0, true);
+        addPart(j3Pivot, GEO.box, MAT.cable, 0.055, d4 * 0.68, 0.055, -0.13 * bulk, d4 * 0.34, 0.06);
+
+        /* J4 Forearm Roll Pivot (rotates around +Y by q[3]) */
+        const j4Pivot = new THREE.Group();
+        j4Pivot.position.set(0, d4 * 0.55, 0);
+        j3Pivot.add(j4Pivot);
+        addPart(j4Pivot, GEO.cyl, MAT.steelDark, 0.17 * bulk, 0.07, 0.17 * bulk, 0, 0, 0);
+        addPart(j4Pivot, GEO.cyl, MAT.fanucRun, 0.13 * bulk, d4 * 0.45, 0.13 * bulk, 0, d4 * 0.225, 0, 0, 0, 0, true);
+
+        /* J5 Spherical Wrist Pivot (rotates around Z by -q[4]) */
+        const j5Pivot = new THREE.Group();
+        j5Pivot.position.set(0, d4 * 0.45, 0);
+        j4Pivot.add(j5Pivot);
+        addPart(j5Pivot, GEO.box, MAT.slateDark, 0.13 * bulk, d6 * 0.85, 0.13 * bulk, 0, d6 * 0.42, 0);
+
+        /* J6 ISO Flange Pivot (rotates around +Y by q[5]) */
+        const j6Pivot = new THREE.Group();
+        j6Pivot.position.set(0, d6, 0);
+        j5Pivot.add(j6Pivot);
+        addPart(j6Pivot, GEO.cyl, MAT.steel, 0.14 * bulk, 0.04, 0.14 * bulk, 0, 0.02, 0);
+
+        /* Process-specific 3D EOAT + active process effect node */
+        let fxMesh = null;
+        let heldMesh = null;
+        const tcpLocal = new THREE.Object3D();
+        tcpLocal.position.set(0, 0.28, 0);
+        j6Pivot.add(tcpLocal);
+
+        if (prog === 'WELD') {
+            addPart(j6Pivot, GEO.cylLow, MAT.slate, 0.05, 0.18, 0.05, 0.03, 0.10, 0, 0, 0, -0.35);
+            addPart(j6Pivot, GEO.cylLow, MAT.copper, 0.045, 0.09, 0.045, 0.07, 0.21, 0, 0, 0, -0.35);
+            tcpLocal.position.set(0.09, 0.26, 0);
+            fxMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
+            fxMesh.scale.set(0.16, 0.16, 0.16);
+            fxMesh.position.copy(tcpLocal.position);
+            fxMesh.visible = false;
+            j6Pivot.add(fxMesh);
+        } else if (prog === 'LASER') {
+            addPart(j6Pivot, GEO.cyl, MAT.slate, 0.09, 0.16, 0.09, 0, 0.10, 0);
+            addPart(j6Pivot, GEO.cyl, MAT.copper, 0.11, 0.05, 0.11, 0, 0.13, 0);
+            addPart(j6Pivot, GEO.cone, MAT.copper, 0.07, 0.08, 0.07, 0, 0.21, 0, Math.PI, 0, 0);
+            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.laserBeam);
+            fxMesh.scale.set(0.022, 0.34, 0.022);
+            fxMesh.position.set(0, 0.40, 0);
+            fxMesh.visible = false;
+            j6Pivot.add(fxMesh);
+        } else if (prog === 'PAINT') {
+            addPart(j6Pivot, GEO.box, MAT.slate, 0.07, 0.16, 0.07, 0, 0.10, 0);
+            addPart(j6Pivot, GEO.cylLow, MAT.steel, 0.08, 0.09, 0.08, 0.07, 0.11, 0);
+            fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
+            fxMesh.scale.set(0.32, 0.44, 0.32);
+            fxMesh.position.set(0, 0.38, 0);
+            fxMesh.rotation.x = Math.PI;
+            fxMesh.visible = false;
+            j6Pivot.add(fxMesh);
+        } else if (prog === 'ASSY') {
+            addPart(j6Pivot, GEO.cyl, MAT.slate, 0.08, 0.24, 0.08, 0, 0.14, 0);
+            addPart(j6Pivot, GEO.box, MAT.steel, 0.14, 0.03, 0.03, 0.08, 0.08, 0);
+            fxMesh = new THREE.Mesh(GEO.ring, MAT.lampRun);
+            fxMesh.scale.set(0.14, 0.14, 0.14);
+            fxMesh.rotation.x = Math.PI / 2;
+            fxMesh.position.set(0, 0.26, 0);
+            fxMesh.visible = false;
+            j6Pivot.add(fxMesh);
+        } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
+            addPart(j6Pivot, GEO.box, MAT.slate, 0.22, 0.07, 0.08, 0, 0.08, 0);
+            addPart(j6Pivot, GEO.cylLow, MAT.copper, 0.03, 0.10, 0.03, 0, 0.16, 0);
+            fxMesh = new THREE.Mesh(GEO.cone, MAT.scanBeam);
+            fxMesh.scale.set(0.34, 0.38, 0.18);
+            fxMesh.position.set(0, 0.33, 0);
+            fxMesh.rotation.x = Math.PI;
+            fxMesh.visible = false;
+            j6Pivot.add(fxMesh);
+        } else {
+            /* Heavy 2-jaw parallel gripper */
+            addPart(j6Pivot, GEO.box, MAT.slate, 0.24, 0.06, 0.10, 0, 0.07, 0);
+            addPart(j6Pivot, GEO.box, MAT.steel, 0.035, 0.14, 0.07, -0.10, 0.15, 0);
+            addPart(j6Pivot, GEO.box, MAT.steel, 0.035, 0.14, 0.07, 0.10, 0.15, 0);
+            heldMesh = new THREE.Mesh(GEO.box, MAT.skuA);
+            heldMesh.scale.set(0.16, 0.08, 0.14);
+            heldMesh.position.set(0, 0.19, 0);
+            heldMesh.visible = false;
+            j6Pivot.add(heldMesh);
+        }
+
+        return { root, j1Pivot, j2Pivot, j3Pivot, j4Pivot, j5Pivot, j6Pivot, paintable, fxMesh, heldMesh, tcpLocal };
+    }
+
+    /* ---- Build Full Station-by-Station Gigafactory Line ---- */
+    function rebuildLine3D(gates) {
+        while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+        labelsHost.innerHTML = '';
+        stationEntries = [];
+        dcsPlanes = [];
+        pickTargets = [];
+
+        const n = gates.length;
+        const totalLen = n * CELL_PITCH;
+        lineHalfSpan = totalLen * 0.5;
+        const x0 = -lineHalfSpan + CELL_PITCH * 0.5;
+
+        /* 1. Continuous Skillet / Roller Conveyor Side Rails & Bed */
+        const railLen = totalLen + 2.4;
+        [-0.48, 0.48].forEach(dz => {
+            const rail = new THREE.Mesh(GEO.box, MAT.slate);
+            rail.scale.set(railLen, 0.14, 0.08);
+            rail.position.set(0, CONV_Y - 0.02, CONV_Z + dz);
+            rail.castShadow = true;
+            rail.receiveShadow = true;
+            worldGroup.add(rail);
+            const cap = new THREE.Mesh(GEO.box, MAT.steel);
+            cap.scale.set(railLen, 0.03, 0.09);
+            cap.position.set(0, CONV_Y + 0.06, CONV_Z + dz);
+            worldGroup.add(cap);
+        });
+        /* Conveyor support leg pairs (instanced) */
+        const legCount = (n + 1) * 2;
+        const legInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, legCount);
+        let li = 0;
+        for (let i = 0; i <= n; i++) {
+            const lx = -lineHalfSpan - 0.6 + i * ((totalLen + 1.2) / n);
+            [-0.44, 0.44].forEach(dz => {
+                _m4.compose(_v3.set(lx, (CONV_Y - 0.06) * 0.5, CONV_Z + dz), _q.identity(), _s.set(0.08, CONV_Y - 0.06, 0.08));
+                legInst.setMatrixAt(li++, _m4);
+            });
+        }
+        legInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(legInst);
+
+        /* Instanced Cylindrical Steel Conveyor Rollers (1 draw call for entire line!) */
+        const rollerPitch = 0.26;
+        const rollerCount = Math.floor((railLen - 0.5) / rollerPitch);
+        rollerInst = new THREE.InstancedMesh(GEO.cylLow, MAT.steel, rollerCount);
+        rollerMatrices = [];
+        for (let r = 0; r < rollerCount; r++) {
+            const rx = -railLen * 0.5 + 0.35 + r * rollerPitch;
+            rollerMatrices.push(rx);
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), Math.PI / 2);
+            _m4.compose(_v3.set(rx, CONV_Y - 0.01, CONV_Z), _q, _s.set(0.065, 0.88, 0.065));
+            rollerInst.setMatrixAt(r, _m4);
+        }
+        rollerInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(rollerInst);
+
+        /* Drive-head end housings */
+        [-railLen * 0.5 - 0.16, railLen * 0.5 + 0.16].forEach(ex => {
+            const drv = new THREE.Mesh(GEO.box, MAT.slate);
+            drv.scale.set(0.32, 0.24, 1.06);
+            drv.position.set(ex, CONV_Y - 0.02, CONV_Z);
+            drv.castShadow = true;
+            worldGroup.add(drv);
+        });
+
+        /* 2. Factory Bay Architecture: Instanced I-Beam Columns, Overhead Trusses, Busway & 5T Crane */
+        const bayCount = Math.ceil(n / 2) + 1;
+        const colInst = new THREE.InstancedMesh(GEO.box, MAT.slate, bayCount * 2);
+        const trussInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, bayCount);
+        let ci = 0;
+        for (let b = 0; b < bayCount; b++) {
+            const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
+            [-4.6, 4.4].forEach(bz => {
+                _m4.compose(_v3.set(bx, 3.2, bz), _q.identity(), _s.set(0.24, 6.4, 0.24));
+                colInst.setMatrixAt(ci++, _m4);
+            });
+            _m4.compose(_v3.set(bx, 6.3, -0.1), _q.identity(), _s.set(0.18, 0.26, 9.2));
+            trussInst.setMatrixAt(b, _m4);
+        }
+        colInst.instanceMatrix.needsUpdate = true;
+        trussInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(colInst, trussInst);
+
+        /* Overhead 480V/PROFINET Busway + Crane Runway Rails */
+        [-4.2, 4.0].forEach(rz => {
+            const rail = new THREE.Mesh(GEO.box, MAT.slateDark);
+            rail.scale.set(totalLen + 4, 0.20, 0.14);
+            rail.position.set(0, 5.45, rz);
+            worldGroup.add(rail);
+        });
+        /* Continuous Overhead Cable Tray linking all controller cabinets */
+        const tray = new THREE.Mesh(GEO.box, MAT.steelDark);
+        tray.scale.set(totalLen + 1.5, 0.08, 0.34);
+        tray.position.set(0, 2.95, CAB_Z + 0.35);
+        worldGroup.add(tray);
+
+        /* 5-Ton North Bay Overhead Bridge Crane */
+        craneGroup = new THREE.Group();
+        craneGroup.position.set(0, 5.65, -0.1);
+        [-0.36, 0.36].forEach(dx => {
+            const girder = new THREE.Mesh(GEO.box, MAT.fanucRun);
+            girder.scale.set(0.22, 0.34, 8.35);
+            girder.position.set(dx, 0, 0);
+            craneGroup.add(girder);
+        });
+        const hoist = new THREE.Mesh(GEO.box, MAT.slateDark);
+        hoist.scale.set(0.68, 0.30, 0.92);
+        hoist.position.set(0, -0.16, -0.4);
+        craneGroup.add(hoist);
+        worldGroup.add(craneGroup);
+
+        /* 3. Instanced Contact Shadows & Perimeter Guard Posts */
+        const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 3);
+        const postInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, (n + 1) * 3);
+        const lightCurtainInst = new THREE.InstancedMesh(GEO.box, MAT.hazard, (n + 1) * 2);
+        let aoi = 0, pi = 0, lci = 0;
+
+        for (let i = 0; i <= n; i++) {
+            const px = -lineHalfSpan + i * CELL_PITCH;
+            /* Perimeter fence posts (rear, mid-aisle divider, front boundary) */
+            [-2.15, -0.25, 1.72].forEach(pz => {
+                _m4.compose(_v3.set(px, 0.96, pz), _q.identity(), _s.set(0.065, 1.92, 0.065));
+                postInst.setMatrixAt(pi++, _m4);
+            });
+            /* Optical Safety Light Curtain Bollards flanking the conveyor pass-through */
+            [CONV_Z - 0.58, CONV_Z + 0.58].forEach(lz => {
+                _m4.compose(_v3.set(px, 0.88, lz), _q.identity(), _s.set(0.075, 1.76, 0.075));
+                lightCurtainInst.setMatrixAt(lci++, _m4);
+            });
+        }
+        postInst.instanceMatrix.needsUpdate = true;
+        lightCurtainInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(postInst, lightCurtainInst);
+
+        /* 4. Per-Station Robot Cell Construction */
+        gates.forEach((st, i) => {
+            const cx = x0 + i * CELL_PITCH;
+            const fam = B.fanucFamilyFor(st.rm.program);
+
+            /* Contact shadows under robot pedestal, controller cabinet, and jig */
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.55, 1.55, 1));
+            aoInst.setMatrixAt(aoi++, _m4);
+            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.25, 1.05, 1));
+            aoInst.setMatrixAt(aoi++, _m4);
+            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.35, 1.15, 1));
+            aoInst.setMatrixAt(aoi++, _m4);
+
+            /* Articulated 6-Axis Fanuc Robot */
+            const robot = buildFanuc3D(fam, st.rm.program, st.rm.n);
+            robot.root.position.set(cx, 0, ROB_Z);
+            worldGroup.add(robot.root);
+
+            /* Invisible clean raycast hitbox covering cell footprint */
+            const hitBox = new THREE.Mesh(GEO.box, MAT.dcsClear);
+            hitBox.scale.set(CELL_PITCH * 0.86, 2.7, 3.8);
+            hitBox.position.set(cx, 1.35, -0.35);
+            hitBox.visible = false;
+            hitBox.userData.roomN = st.rm.n;
+            worldGroup.add(hitBox);
+            pickTargets.push(hitBox);
+
+            /* Active Focus Floor Ring around robot pedestal */
+            const focusRing = new THREE.Mesh(GEO.ring, MAT.focusRing);
+            focusRing.rotation.x = -Math.PI / 2;
+            focusRing.position.set(cx, 0.015, ROB_Z);
+            focusRing.visible = false;
+            worldGroup.add(focusRing);
+
+            /* Workholding Fixture / Clamping Jig straddling the conveyor */
+            const jig = new THREE.Group();
+            jig.position.set(cx, 0, CONV_Z);
+            [-0.58, 0.58].forEach(jz => {
+                const post = new THREE.Mesh(GEO.box, MAT.slate);
+                post.scale.set(0.14, 0.86, 0.10);
+                post.position.set(0, 0.43, jz);
+                post.castShadow = true;
+                jig.add(post);
+                const clamp = new THREE.Mesh(GEO.box, MAT.fanucRun);
+                clamp.scale.set(0.24, 0.08, 0.16);
+                clamp.position.set(0, 0.88, jz * 0.85);
+                jig.add(clamp);
+            });
+            worldGroup.add(jig);
+
+            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand */
+            const cab = new THREE.Group();
+            cab.position.set(cx - 0.85, 0, CAB_Z);
+            const cabBody = new THREE.Mesh(GEO.box, MAT.cabinet);
+            cabBody.scale.set(0.76, 1.48, 0.56);
+            cabBody.position.y = 0.74;
+            cabBody.castShadow = true;
+            cabBody.receiveShadow = true;
+            cab.add(cabBody);
+            const cabTrim = new THREE.Mesh(GEO.box, MAT.slateDark);
+            cabTrim.scale.set(0.78, 0.12, 0.58);
+            cabTrim.position.y = 0.06;
+            cab.add(cabTrim);
+            const cabSwitch = new THREE.Mesh(GEO.box, MAT.fanucFlt);
+            cabSwitch.scale.set(0.08, 0.08, 0.04);
+            cabSwitch.position.set(0.22, 1.15, 0.29);
+            cab.add(cabSwitch);
+            /* Vertical cable umbilical up to overhead cable tray */
+            const drop = new THREE.Mesh(GEO.cylLow, MAT.cable);
+            drop.scale.set(0.06, 1.52, 0.06);
+            drop.position.set(0, 2.22, 0.28);
+            cab.add(drop);
+            /* Teach Pendant Pedestal + angled Fanuc iPendant screen */
+            const tpPole = new THREE.Mesh(GEO.cylLow, MAT.steelDark);
+            tpPole.scale.set(0.045, 1.18, 0.045);
+            tpPole.position.set(0.62, 0.59, 0.20);
+            cab.add(tpPole);
+            const tpTablet = new THREE.Mesh(GEO.box, MAT.slateDark);
+            tpTablet.scale.set(0.24, 0.18, 0.035);
+            tpTablet.position.set(0.62, 1.20, 0.24);
+            tpTablet.rotation.x = -0.45;
+            cab.add(tpTablet);
+            const tpScr = new THREE.Mesh(GEO.box, MAT.screen);
+            tpScr.scale.set(0.19, 0.13, 0.04);
+            tpScr.position.set(0.62, 1.20, 0.245);
+            tpScr.rotation.x = -0.45;
+            cab.add(tpScr);
+            worldGroup.add(cab);
+
+            /* Rear Perimeter Wire-Mesh Guarding Panel & Access Gate Frame */
+            const rearPanel = new THREE.Mesh(GEO.plane, MAT.guardMesh);
+            rearPanel.scale.set(CELL_PITCH - 0.14, 1.72, 1);
+            rearPanel.position.set(cx, 0.96, -2.15);
+            worldGroup.add(rearPanel);
+            /* Front low safety guard rail along operator walkway */
+            const frontRail = new THREE.Mesh(GEO.box, MAT.slate);
+            frontRail.scale.set(CELL_PITCH - 0.12, 0.045, 0.045);
+            frontRail.position.set(cx, 1.05, 1.72);
+            worldGroup.add(frontRail);
+
+            /* 3-Lens Industrial Stack-Light Tower on cell corner post */
+            const slX = cx - CELL_PITCH * 0.5 + 0.08;
+            const slZ = -2.15;
+            const slPole = new THREE.Mesh(GEO.cylLow, MAT.steelDark);
+            slPole.scale.set(0.04, 0.72, 0.04);
+            slPole.position.set(slX, 2.26, slZ);
+            worldGroup.add(slPole);
+            const lensG = new THREE.Mesh(GEO.cylLow, MAT.lampRun);
+            lensG.scale.set(0.10, 0.12, 0.10);
+            lensG.position.set(slX, 2.66, slZ);
+            const lensA = new THREE.Mesh(GEO.cylLow, MAT.lampOff);
+            lensA.scale.set(0.10, 0.12, 0.10);
+            lensA.position.set(slX, 2.79, slZ);
+            const lensR = new THREE.Mesh(GEO.cylLow, MAT.lampOff);
+            lensR.scale.set(0.10, 0.12, 0.10);
+            lensR.position.set(slX, 2.92, slZ);
+            worldGroup.add(lensG, lensA, lensR);
+
+            /* Floating 3D-anchored HTML Callout Badge */
+            const lbl = document.createElement('button');
+            lbl.type = 'button';
+            lbl.className = 'lbl3d';
+            lbl.dataset.room = String(st.rm.n);
+            lbl.innerHTML = '<span class="ldot"></span><span>' + (st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2))) + ' ' + st.rm.program + '</span><span class="lsub">RUN</span>';
+            lbl.addEventListener('click', ev => {
+                ev.stopPropagation();
+                B.setInspectCell(st.rm.n, false);
+                flyToStation(st.rm.n);
+            });
+            labelsHost.appendChild(lbl);
+
+            stationEntries.push({
+                idx: i,
+                roomN: st.rm.n,
+                prog: st.rm.program,
+                x: cx,
+                robot,
+                focusRing,
+                lensG, lensA, lensR,
+                lbl,
+                lblSub: lbl.querySelector('.lsub'),
+                anchor: new THREE.Vector3(cx, 3.05, ROB_Z * 0.4),
+                lastMatMode: 'run',
+                lastStateCls: '',
+                lastSubTxt: '',
+            });
+        });
+
+        aoInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(aoInst);
+
+        /* 5. Inter-Cell Fanuc DCS Space Check Interference Planes */
+        for (let i = 0; i < n - 1; i++) {
+            const famA = B.fanucFamilyFor(gates[i].rm.program);
+            const famB = B.fanucFamilyFor(gates[i + 1].rm.program);
+            if (famA.reachMm + famB.reachMm <= 3400) continue;
+            const xMid = -lineHalfSpan + (i + 1) * CELL_PITCH;
+            const plane = new THREE.Mesh(GEO.plane, MAT.dcsClear);
+            plane.scale.set(2.8, 2.2, 1);
+            plane.rotation.y = Math.PI / 2;
+            plane.position.set(xMid, 1.15, -0.15);
+            worldGroup.add(plane);
+            dcsPlanes.push({ idx: i, mesh: plane });
+        }
+    }
+
+    /* ---- Damped Touch & Mouse Orbital Camera Rig with Smooth Fly-To ---- */
+    const rig = {
+        theta: 0.24, phi: 1.06, radius: 26,
+        target: new THREE.Vector3(0, 1.25, -0.35),
+        dTheta: 0.24, dPhi: 1.06, dRadius: 26,
+        dTarget: new THREE.Vector3(0, 1.25, -0.35),
+        autoOrbit: false,
+        preset: 'overview',
+    };
+
+    function applyCameraImmediate() {
+        const sinP = Math.sin(rig.phi);
+        camera.position.set(
+            rig.target.x + rig.radius * sinP * Math.sin(rig.theta),
+            rig.target.y + rig.radius * Math.cos(rig.phi),
+            rig.target.z + rig.radius * sinP * Math.cos(rig.theta)
+        );
+        camera.lookAt(rig.target);
+    }
+
+    function setPreset(name) {
+        rig.preset = name;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
+        const span = Math.max(24, lineHalfSpan * 2);
+        if (name === 'overview') {
+            rig.dTarget.set(0, 1.25, -0.35);
+            rig.dTheta = 0.24; rig.dPhi = 1.06; rig.dRadius = Math.min(48, span * (isMobile() ? 0.98 : 0.74));
+        } else if (name === 'iso') {
+            rig.dTarget.set(0, 1.15, -0.25);
+            rig.dTheta = 0.62; rig.dPhi = 0.94; rig.dRadius = Math.min(44, span * (isMobile() ? 0.88 : 0.66));
+        } else if (name === 'top') {
+            rig.dTarget.set(0, 0.35, -0.45);
+            rig.dTheta = 0.005; rig.dPhi = 0.20; rig.dRadius = Math.min(46, span * (isMobile() ? 1.08 : 0.74));
+        } else if (name === 'closeup') {
+            const st = currentFocusEntry();
+            const tx = st ? st.x : 0;
+            rig.dTarget.set(tx, 1.28, -0.22);
+            rig.dTheta = 0.44; rig.dPhi = 1.12; rig.dRadius = isMobile() ? 6.2 : 5.1;
+        }
+    }
+
+    function currentFocusEntry() {
+        const ic = B.getInspectCell();
+        if (ic != null) {
+            const found = stationEntries.find(e => e.roomN === ic);
+            if (found) return found;
+        }
+        const L = B.getLineState();
+        if (L) {
+            const st = B.activeRobotStation(L.stations.filter(s => s.gate), B.lineMetrics());
+            if (st) return stationEntries.find(e => e.roomN === st.rm.n) || stationEntries[0];
+        }
+        return stationEntries[0] || null;
+    }
+
+    function flyToStation(roomN) {
+        const entry = stationEntries.find(e => e.roomN === roomN);
+        if (!entry) return;
+        rig.autoOrbit = false;
+        if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
+        rig.preset = 'closeup';
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === 'closeup'));
+        rig.dTarget.set(entry.x, 1.28, -0.22);
+        rig.dTheta = 0.44;
+        rig.dPhi = 1.12;
+        rig.dRadius = isMobile() ? 6.2 : 5.1;
+    }
+
+    /* ---- Pointer & Multi-Touch Gestures + Raycast Picking ---- */
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const activePointers = new Map();
+    let dragMode = null, downX = 0, downY = 0, movedDist = 0, lastPinchDist = 0, lastMidX = 0, lastMidY = 0;
+
+    function panByScreen(dx, dy) {
+        const panSpeed = rig.dRadius * 0.0014;
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        const fwd = new THREE.Vector3(right.z, 0, -right.x).normalize();
+        rig.dTarget.addScaledVector(right, -dx * panSpeed);
+        rig.dTarget.addScaledVector(fwd, -dy * panSpeed);
+        rig.dTarget.x = Math.max(-lineHalfSpan - 3, Math.min(lineHalfSpan + 3, rig.dTarget.x));
+        rig.dTarget.z = Math.max(-6, Math.min(6, rig.dTarget.z));
+    }
+
+    webglCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    webglCanvas.addEventListener('pointerdown', e => {
+        webglCanvas.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        rig.autoOrbit = false;
+        if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
+        if (activePointers.size === 1) {
+            downX = e.clientX; downY = e.clientY; movedDist = 0;
+            dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+        } else if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            lastMidX = (pts[0].x + pts[1].x) * 0.5;
+            lastMidY = (pts[0].y + pts[1].y) * 0.5;
+            dragMode = 'pinch';
+        }
+    });
+
+    webglCanvas.addEventListener('pointermove', e => {
+        const prev = activePointers.get(e.pointerId);
+        if (!prev) return;
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        prev.x = e.clientX; prev.y = e.clientY;
+        movedDist += Math.hypot(dx, dy);
+
+        if (activePointers.size === 1) {
+            if (dragMode === 'orbit') {
+                rig.dTheta -= dx * 0.0065;
+                rig.dPhi = Math.max(0.18, Math.min(1.48, rig.dPhi - dy * 0.0055));
+            } else if (dragMode === 'pan') {
+                panByScreen(dx, dy);
+            }
+        } else if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const midX = (pts[0].x + pts[1].x) * 0.5;
+            const midY = (pts[0].y + pts[1].y) * 0.5;
+            if (lastPinchDist > 0) {
+                rig.dRadius = Math.max(3.2, Math.min(62, rig.dRadius * (lastPinchDist / Math.max(8, dist))));
+            }
+            panByScreen(midX - lastMidX, midY - lastMidY);
+            lastPinchDist = dist; lastMidX = midX; lastMidY = midY;
+        }
+    });
+
+    function onPointerEnd(e) {
+        const wasTap = activePointers.size === 1 && movedDist < 7 && dragMode === 'orbit';
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) dragMode = null;
+        if (wasTap && pickTargets.length) {
+            const rect = webglCanvas.getBoundingClientRect();
+            pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNdc, camera);
+            /* Make hitboxes temporarily visible to raycaster */
+            for (let k = 0; k < pickTargets.length; k++) pickTargets[k].visible = true;
+            const hits = raycaster.intersectObjects(pickTargets, false);
+            for (let k = 0; k < pickTargets.length; k++) pickTargets[k].visible = false;
+            if (hits.length && hits[0].object.userData.roomN != null) {
+                const rn = hits[0].object.userData.roomN;
+                B.setInspectCell(rn, false);
+                flyToStation(rn);
+            }
+        }
+    }
+    webglCanvas.addEventListener('pointerup', onPointerEnd);
+    webglCanvas.addEventListener('pointercancel', onPointerEnd);
+    webglCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.10 : 0.91;
+        rig.dRadius = Math.max(3.2, Math.min(62, rig.dRadius * factor));
+    }, { passive: false });
+
+    /* ---- Resize & Visibility Handling ---- */
+    let active3d = true;
+    let inViewport = true;
+    let lastW = 0, lastH = 0;
+
+    function syncSize3D() {
+        const w = Math.max(300, Math.round(stage3d.clientWidth || container.clientWidth || 960));
+        const h = Math.max(240, Math.round(stage3d.clientHeight || (w * 1260 / 1960)));
+        if (w === lastW && h === lastH) return;
+        lastW = w; lastH = h;
+        const maxDpr = isMobile() ? 1.5 : 2;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            inViewport = entries[0] ? entries[0].isIntersecting : true;
+        }, { threshold: 0.02 }).observe(stage3d);
+    }
+    window.addEventListener('resize', () => { if (active3d) syncSize3D(); });
+
+    /* ---- HUD & Mode Switching ---- */
+    function setMode3D(on) {
+        active3d = !!on;
+        container.classList.toggle('is-3d', active3d);
+        if (btnMode3d) btnMode3d.classList.toggle('is-on', active3d);
+        if (btnMode2d) btnMode2d.classList.toggle('is-on', !active3d);
+        if (active3d) {
+            syncSize3D();
+        } else {
+            B.redraw2d();
+        }
+    }
+    if (btnMode3d) btnMode3d.addEventListener('click', () => setMode3D(true));
+    if (btnMode2d) btnMode2d.addEventListener('click', () => setMode3D(false));
+    if (switch3dBtn) switch3dBtn.addEventListener('click', () => setMode3D(true));
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+        btn.addEventListener('click', () => setPreset(btn.dataset.cam));
+    });
+    if (btnOrbit3d) {
+        btnOrbit3d.addEventListener('click', () => {
+            rig.autoOrbit = !rig.autoOrbit;
+            btnOrbit3d.classList.toggle('is-on', rig.autoOrbit);
+            btnOrbit3d.setAttribute('aria-pressed', rig.autoOrbit ? 'true' : 'false');
+        });
+    }
+
+    /* ---- Frame Telemetry & Render Tick ---- */
+    let fpsSmooth = 60, lastHudTick = 0, lastLabelTick = 0;
+    const perfStats = { avgDrawMs: 0, draws: 0, calls: 0, tris: 0 };
+
+    function renderFrame(dt, mtr) {
+        if (!active3d || !inViewport) return;
+        const L = B.getLineState();
+        if (!L || !L.stations.length) return;
+        const gates = L.stations.filter(s => s.gate);
+        if (!gates.length) return;
+
+        const key = B.getParams().seed + ':' + gates.length;
+        if (builtKey !== key) {
+            builtKey = key;
+            rebuildLine3D(gates);
+            setPreset(rig.preset || 'overview');
+            rig.theta = rig.dTheta; rig.phi = rig.dPhi; rig.radius = rig.dRadius;
+            rig.target.copy(rig.dTarget);
+        }
+        syncSize3D();
+
+        const t0 = performance.now();
+
+        /* 1. Camera damping & auto-orbit */
+        if (rig.autoOrbit) rig.dTheta += dt * 0.18;
+        const damp = 1 - Math.exp(-8.5 * Math.max(0.001, dt));
+        rig.theta += (rig.dTheta - rig.theta) * damp;
+        rig.phi += (rig.dPhi - rig.phi) * damp;
+        rig.radius += (rig.dRadius - rig.radius) * damp;
+        rig.target.lerp(rig.dTarget, damp);
+        applyCameraImmediate();
+
+        /* 2. Animate Overhead 5-Ton Bridge Crane & Conveyor Rollers */
+        if (craneGroup) {
+            craneGroup.position.x = Math.sin(L.sim * 0.08 + B.getParams().seed * 0.13) * (lineHalfSpan * 0.72);
+        }
+        if (rollerInst && rollerMatrices.length) {
+            const rollAng = L.beltPos * 0.16;
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), Math.PI / 2);
+            const spinQ = new THREE.Quaternion().setFromAxisAngle(_zAxis, rollAng);
+            _q.multiply(spinQ);
+            for (let r = 0; r < rollerMatrices.length; r++) {
+                _m4.compose(_v3.set(rollerMatrices[r], CONV_Y - 0.01, CONV_Z), _q, _s.set(0.065, 0.88, 0.065));
+                rollerInst.setMatrixAt(r, _m4);
+            }
+            rollerInst.instanceMatrix.needsUpdate = true;
+        }
+
+        /* 3. Update All 6-Axis Articulated Robots, Stack Lights, EOAT FX & Weld Sparks */
+        const focusSt = B.activeRobotStation(gates, mtr);
+        const focusRoom = focusSt ? focusSt.rm.n : -1;
+        let sparkIdx = 0;
+        let partIdx = 0;
+
+        for (let i = 0; i < stationEntries.length; i++) {
+            const ent = stationEntries[i];
+            const st = gates[i];
+            if (!st) continue;
+            const m = L.machines.get(st.rm.n);
+            const tel = B.robotCellTelemetry(st, m);
+            const rb = ent.robot;
+
+            /* Exact DH Joint Angles from our existing closed-form Pieper IK + S-curve engine */
+            rb.j1Pivot.rotation.y = tel.q[0];
+            rb.j2Pivot.rotation.z = -tel.q[1];
+            rb.j3Pivot.rotation.z = -tel.q[2];
+            rb.j4Pivot.rotation.y = tel.q[3];
+            rb.j5Pivot.rotation.z = -tel.q[4];
+            rb.j6Pivot.rotation.y = tel.q[5];
+
+            /* Arm material state */
+            const modeKey = tel.down ? 'fault' : (tel.dcsHold || tel.degraded || tel.mode === 'setup' ? 'derate' : (tel.mode === 'starve' ? 'idle' : 'run'));
+            if (ent.lastMatMode !== modeKey) {
+                ent.lastMatMode = modeKey;
+                const mat = modeKey === 'fault' ? MAT.fanucFlt : (modeKey === 'idle' ? MAT.fanucIdle : (modeKey === 'derate' ? MAT.fanucDer : MAT.fanucRun));
+                for (let k = 0; k < rb.paintable.length; k++) rb.paintable[k].material = mat;
+                ent.lensG.material = modeKey === 'run' ? MAT.lampRun : MAT.lampOff;
+                ent.lensA.material = modeKey === 'derate' ? MAT.lampDer : MAT.lampOff;
+                ent.lensR.material = modeKey === 'fault' ? MAT.lampFlt : MAT.lampOff;
+            }
+
+            /* Focus floor ring */
+            const isFocus = st.rm.n === focusRoom;
+            ent.focusRing.visible = isFocus;
+            if (isFocus) ent.focusRing.material = tel.down ? MAT.focusFlt : MAT.focusRing;
+
+            /* EOAT live process effects & ballistic weld sparks */
+            if (rb.fxMesh) {
+                rb.fxMesh.visible = !!(tel.working && !tel.down && !tel.dcsHold);
+                if (rb.fxMesh.visible && ent.prog === 'WELD') {
+                    const flk = 0.8 + 0.45 * Math.sin(L.sim * 42 + i * 2.1);
+                    rb.fxMesh.scale.set(0.14 * flk, 0.14 * flk, 0.14 * flk);
+                    rb.tcpLocal.getWorldPosition(_v3);
+                    for (let sp = 0; sp < 8 && sparkIdx < MAX_SPARKS; sp++) {
+                        const ph = ((L.sim * 3.8 + sp * 0.17 + i * 0.31) % 1);
+                        const ang = sp * 2.399 + i;
+                        const spd = 0.55 + (sp % 3) * 0.25;
+                        const sx = _v3.x + Math.cos(ang) * spd * ph;
+                        const sz = _v3.z + Math.sin(ang) * spd * ph;
+                        const sy = Math.max(0.05, _v3.y + 0.32 * ph - 1.45 * ph * ph);
+                        const szS = (1 - ph) * 0.045;
+                        _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.2));
+                        sparkInst.setMatrixAt(sparkIdx++, _m4);
+                    }
+                } else if (rb.fxMesh.visible && ent.prog === 'ASSY') {
+                    rb.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
+                }
+            }
+            if (rb.heldMesh) {
+                rb.heldMesh.visible = !!tel.holding;
+                if (tel.holding) rb.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
+            }
+
+            /* Seated BIW Skillet Part in station fixture while working / blocked / down */
+            if (m && m.busy && !tel.holding && partIdx < MAX_PARTS) {
+                const p = partPool[partIdx++];
+                p.visible = true;
+                p.position.set(ent.x, CONV_Y + 0.03, CONV_Z);
+                const sm = m.busy.sku === 'B' ? MAT.skuB : (m.busy.sku === 'C' ? MAT.skuC : MAT.skuA);
+                const scB = m.busy.sku === 'B' ? 1.12 : (m.busy.sku === 'C' ? 0.88 : 1.0);
+                p.userData.body.scale.set(scB, scB, scB);
+                for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
+            }
+            /* Queued supermarket parts waiting upstream of station */
+            if (m && m.queue && m.queue.length) {
+                for (let qi = 0; qi < m.queue.length && partIdx < MAX_PARTS; qi++) {
+                    const p = partPool[partIdx++];
+                    p.visible = true;
+                    p.position.set(ent.x - 1.05 - qi * 0.85, CONV_Y + 0.03, CONV_Z);
+                    const qSku = m.queue[qi].sku;
+                    const sm = qSku === 'B' ? MAT.skuB : (qSku === 'C' ? MAT.skuC : MAT.skuA);
+                    p.userData.body.scale.set(1, 1, 1);
+                    for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
+                }
+            }
+        }
+
+        /* 4. In-Transit & Exiting Automotive BIW Skillet Parts on Conveyor */
+        for (let k = 0; k < L.inTransit.length && partIdx < MAX_PARTS; k++) {
+            const tr = L.inTransit[k];
+            const fromE = stationEntries[tr.fromI], toE = stationEntries[tr.toI];
+            if (!fromE || !toE) continue;
+            const frac = Math.max(0, Math.min(1, tr.elapsed / Math.max(0.01, tr.dur)));
+            const p = partPool[partIdx++];
+            p.visible = true;
+            p.position.set(fromE.x + (toE.x - fromE.x) * frac, CONV_Y + 0.03, CONV_Z);
+            const sm = tr.part.sku === 'B' ? MAT.skuB : (tr.part.sku === 'C' ? MAT.skuC : MAT.skuA);
+            p.userData.body.scale.set(1, 1, 1);
+            for (let j = 0; j < p.userData.meshes.length; j++) p.userData.meshes[j].material = sm;
+        }
+        for (let k = 0; k < L.exiting.length && partIdx < MAX_PARTS; k++) {
+            const ex = L.exiting[k];
+            const fromE = stationEntries[ex.fromI];
+            if (!fromE) continue;
+            const frac = Math.max(0, Math.min(1, ex.elapsed / Math.max(0.01, ex.dur)));
+            const p = partPool[partIdx++];
+            p.visible = true;
+            p.position.set(fromE.x + 1.1 + frac * 1.9, CONV_Y + 0.03, CONV_Z);
+        }
+        for (let k = partIdx; k < MAX_PARTS; k++) partPool[k].visible = false;
+
+        /* Hide unused spark instances */
+        _m4.makeScale(0, 0, 0);
+        for (let s = sparkIdx; s < MAX_SPARKS; s++) sparkInst.setMatrixAt(s, _m4);
+        sparkInst.instanceMatrix.needsUpdate = true;
+
+        /* 5. Live DCS Space Check Interference Planes */
+        const activeDcs = new Set((L.activeDcsZones || []).map(z => z.idx));
+        for (let d = 0; d < dcsPlanes.length; d++) {
+            dcsPlanes[d].mesh.material = activeDcs.has(dcsPlanes[d].idx) ? MAT.dcsHold : MAT.dcsClear;
+        }
+
+        /* 6. Render WebGL Frame */
+        renderer.render(scene, camera);
+        const drawMs = performance.now() - t0;
+        perfStats.draws++;
+        perfStats.avgDrawMs = perfStats.avgDrawMs * 0.92 + drawMs * 0.08;
+        perfStats.calls = renderer.info.render.calls;
+        perfStats.tris = renderer.info.render.triangles;
+        if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
+
+        /* 7. Project Floating 3D→2D Station Callouts (throttled cleanly to ~30Hz on mobile) */
+        const now = performance.now();
+        if (now - lastLabelTick >= (isMobile() ? 36 : 18)) {
+            lastLabelTick = now;
+            const w = lastW, h = lastH;
+            const denseMobile = isMobile() && rig.radius > 16;
+            for (let i = 0; i < stationEntries.length; i++) {
+                const ent = stationEntries[i];
+                const st = gates[i];
+                const m = L.machines.get(st.rm.n);
+                const isFocus = st.rm.n === focusRoom;
+                const isFault = m && (m.down || m.mode === 'andon');
+                const isDcs = !!(m && m.dcsHold);
+                const isDerate = !isFault && (isDcs || st.degraded || (m && m.mode === 'setup'));
+                const isIdle = !isFault && !isDerate && (!m || m.mode === 'starve');
+
+                /* On small phones zoomed way out, show focus + faults + every 2nd cell to prevent overlap */
+                const show = !denseMobile || isFocus || isFault || isDerate || (i % 2 === 0);
+                _v3.copy(ent.anchor).project(camera);
+                if (!show || _v3.z > 1 || _v3.x < -1.05 || _v3.x > 1.05 || _v3.y < -1.05 || _v3.y > 1.05) {
+                    ent.lbl.style.display = 'none';
+                    continue;
+                }
+                const sx = (_v3.x * 0.5 + 0.5) * w;
+                const sy = (-_v3.y * 0.5 + 0.5) * h;
+                ent.lbl.style.display = 'inline-flex';
+                ent.lbl.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-100%)';
+
+                const cls = 'lbl3d' + (isFocus ? ' is-focus' : '') + (isFault ? ' is-fault' : (isDerate ? ' is-derate' : (isIdle ? ' is-idle' : '')));
+                if (ent.lastStateCls !== cls) { ent.lbl.className = cls; ent.lastStateCls = cls; }
+                const sub = isFault ? (st.faultCode || 'FAULT') : (isDcs ? 'DCS HOLD' : (isDerate ? 'DERATE' : (isIdle ? 'IDLE' : 'RUN')));
+                if (ent.lastSubTxt !== sub) { ent.lblSub.textContent = sub; ent.lastSubTxt = sub; }
+            }
+        }
+
+        /* 8. Update HUD Stats (~4Hz) */
+        if (now - lastHudTick >= 250) {
+            lastHudTick = now;
+            if (hudStat) {
+                hudStat.innerHTML = '<strong>' + Math.round(fpsSmooth) + ' FPS</strong> · ' + perfStats.calls + ' calls · SAMPLE DATA';
+            }
+            if (hudFocus && focusSt && focusSt.rel) {
+                hudFocus.textContent = focusSt.rel.stnId + ' ' + focusSt.rm.program + ' · ' + focusSt.rel.prof.robot.replace('FANUC ', '');
+            }
+        }
+    }
+
+    /* ---- High-Resolution 1960×1260 Architectural PNG Export from 3D WebGL ---- */
+    function exportPng(seed, mtr) {
+        const EW = 1960, EH = 1260;
+        const prevW = lastW, prevH = lastH, prevAspect = camera.aspect;
+        const prevDpr = renderer.getPixelRatio();
+        renderer.setPixelRatio(1);
+        renderer.setSize(EW, EH, false);
+        camera.aspect = EW / EH;
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+
+        const out = document.createElement('canvas');
+        out.width = EW; out.height = EH;
+        const octx = out.getContext('2d');
+        octx.drawImage(webglCanvas, 0, 0, EW, EH);
+
+        /* Subtle Atelier architectural title block band along bottom */
+        octx.fillStyle = 'rgba(252,251,248,0.92)';
+        octx.fillRect(0, EH - 54, EW, 54);
+        octx.strokeStyle = '#181b1f';
+        octx.lineWidth = 1.5;
+        octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
+        octx.fillStyle = '#181b1f';
+        octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
+        octx.fillText('MAINTENANCE OS  ·  3D FANUC GIGAFACTORY LINE', 36, EH - 21);
+        octx.fillStyle = '#525860';
+        octx.font = '500 15px "Space Mono", monospace';
+        octx.textAlign = 'right';
+        octx.fillText('SEED ' + seed + '  ·  OEE ' + Math.round((mtr.oee || 0) * 100) + '%  ·  TAKT ' + (mtr.takt || 14.7).toFixed(1) + 'S  ·  SAMPLE PLANT DATA', EW - 36, EH - 21);
+
+        /* Restore live viewport immediately */
+        renderer.setPixelRatio(prevDpr);
+        renderer.setSize(prevW || 960, prevH || 617, false);
+        camera.aspect = prevAspect;
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+
+        out.toBlob(blob => {
+            if (!blob) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = B.exportName('Line 3D', seed);
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }, 'image/png');
+    }
+
+    /* ---- Expose 3D Controller API ---- */
+    window.__maint3d = {
+        isActive: () => active3d,
+        setMode3D,
+        setPreset,
+        flyToStation,
+        renderFrame,
+        exportPng,
+        getStats: () => ({
+            active: active3d,
+            fps: Math.round(fpsSmooth),
+            avgDrawMs: +perfStats.avgDrawMs.toFixed(2),
+            calls: perfStats.calls,
+            tris: perfStats.tris,
+            stations: stationEntries.length,
+            preset: rig.preset,
+        }),
+    };
+
+    /* Activate 3D Gigafactory Line as the default hero view! */
+    setMode3D(true);
+})();
 </script>
 </body>
 </html>

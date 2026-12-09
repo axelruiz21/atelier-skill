@@ -895,7 +895,7 @@
     <main class="stage">
         <div id="canvas-container">
             <div class="mode2d-bar" id="mode2dBar">
-                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Gigafactory Line</button>
+                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Atelier Line 01</button>
             </div>
             <div id="stage3d" aria-label="Interactive 3D Fanuc robot manufacturing line">
                 <canvas id="webgl3d"></canvas>
@@ -8001,7 +8001,7 @@ window.addEventListener('resize', () => {
     resizeTimer = setTimeout(() => { syncCanvasSize(false); }, 120);
 });
 
-/* Bridge for MODULE 11 (Three.js 3D Gigafactory Line ES Module) */
+/* Bridge for MODULE 11 (Three.js 3D Atelier Line 01 ES Module) */
 window.__maintBridge = {
     getLineState: () => lineState,
     getRelModel: () => reliabilityModel,
@@ -8043,7 +8043,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 else boot();
 </script>
 
-<!-- ================= MODULE 11 · THREE.JS 3D GIGAFACTORY LINE ================= -->
+<!-- ================= MODULE 11 · THREE.JS 3D ATELIER LINE 01 ================= -->
 <script type="module">
 (async function initMaintenance3D() {
     const container = document.getElementById('canvas-container');
@@ -8259,14 +8259,26 @@ else boot();
         lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.55, roughness: 0.24 }),
         lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.75, roughness: 0.24 }),
         arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffd27d, transparent: true, opacity: 0.94 }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.75 }),
+        plasmaArc: new THREE.MeshBasicMaterial({ color: 0x92f4ff, transparent: true, opacity: 0.94 }),
+        plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xff9d47, transparent: true, opacity: 0.90 }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xffcf5a, transparent: true, opacity: 0.88 }),
+        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.80 }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
-        scanBeam:  new THREE.MeshBasicMaterial({ color: 0x3b8c7a, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
+        sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
+        scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
+        holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
+        laserGlass:new THREE.MeshStandardMaterial({ color: 0x1d342f, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
+        cleanGlass:new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
+        cobotWhite:new THREE.MeshStandardMaterial({ color: 0xe9e6dd, roughness: 0.42, metalness: 0.08 }),
+        cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.35, metalness: 0.18 }),
+        granite:   new THREE.MeshStandardMaterial({ color: 0x2c3238, roughness: 0.22, metalness: 0.14 }),
+        amrBody:   new THREE.MeshStandardMaterial({ color: 0xd8d4c9, roughness: 0.44, metalness: 0.16 }),
+        amrLidar:  new THREE.MeshBasicMaterial({ color: 0x3f9c84, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
         dcsClear:  new THREE.MeshBasicMaterial({ color: 0x525860, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
         dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }),
         focusRing: new THREE.MeshBasicMaterial({ color: 0x181b1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
         focusFlt:  new THREE.MeshBasicMaterial({ color: 0xa33226, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
-        spark:     new THREE.MeshBasicMaterial({ color: 0xffc456 }),
+        spark:     new THREE.MeshBasicMaterial({ color: 0xffc85c }),
     };
 
     /* Floor-painted station bay stencil texture generator (cached per station label) */
@@ -8292,7 +8304,7 @@ else boot();
         return mat;
     }
 
-    /* ---- Shared Unit Geometries + Zero-Dependency Static Box Merger ---- */
+    /* ---- Shared Unit Geometries + Generalized Static Primitive Merger (Box + Cylinder!) ---- */
     const GEO = {
         box:      new THREE.BoxGeometry(1, 1, 1),
         cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
@@ -8303,7 +8315,7 @@ else boot();
         plane:    new THREE.PlaneGeometry(1, 1),
     };
 
-    function mergeBoxGeos(specs) {
+    function mergePrimGeos(specs) {
         const pos = [], norm = [], idx = [];
         let vOff = 0;
         const m4 = new THREE.Matrix4();
@@ -8312,11 +8324,12 @@ else boot();
         const v3 = new THREE.Vector3();
         const sc = new THREE.Vector3();
         const nMat = new THREE.Matrix3();
-        const basePos = GEO.box.attributes.position;
-        const baseNorm = GEO.box.attributes.normal;
-        const baseIdx = GEO.box.index;
         for (let s = 0; s < specs.length; s++) {
             const sp = specs[s];
+            const src = sp.t === 'cyl' ? GEO.cyl : (sp.t === 'cylLow' ? GEO.cylLow : GEO.box);
+            const basePos = src.attributes.position;
+            const baseNorm = src.attributes.normal;
+            const baseIdx = src.index;
             eul.set(sp.rx || 0, sp.ry || 0, sp.rz || 0);
             q.setFromEuler(eul);
             m4.compose(v3.set(sp.px || 0, sp.py || 0, sp.pz || 0), q, sc.set(sp.sx, sp.sy, sp.sz));
@@ -8337,8 +8350,27 @@ else boot();
         return g;
     }
 
+    function createStaticBatch() {
+        const buckets = new Map();
+        return {
+            add(matKey, spec) {
+                if (!buckets.has(matKey)) buckets.set(matKey, []);
+                buckets.get(matKey).push(spec);
+            },
+            flush(parent, castShadow) {
+                buckets.forEach((specs, matKey) => {
+                    if (!specs.length || !MAT[matKey]) return;
+                    const m = new THREE.Mesh(mergePrimGeos(specs), MAT[matKey]);
+                    m.castShadow = !!castShadow && matKey !== 'laserGlass' && matKey !== 'cleanGlass';
+                    m.receiveShadow = matKey !== 'laserGlass' && matKey !== 'cleanGlass';
+                    parent.add(m);
+                });
+            },
+        };
+    }
+
     /* Pre-merged BIW EV Skateboard Lower & Upper Greenhouse Geometries (2 draw calls instead of 12!) */
-    const BIW_LOWER_GEO = mergeBoxGeos([
+    const BIW_LOWER_GEO = mergePrimGeos([
         { sx: 0.78, sy: 0.04,  sz: 0.56, px: 0,     py: 0.02,  pz: 0 },
         { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz: -0.27 },
         { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz:  0.27 },
@@ -8346,7 +8378,7 @@ else boot();
         { sx: 0.09, sy: 0.145, sz: 0.54, px:  0.33, py: 0.085, pz: 0 },
         { sx: 0.58, sy: 0.10,  sz: 0.15, px: 0,     py: 0.075, pz: 0 },
     ]);
-    const BIW_UPPER_GEO = mergeBoxGeos([
+    const BIW_UPPER_GEO = mergePrimGeos([
         { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz: -0.26 },
         { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz:  0.26 },
         { sx: 0.045, sy: 0.22,  sz: 0.045, px:  0.24, py: 0.20, pz: -0.26, rz:  0.42 },
@@ -8357,6 +8389,136 @@ else boot();
         { sx: 0.045, sy: 0.22,  sz: 0.045, px: -0.26, py: 0.20, pz:  0.26, rz: -0.36 },
         { sx: 0.06,  sy: 0.035, sz: 0.54,  px: -0.02, py: 0.32, pz:  0 },
     ]);
+
+    /* ---- Pre-merged Advanced EOAT Geometries (1-2 draw calls each!) ---- */
+    const EOAT_GEOS = {
+        atcPlate: mergePrimGeos([
+            { t: 'cyl', sx: 0.16, sy: 0.035, sz: 0.16, py: 0.035 },
+            { t: 'cylLow', sx: 0.04, sy: 0.04, sz: 0.04, px: 0.07, py: 0.045 },
+            { t: 'cylLow', sx: 0.04, sy: 0.04, sz: 0.04, px: -0.07, py: 0.045 },
+        ]),
+        vacuumSpider: {
+            frame: mergePrimGeos([
+                { sx: 0.44, sy: 0.04, sz: 0.06, py: 0.09 },
+                { sx: 0.05, sy: 0.04, sz: 0.34, px: -0.18, py: 0.09 },
+                { sx: 0.05, sy: 0.04, sz: 0.34, px:  0.18, py: 0.09 },
+                { sx: 0.05, sy: 0.04, sz: 0.34, px:  0.00, py: 0.09 },
+            ]),
+            cups: mergePrimGeos([
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px: -0.18, py: 0.14, pz: -0.14 },
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px: -0.18, py: 0.14, pz:  0.14 },
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.18, py: 0.14, pz: -0.14 },
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.18, py: 0.14, pz:  0.14 },
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.00, py: 0.14, pz: -0.14 },
+                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.00, py: 0.14, pz:  0.14 },
+            ]),
+        },
+        jawGripper: {
+            body: mergePrimGeos([
+                { sx: 0.28, sy: 0.07, sz: 0.12, py: 0.08 },
+                { sx: 0.04, sy: 0.16, sz: 0.07, px: -0.11, py: 0.18 },
+                { sx: 0.04, sy: 0.16, sz: 0.07, px:  0.11, py: 0.18 },
+            ]),
+        },
+        plasma: {
+            body: mergePrimGeos([
+                { t: 'cyl', sx: 0.10, sy: 0.16, sz: 0.10, py: 0.11 },
+                { sx: 0.07, sy: 0.08, sz: 0.14, px: -0.05, py: 0.11 },
+            ]),
+            tip: mergePrimGeos([
+                { t: 'cyl', sx: 0.07, sy: 0.08, sz: 0.07, py: 0.22 },
+                { t: 'cylLow', sx: 0.032, sy: 0.07, sz: 0.032, py: 0.28 },
+            ]),
+        },
+        hemRoller: {
+            body: mergePrimGeos([
+                { sx: 0.14, sy: 0.14, sz: 0.10, py: 0.11 },
+                { t: 'cyl', sx: 0.12, sy: 0.09, sz: 0.12, py: 0.22, rx: Math.PI / 2 },
+            ]),
+        },
+        fiberLaser: {
+            body: mergePrimGeos([
+                { sx: 0.13, sy: 0.18, sz: 0.13, py: 0.12 },
+                { t: 'cyl', sx: 0.08, sy: 0.14, sz: 0.08, px: -0.08, py: 0.11, rz: 0.4 },
+            ]),
+            tip: mergePrimGeos([
+                { t: 'cyl', sx: 0.10, sy: 0.06, sz: 0.10, py: 0.23 },
+                { t: 'cylLow', sx: 0.045, sy: 0.08, sz: 0.045, py: 0.29 },
+            ]),
+        },
+        servoSpot: {
+            frame: mergePrimGeos([
+                { sx: 0.10, sy: 0.28, sz: 0.10, px: -0.04, py: 0.15 },
+                { sx: 0.26, sy: 0.07, sz: 0.09, px:  0.06, py: 0.27 },
+                { sx: 0.26, sy: 0.07, sz: 0.09, px:  0.06, py: 0.09 },
+                { t: 'cyl', sx: 0.09, sy: 0.16, sz: 0.09, px: 0.14, py: 0.06 },
+            ]),
+            copper: mergePrimGeos([
+                { t: 'cylLow', sx: 0.042, sy: 0.08, sz: 0.042, px: 0.16, py: 0.22 },
+                { t: 'cylLow', sx: 0.042, sy: 0.08, sz: 0.042, px: 0.16, py: 0.14 },
+            ]),
+        },
+        galvoLaser: {
+            body: mergePrimGeos([
+                { sx: 0.16, sy: 0.14, sz: 0.16, py: 0.11 },
+                { sx: 0.18, sy: 0.09, sz: 0.12, px: 0.04, py: 0.20, rz: -0.25 },
+            ]),
+            lens: mergePrimGeos([
+                { t: 'cyl', sx: 0.10, sy: 0.05, sz: 0.10, px: 0.06, py: 0.25 },
+            ]),
+        },
+        nutrunner: {
+            body: mergePrimGeos([
+                { t: 'cyl', sx: 0.075, sy: 0.24, sz: 0.075, px: -0.05, py: 0.15 },
+                { t: 'cyl', sx: 0.075, sy: 0.24, sz: 0.075, px:  0.05, py: 0.15 },
+                { sx: 0.20, sy: 0.06, sz: 0.09, py: 0.08 },
+                { sx: 0.18, sy: 0.03, sz: 0.035, px: 0.12, py: 0.12 },
+            ]),
+        },
+        sprRiveter: {
+            body: mergePrimGeos([
+                { sx: 0.09, sy: 0.26, sz: 0.09, px: -0.06, py: 0.16 },
+                { sx: 0.22, sy: 0.06, sz: 0.08, px:  0.04, py: 0.27 },
+                { sx: 0.22, sy: 0.06, sz: 0.08, px:  0.04, py: 0.10 },
+            ]),
+        },
+        sealer: {
+            body: mergePrimGeos([
+                { t: 'cyl', sx: 0.08, sy: 0.22, sz: 0.08, px: -0.04, py: 0.13 },
+                { t: 'cyl', sx: 0.08, sy: 0.22, sz: 0.08, px:  0.04, py: 0.13 },
+                { t: 'cylLow', sx: 0.035, sy: 0.10, sz: 0.035, py: 0.27 },
+            ]),
+        },
+        ecobell: {
+            body: mergePrimGeos([
+                { sx: 0.10, sy: 0.16, sz: 0.10, py: 0.11 },
+                { t: 'cyl', sx: 0.11, sy: 0.08, sz: 0.11, py: 0.22 },
+            ]),
+        },
+        visionScan: {
+            body: mergePrimGeos([
+                { sx: 0.30, sy: 0.08, sz: 0.10, py: 0.10 },
+                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px: -0.10, py: 0.15 },
+                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px:  0.10, py: 0.15 },
+                { sx: 0.09, sy: 0.05, sz: 0.08, py: 0.15 },
+            ]),
+        },
+        ultrasonic: {
+            body: mergePrimGeos([
+                { sx: 0.12, sy: 0.14, sz: 0.10, py: 0.11 },
+                { t: 'cylLow', sx: 0.045, sy: 0.10, sz: 0.045, py: 0.22 },
+            ]),
+        },
+        forkPack: {
+            body: mergePrimGeos([
+                { sx: 0.50, sy: 0.05, sz: 0.07, py: 0.09 },
+                { sx: 0.04, sy: 0.20, sz: 0.06, px: -0.22, py: 0.18 },
+                { sx: 0.04, sy: 0.20, sz: 0.06, px:  0.22, py: 0.18 },
+                { sx: 0.04, sy: 0.20, sz: 0.06, px: -0.07, py: 0.18 },
+                { sx: 0.04, sy: 0.20, sz: 0.06, px:  0.07, py: 0.18 },
+            ]),
+        },
+    };
 
     /* ---- Scene Containers ---- */
     const worldGroup = new THREE.Group();
@@ -8414,12 +8576,17 @@ else boot();
     }
     for (let i = 0; i < MAX_PARTS; i++) partPool.push(buildSkilletPart());
 
-    /* Instanced ballistic weld sparks (1 draw call for entire line!) */
-    const MAX_SPARKS = 96;
+    /* Instanced ballistic weld & plasma sparks (1 draw call for entire line!) */
+    const MAX_SPARKS = 144;
     const sparkInst = new THREE.InstancedMesh(GEO.box, MAT.spark, MAX_SPARKS);
     sparkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     sparkInst.frustumCulled = false;
     scene.add(sparkInst);
+
+    /* Autonomous Mobile Robot (AMR / AGV) logistics fleet state */
+    let amrFleet = [];
+    let detailLodGroup = null;
+    let infeedParts = [];
 
     /* Scratch objects (zero per-frame allocations) */
     const _m4 = new THREE.Matrix4();
@@ -8429,211 +8596,332 @@ else boot();
     const _s = new THREE.Vector3();
     const _zAxis = new THREE.Vector3(0, 0, 1);
 
-    /* ---- Build One Articulated 6-Axis Fanuc Robot (True DH Scaling) ---- */
-    function buildFanuc3D(fam, prog, roomN) {
-        const root = new THREE.Group();
-        /* Rotate -90 deg around Y so local +X faces +Z (straight toward the conveyor!) */
-        root.rotation.y = -Math.PI / 2;
-
-        /* Normalize OEM DH dimensions into clean ~1.0–1.25 scale for architectural harmony */
-        const d1 = Math.max(0.52, Math.min(0.74, (fam.dhMm.D1 || 650) / 1000));
-        const a1 = Math.max(0.14, Math.min(0.32, (fam.dhMm.A1 || 260) / 1000));
-        const a2 = Math.max(0.72, Math.min(1.12, (fam.dhMm.A2 || 880) / 1000));
-        const d4 = Math.max(0.66, Math.min(1.06, (fam.dhMm.D4 || 820) / 1000));
-        const d6 = Math.max(0.14, Math.min(0.24, (fam.dhMm.D6 || 180) / 1000));
-        const bulk = fam.payloadMax >= 150 ? 1.12 : (fam.payloadMax <= 20 ? 0.80 : 0.96);
-
-        const paintable = [];
-        const addPart = (parent, geo, mat, sx, sy, sz, px, py, pz, rx, ry, rz, isPaint) => {
+    /* ---- Build Reusable Merged 3D EOAT Assembly + Process Effect Node ---- */
+    function buildEoatMesh(kind) {
+        const g = new THREE.Group();
+        let fxMesh = null, kerfMesh = null, heldMesh = null;
+        const tcp = new THREE.Vector3(0, 0.28, 0);
+        const addM = (geo, mat) => {
             const m = new THREE.Mesh(geo, mat);
-            m.scale.set(sx, sy, sz);
-            m.position.set(px || 0, py || 0, pz || 0);
-            if (rx) m.rotation.x = rx;
-            if (ry) m.rotation.y = ry;
-            if (rz) m.rotation.z = rz;
+            m.castShadow = true;
+            g.add(m);
+            return m;
+        };
+
+        if (kind === 'vacuumSpider') {
+            addM(EOAT_GEOS.vacuumSpider.frame, MAT.slate);
+            addM(EOAT_GEOS.vacuumSpider.cups, MAT.cable);
+            heldMesh = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuA);
+            heldMesh.scale.set(0.42, 0.42, 0.42);
+            heldMesh.position.set(0, 0.21, 0);
+            heldMesh.visible = false;
+            g.add(heldMesh);
+        } else if (kind === 'jawGripper') {
+            addM(EOAT_GEOS.jawGripper.body, MAT.steelDark);
+            heldMesh = new THREE.Mesh(GEO.box, MAT.skuA);
+            heldMesh.scale.set(0.18, 0.08, 0.16);
+            heldMesh.position.set(0, 0.22, 0);
+            heldMesh.visible = false;
+            g.add(heldMesh);
+        } else if (kind === 'plasma') {
+            addM(EOAT_GEOS.plasma.body, MAT.slate);
+            addM(EOAT_GEOS.plasma.tip, MAT.copper);
+            tcp.set(0, 0.34, 0);
+            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.plasmaArc);
+            fxMesh.scale.set(0.036, 0.34, 0.036);
+            fxMesh.position.set(0, 0.46, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+            kerfMesh = new THREE.Mesh(GEO.box, MAT.plasmaKerf);
+            kerfMesh.scale.set(0.24, 0.025, 0.035);
+            kerfMesh.position.set(0, 0.62, 0);
+            kerfMesh.visible = false;
+            g.add(kerfMesh);
+        } else if (kind === 'hemRoller') {
+            addM(EOAT_GEOS.hemRoller.body, MAT.steelDark);
+            fxMesh = new THREE.Mesh(GEO.ring, MAT.lampDer);
+            fxMesh.scale.set(0.14, 0.14, 0.14);
+            fxMesh.rotation.x = Math.PI / 2;
+            fxMesh.position.set(0, 0.27, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'fiberLaser') {
+            addM(EOAT_GEOS.fiberLaser.body, MAT.slate);
+            addM(EOAT_GEOS.fiberLaser.tip, MAT.copper);
+            tcp.set(0, 0.36, 0);
+            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.laserBeam);
+            fxMesh.scale.set(0.022, 0.56, 0.022);
+            fxMesh.position.set(0, 0.58, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+            kerfMesh = new THREE.Mesh(GEO.sphere, MAT.plasmaKerf);
+            kerfMesh.scale.set(0.11, 0.05, 0.11);
+            kerfMesh.position.set(0, 0.85, 0);
+            kerfMesh.visible = false;
+            g.add(kerfMesh);
+        } else if (kind === 'servoSpot') {
+            addM(EOAT_GEOS.servoSpot.frame, MAT.slate);
+            addM(EOAT_GEOS.servoSpot.copper, MAT.copper);
+            tcp.set(0.16, 0.18, 0);
+            fxMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
+            fxMesh.scale.set(0.15, 0.15, 0.15);
+            fxMesh.position.copy(tcp);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'galvoLaser') {
+            addM(EOAT_GEOS.galvoLaser.body, MAT.slateDark);
+            addM(EOAT_GEOS.galvoLaser.lens, MAT.copper);
+            tcp.set(0.06, 0.30, 0);
+            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.galvoBeam);
+            fxMesh.scale.set(0.018, 0.72, 0.018);
+            fxMesh.position.set(0.06, 0.62, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+            kerfMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
+            kerfMesh.scale.set(0.10, 0.10, 0.10);
+            kerfMesh.position.set(0.06, 0.94, 0);
+            kerfMesh.visible = false;
+            g.add(kerfMesh);
+        } else if (kind === 'nutrunner') {
+            addM(EOAT_GEOS.nutrunner.body, MAT.steelDark);
+            fxMesh = new THREE.Mesh(GEO.ring, MAT.lampRun);
+            fxMesh.scale.set(0.16, 0.16, 0.16);
+            fxMesh.rotation.x = Math.PI / 2;
+            fxMesh.position.set(0, 0.29, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'sprRiveter') {
+            addM(EOAT_GEOS.sprRiveter.body, MAT.slate);
+            fxMesh = new THREE.Mesh(GEO.ring, MAT.lampDer);
+            fxMesh.scale.set(0.13, 0.13, 0.13);
+            fxMesh.rotation.x = Math.PI / 2;
+            fxMesh.position.set(0.06, 0.19, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'sealer') {
+            addM(EOAT_GEOS.sealer.body, MAT.slate);
+            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.sealerGlow);
+            fxMesh.scale.set(0.025, 0.24, 0.025);
+            fxMesh.position.set(0, 0.42, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'ecobell') {
+            addM(EOAT_GEOS.ecobell.body, MAT.steel);
+            fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
+            fxMesh.scale.set(0.36, 0.48, 0.36);
+            fxMesh.position.set(0, 0.48, 0);
+            fxMesh.rotation.x = Math.PI;
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'visionScan') {
+            addM(EOAT_GEOS.visionScan.body, MAT.slateDark);
+            fxMesh = new THREE.Mesh(GEO.cone, MAT.scanBeam);
+            fxMesh.scale.set(0.46, 0.52, 0.22);
+            fxMesh.position.set(0, 0.42, 0);
+            fxMesh.rotation.x = Math.PI;
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else if (kind === 'ultrasonic') {
+            addM(EOAT_GEOS.ultrasonic.body, MAT.slate);
+            fxMesh = new THREE.Mesh(GEO.ring, MAT.scanBeam);
+            fxMesh.scale.set(0.20, 0.20, 0.20);
+            fxMesh.rotation.x = Math.PI / 2;
+            fxMesh.position.set(0, 0.28, 0);
+            fxMesh.visible = false;
+            g.add(fxMesh);
+        } else {
+            addM(EOAT_GEOS.forkPack.body, MAT.steelDark);
+            heldMesh = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuCoat);
+            heldMesh.scale.set(0.44, 0.44, 0.44);
+            heldMesh.position.set(0, 0.24, 0);
+            heldMesh.visible = false;
+            g.add(heldMesh);
+        }
+        return { group: g, fxMesh, kerfMesh, heldMesh, tcp, kind };
+    }
+
+    /* ---- Build One Articulated 6-Axis Fanuc / CRX Robot (Merged Links -> ~8 Draw Calls!) ---- */
+    function buildFanuc3D(fam, prog, roomN, opts) {
+        opts = opts || {};
+        const root = new THREE.Group();
+        root.rotation.y = opts.yaw != null ? opts.yaw : -Math.PI / 2;
+        if (opts.inverted) root.rotation.x = Math.PI;
+
+        const d1 = Math.max(0.46, Math.min(0.72, (fam.dhMm.D1 || 650) / 1000)) * (opts.scale || 1);
+        const a1 = Math.max(0.12, Math.min(0.30, (fam.dhMm.A1 || 260) / 1000)) * (opts.scale || 1);
+        const a2 = Math.max(0.60, Math.min(1.08, (fam.dhMm.A2 || 880) / 1000)) * (opts.scale || 1);
+        const d4 = Math.max(0.54, Math.min(1.02, (fam.dhMm.D4 || 820) / 1000)) * (opts.scale || 1);
+        const d6 = Math.max(0.12, Math.min(0.22, (fam.dhMm.D6 || 180) / 1000)) * (opts.scale || 1);
+        const bulk = (fam.payloadMax >= 150 ? 1.10 : (fam.payloadMax <= 20 ? 0.78 : 0.94)) * (opts.scale || 1);
+
+        const paintMat = opts.cobot ? MAT.cobotWhite : MAT.fanucRun;
+        const darkMat = opts.cobot ? MAT.cobotSage : MAT.slateDark;
+        const paintable = [];
+        const addMerged = (parent, specs, mat, isPaint) => {
+            const m = new THREE.Mesh(mergePrimGeos(specs), mat);
             m.castShadow = true;
             m.receiveShadow = true;
             m.userData.roomN = roomN;
             parent.add(m);
-            if (isPaint) paintable.push(m);
+            if (isPaint && !opts.cobot) paintable.push(m);
             return m;
         };
 
-        /* Baseplate, floor pedestal & lower casting */
-        addPart(root, GEO.box, MAT.slateDark, 0.72 * bulk, 0.08, 0.72 * bulk, 0, 0.04, 0);
-        addPart(root, GEO.cyl, MAT.slate, 0.50 * bulk, d1 * 0.48, 0.50 * bulk, 0, 0.08 + d1 * 0.24, 0);
-        /* J1 rear junction box */
-        addPart(root, GEO.box, MAT.slateDark, 0.16 * bulk, 0.22, 0.26 * bulk, -0.30 * bulk, 0.22, 0);
+        /* Baseplate, pedestal, optional 7th-axis RTU bogie carriage & rear junction box (1 merged mesh!) */
+        const baseSpecs = [
+            { sx: 0.72 * bulk, sy: 0.08, sz: 0.72 * bulk, py: 0.04 },
+            { t: 'cyl', sx: 0.50 * bulk, sy: d1 * 0.48, sz: 0.50 * bulk, py: 0.08 + d1 * 0.24 },
+            { sx: 0.16 * bulk, sy: 0.22, sz: 0.26 * bulk, px: -0.30 * bulk, py: 0.22 },
+        ];
+        if (opts.hasRtu) {
+            baseSpecs.push(
+                { sx: 0.92 * bulk, sy: 0.10, sz: 0.92 * bulk, py: -0.05 },
+                { sx: 0.18, sy: 0.12, sz: 0.98 * bulk, px: -0.34 * bulk, py: -0.09 },
+                { sx: 0.18, sy: 0.12, sz: 0.98 * bulk, px:  0.34 * bulk, py: -0.09 }
+            );
+        }
+        addMerged(root, baseSpecs, MAT.slateDark, false);
 
-        /* J1 Turntable Pivot (rotates around +Y by q[0]) */
+        /* J1 Turntable Pivot */
         const j1Pivot = new THREE.Group();
-        j1Pivot.position.set(0, 0, 0);
         root.add(j1Pivot);
+        addMerged(j1Pivot, [
+            { t: 'cyl', sx: 0.44 * bulk, sy: d1 * 0.42, sz: 0.44 * bulk, py: d1 * 0.72 },
+            { sx: 0.42 * bulk, sy: 0.28 * bulk, sz: 0.36 * bulk, px: a1 * 0.45, py: d1 - 0.06 },
+        ], paintMat, true);
+        addMerged(j1Pivot, [
+            { t: 'cyl', sx: 0.52 * bulk, sy: 0.06, sz: 0.52 * bulk, py: d1 * 0.50 },
+            { t: 'cylLow', sx: 0.11 * bulk, sy: 0.42 * bulk, sz: 0.11 * bulk, px: -0.22 * bulk, py: d1 + 0.02, pz: 0.18 * bulk, rz: -0.55 },
+            { t: 'cylLow', sx: 0.055 * bulk, sy: 0.28 * bulk, sz: 0.055 * bulk, px: -0.06 * bulk, py: d1 + 0.14, pz: 0.18 * bulk, rz: -0.55 },
+        ], darkMat, false);
 
-        /* Slewing ring & rotating Fanuc ochre turret + shoulder yoke */
-        addPart(j1Pivot, GEO.cyl, MAT.steelDark, 0.52 * bulk, 0.06, 0.52 * bulk, 0, d1 * 0.50, 0);
-        addPart(j1Pivot, GEO.cyl, MAT.fanucRun, 0.44 * bulk, d1 * 0.42, 0.44 * bulk, 0, d1 * 0.72, 0, 0, 0, 0, true);
-        addPart(j1Pivot, GEO.box, MAT.fanucRun, 0.42 * bulk, 0.28 * bulk, 0.36 * bulk, a1 * 0.45, d1 - 0.06, 0, 0, 0, 0, true);
-        /* Hydraulic counterbalance cylinder along rear of J2 */
-        addPart(j1Pivot, GEO.cylLow, MAT.slate, 0.11 * bulk, 0.42 * bulk, 0.11 * bulk, -0.22 * bulk, d1 + 0.02, 0.18 * bulk, 0, 0, -0.55);
-        addPart(j1Pivot, GEO.cylLow, MAT.steel, 0.055 * bulk, 0.28 * bulk, 0.055 * bulk, -0.06 * bulk, d1 + 0.14, 0.18 * bulk, 0, 0, -0.55);
-
-        /* J2 Shoulder Pivot (at (a1, d1, 0), rotates around Z by -q[1]) */
+        /* J2 Shoulder Pivot */
         const j2Pivot = new THREE.Group();
         j2Pivot.position.set(a1, d1, 0);
         j1Pivot.add(j2Pivot);
+        addMerged(j2Pivot, [
+            { sx: 0.20 * bulk, sy: a2 * 0.96, sz: 0.18 * bulk, py: a2 * 0.48 },
+        ], paintMat, true);
+        addMerged(j2Pivot, [
+            { t: 'cyl', sx: 0.24 * bulk, sy: 0.44 * bulk, sz: 0.24 * bulk, rx: Math.PI / 2 },
+            { t: 'cyl', sx: 0.16 * bulk, sy: 0.48 * bulk, sz: 0.16 * bulk, rx: Math.PI / 2 },
+            { sx: 0.10 * bulk, sy: a2 * 0.62, sz: 0.20 * bulk, py: a2 * 0.48 },
+        ], darkMat, false);
 
-        /* J2 AC servo motor drum & circular cap */
-        addPart(j2Pivot, GEO.cyl, MAT.slateDark, 0.24 * bulk, 0.44 * bulk, 0.24 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
-        addPart(j2Pivot, GEO.cyl, MAT.steelDark, 0.16 * bulk, 0.48 * bulk, 0.16 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
-        /* Sculpted cast Link 2 upper arm */
-        addPart(j2Pivot, GEO.box, MAT.fanucRun, 0.20 * bulk, a2 * 0.96, 0.18 * bulk, 0, a2 * 0.48, 0, 0, 0, 0, true);
-        addPart(j2Pivot, GEO.box, MAT.slate, 0.10 * bulk, a2 * 0.62, 0.20 * bulk, 0, a2 * 0.48, 0);
-
-        /* J3 Elbow Pivot (at (0, a2, 0), rotates around Z by -q[2]) */
+        /* J3 Elbow Pivot + Rear Servo Pack + Dress-Pack Conduit */
         const j3Pivot = new THREE.Group();
         j3Pivot.position.set(0, a2, 0);
         j2Pivot.add(j3Pivot);
-
-        /* J3 elbow casting + rear servo motor pack */
-        addPart(j3Pivot, GEO.cyl, MAT.slateDark, 0.21 * bulk, 0.34 * bulk, 0.21 * bulk, 0, 0, 0, Math.PI / 2, 0, 0);
-        addPart(j3Pivot, GEO.box, MAT.fanucRun, 0.22 * bulk, 0.24 * bulk, 0.22 * bulk, 0, 0.02, 0, 0, 0, 0, true);
-        addPart(j3Pivot, GEO.box, MAT.slate, 0.16 * bulk, 0.28 * bulk, 0.18 * bulk, 0, -0.18 * bulk, 0);
-        /* Rear-mounted MIG wire-feed drive drum on WELD arms */
+        const j3Paint = [
+            { sx: 0.22 * bulk, sy: 0.24 * bulk, sz: 0.22 * bulk, py: 0.02 },
+            { t: 'cyl', sx: 0.16 * bulk, sy: d4 * 0.56, sz: 0.16 * bulk, py: d4 * 0.28 },
+        ];
+        const j3Dark = [
+            { t: 'cyl', sx: 0.21 * bulk, sy: 0.34 * bulk, sz: 0.21 * bulk, rx: Math.PI / 2 },
+            { sx: 0.16 * bulk, sy: 0.28 * bulk, sz: 0.18 * bulk, py: -0.18 * bulk },
+            { sx: 0.058, sy: d4 * 0.72, sz: 0.058, px: -0.13 * bulk, py: d4 * 0.36, pz: 0.06 },
+        ];
         if (prog === 'WELD') {
-            addPart(j3Pivot, GEO.cyl, MAT.slateDark, 0.24, 0.11, 0.24, -0.14, -0.22, 0, Math.PI / 2, 0, 0);
-            addPart(j3Pivot, GEO.cyl, MAT.fanucRun, 0.13, 0.13, 0.13, -0.14, -0.22, 0, Math.PI / 2, 0, 0, true);
+            j3Dark.push({ t: 'cyl', sx: 0.24, sy: 0.11, sz: 0.24, px: -0.14, py: -0.22, rx: Math.PI / 2 });
+            j3Paint.push({ t: 'cyl', sx: 0.13, sy: 0.13, sz: 0.13, px: -0.14, py: -0.22, rx: Math.PI / 2 });
         }
-        /* Forearm boom lower section + dress-pack conduit */
-        addPart(j3Pivot, GEO.cyl, MAT.fanucRun, 0.16 * bulk, d4 * 0.56, 0.16 * bulk, 0, d4 * 0.28, 0, 0, 0, 0, true);
-        addPart(j3Pivot, GEO.box, MAT.cable, 0.055, d4 * 0.68, 0.055, -0.13 * bulk, d4 * 0.34, 0.06);
+        addMerged(j3Pivot, j3Paint, paintMat, true);
+        addMerged(j3Pivot, j3Dark, darkMat, false);
 
-        /* J4 Forearm Roll Pivot (rotates around +Y by q[3]) */
+        /* J4 Forearm Roll Pivot */
         const j4Pivot = new THREE.Group();
         j4Pivot.position.set(0, d4 * 0.55, 0);
         j3Pivot.add(j4Pivot);
-        addPart(j4Pivot, GEO.cyl, MAT.steelDark, 0.17 * bulk, 0.07, 0.17 * bulk, 0, 0, 0);
-        addPart(j4Pivot, GEO.cyl, MAT.fanucRun, 0.13 * bulk, d4 * 0.45, 0.13 * bulk, 0, d4 * 0.225, 0, 0, 0, 0, true);
+        addMerged(j4Pivot, [
+            { t: 'cyl', sx: 0.13 * bulk, sy: d4 * 0.45, sz: 0.13 * bulk, py: d4 * 0.225 },
+        ], paintMat, true);
 
-        /* J5 Spherical Wrist Pivot (rotates around Z by -q[4]) */
+        /* J5 Spherical Wrist Pivot */
         const j5Pivot = new THREE.Group();
         j5Pivot.position.set(0, d4 * 0.45, 0);
         j4Pivot.add(j5Pivot);
-        addPart(j5Pivot, GEO.box, MAT.slateDark, 0.13 * bulk, d6 * 0.85, 0.13 * bulk, 0, d6 * 0.42, 0);
+        addMerged(j5Pivot, [
+            { sx: 0.13 * bulk, sy: d6 * 0.86, sz: 0.13 * bulk, py: d6 * 0.43 },
+        ], darkMat, false);
 
-        /* J6 ISO Flange Pivot (rotates around +Y by q[5]) */
+        /* J6 ISO Flange + Automatic Tool Changer (ATC) Master Plate */
         const j6Pivot = new THREE.Group();
         j6Pivot.position.set(0, d6, 0);
         j5Pivot.add(j6Pivot);
-        addPart(j6Pivot, GEO.cyl, MAT.steel, 0.14 * bulk, 0.04, 0.14 * bulk, 0, 0.02, 0);
+        const atcMaster = new THREE.Mesh(EOAT_GEOS.atcPlate, MAT.steel);
+        atcMaster.castShadow = true;
+        j6Pivot.add(atcMaster);
 
-        /* Process-specific 3D EOAT + active process effect node */
-        let fxMesh = null;
-        let heldMesh = null;
-        const tcpLocal = new THREE.Object3D();
-        tcpLocal.position.set(0, 0.28, 0);
-        j6Pivot.add(tcpLocal);
-
-        if (prog === 'WELD') {
-            addPart(j6Pivot, GEO.cylLow, MAT.slate, 0.05, 0.18, 0.05, 0.03, 0.10, 0, 0, 0, -0.35);
-            addPart(j6Pivot, GEO.cylLow, MAT.copper, 0.045, 0.09, 0.045, 0.07, 0.21, 0, 0, 0, -0.35);
-            tcpLocal.position.set(0.09, 0.26, 0);
-            fxMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
-            fxMesh.scale.set(0.16, 0.16, 0.16);
-            fxMesh.position.copy(tcpLocal.position);
-            fxMesh.visible = false;
-            j6Pivot.add(fxMesh);
-        } else if (prog === 'LASER') {
-            addPart(j6Pivot, GEO.cyl, MAT.slate, 0.09, 0.16, 0.09, 0, 0.10, 0);
-            addPart(j6Pivot, GEO.cyl, MAT.copper, 0.11, 0.05, 0.11, 0, 0.13, 0);
-            addPart(j6Pivot, GEO.cone, MAT.copper, 0.07, 0.08, 0.07, 0, 0.21, 0, Math.PI, 0, 0);
-            fxMesh = new THREE.Mesh(GEO.cylLow, MAT.laserBeam);
-            fxMesh.scale.set(0.022, 0.34, 0.022);
-            fxMesh.position.set(0, 0.40, 0);
-            fxMesh.visible = false;
-            j6Pivot.add(fxMesh);
-        } else if (prog === 'PAINT') {
-            addPart(j6Pivot, GEO.box, MAT.slate, 0.07, 0.16, 0.07, 0, 0.10, 0);
-            addPart(j6Pivot, GEO.cylLow, MAT.steel, 0.08, 0.09, 0.08, 0.07, 0.11, 0);
-            fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
-            fxMesh.scale.set(0.32, 0.44, 0.32);
-            fxMesh.position.set(0, 0.38, 0);
-            fxMesh.rotation.x = Math.PI;
-            fxMesh.visible = false;
-            j6Pivot.add(fxMesh);
-        } else if (prog === 'ASSY') {
-            addPart(j6Pivot, GEO.cyl, MAT.slate, 0.08, 0.24, 0.08, 0, 0.14, 0);
-            addPart(j6Pivot, GEO.box, MAT.steel, 0.14, 0.03, 0.03, 0.08, 0.08, 0);
-            fxMesh = new THREE.Mesh(GEO.ring, MAT.lampRun);
-            fxMesh.scale.set(0.14, 0.14, 0.14);
-            fxMesh.rotation.x = Math.PI / 2;
-            fxMesh.position.set(0, 0.26, 0);
-            fxMesh.visible = false;
-            j6Pivot.add(fxMesh);
-        } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
-            addPart(j6Pivot, GEO.box, MAT.slate, 0.22, 0.07, 0.08, 0, 0.08, 0);
-            addPart(j6Pivot, GEO.cylLow, MAT.copper, 0.03, 0.10, 0.03, 0, 0.16, 0);
-            fxMesh = new THREE.Mesh(GEO.cone, MAT.scanBeam);
-            fxMesh.scale.set(0.34, 0.38, 0.18);
-            fxMesh.position.set(0, 0.33, 0);
-            fxMesh.rotation.x = Math.PI;
-            fxMesh.visible = false;
-            j6Pivot.add(fxMesh);
-        } else {
-            /* Heavy 2-jaw parallel gripper */
-            addPart(j6Pivot, GEO.box, MAT.slate, 0.24, 0.06, 0.10, 0, 0.07, 0);
-            addPart(j6Pivot, GEO.box, MAT.steel, 0.035, 0.14, 0.07, -0.10, 0.15, 0);
-            addPart(j6Pivot, GEO.box, MAT.steel, 0.035, 0.14, 0.07, 0.10, 0.15, 0);
-            heldMesh = new THREE.Mesh(GEO.box, MAT.skuA);
-            heldMesh.scale.set(0.16, 0.08, 0.14);
-            heldMesh.position.set(0, 0.19, 0);
-            heldMesh.visible = false;
-            j6Pivot.add(heldMesh);
+        /* Primary EOAT + Optional Secondary ATC-Swappable EOAT */
+        const toolA = buildEoatMesh(opts.toolA || 'jawGripper');
+        j6Pivot.add(toolA.group);
+        let toolB = null;
+        if (opts.toolB) {
+            toolB = buildEoatMesh(opts.toolB);
+            toolB.group.visible = false;
+            j6Pivot.add(toolB.group);
         }
 
-        return { root, j1Pivot, j2Pivot, j3Pivot, j4Pivot, j5Pivot, j6Pivot, paintable, fxMesh, heldMesh, tcpLocal };
+        const tcpLocal = new THREE.Object3D();
+        tcpLocal.position.copy(toolA.tcp);
+        j6Pivot.add(tcpLocal);
+
+        return {
+            root, j1Pivot, j2Pivot, j3Pivot, j4Pivot, j5Pivot, j6Pivot,
+            paintable, toolA, toolB, activeTool: 'A', tcpLocal, inverted: !!opts.inverted,
+        };
     }
 
-    /* ---- Build Full Station-by-Station Gigafactory Line ---- */
+    /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
+    function stationCellSpec(prog, idx) {
+        if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null };
+        if (prog === 'ASRS')  return { toolA: 'vacuumSpider', toolB: 'jawGripper', rtu: null,       atc: true,  dual: null, turntable: true };
+        if (prog === 'PRESS') return { toolA: 'plasma',       toolB: 'hemRoller',  rtu: 'floor',    atc: true,  dual: null, press: true };
+        if (prog === 'LASER') return { toolA: 'fiberLaser',   toolB: null,         rtu: 'overhead', atc: false, dual: null, laserBox: true };
+        if (prog === 'WELD')  return { toolA: 'servoSpot',    toolB: 'galvoLaser', rtu: null,       atc: true,  dual: 'galvo', framing: true };
+        if (prog === 'ASSY')  return { toolA: 'nutrunner',    toolB: 'sprRiveter', rtu: null,       atc: true,  dual: 'cobot', sideFeed: true };
+        if (prog === 'PAINT') return { toolA: 'ecobell',      toolB: 'sealer',     rtu: 'floor',    atc: true,  dual: null, booth: true };
+        if (prog === 'METRO' || prog === 'VISION') return { toolA: 'visionScan', toolB: null, rtu: null, atc: false, dual: 'metroOverhead', holo: true };
+        if (prog === 'TEST')  return { toolA: 'ultrasonic',   toolB: null,         rtu: null,       atc: false, dual: null, eolGantry: true };
+        return { toolA: 'forkPack', toolB: null, rtu: 'floor', atc: false, dual: null, packRack: true };
+    }
+
     function rebuildLine3D(gates) {
         while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
         labelsHost.innerHTML = '';
         stationEntries = [];
         dcsPlanes = [];
         pickTargets = [];
+        amrFleet = [];
+        infeedParts = [];
 
         const n = gates.length;
         const totalLen = n * CELL_PITCH;
         lineHalfSpan = totalLen * 0.5;
         const x0 = -lineHalfSpan + CELL_PITCH * 0.5;
 
+        /* Global static batcher collapses ALL 10 stations' heavy machinery into ~9 draw calls! */
+        const sb = createStaticBatch();
+        detailLodGroup = new THREE.Group();
+        worldGroup.add(detailLodGroup);
+
         /* 1. Continuous Skillet / Roller Conveyor Side Rails & Bed */
         const railLen = totalLen + 2.4;
         [-0.48, 0.48].forEach(dz => {
-            const rail = new THREE.Mesh(GEO.box, MAT.slate);
-            rail.scale.set(railLen, 0.14, 0.08);
-            rail.position.set(0, CONV_Y - 0.02, CONV_Z + dz);
-            rail.castShadow = true;
-            rail.receiveShadow = true;
-            worldGroup.add(rail);
-            const cap = new THREE.Mesh(GEO.box, MAT.steel);
-            cap.scale.set(railLen, 0.03, 0.09);
-            cap.position.set(0, CONV_Y + 0.06, CONV_Z + dz);
-            worldGroup.add(cap);
+            sb.add('slate', { sx: railLen, sy: 0.14, sz: 0.08, py: CONV_Y - 0.02, pz: CONV_Z + dz });
+            sb.add('steel', { sx: railLen, sy: 0.03, sz: 0.09, py: CONV_Y + 0.06, pz: CONV_Z + dz });
         });
-        /* Conveyor support leg pairs (instanced) */
-        const legCount = (n + 1) * 2;
-        const legInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, legCount);
-        let li = 0;
+        /* Conveyor support leg pairs (merged!) */
         for (let i = 0; i <= n; i++) {
             const lx = -lineHalfSpan - 0.6 + i * ((totalLen + 1.2) / n);
             [-0.44, 0.44].forEach(dz => {
-                _m4.compose(_v3.set(lx, (CONV_Y - 0.06) * 0.5, CONV_Z + dz), _q.identity(), _s.set(0.08, CONV_Y - 0.06, 0.08));
-                legInst.setMatrixAt(li++, _m4);
+                sb.add('slateDark', { sx: 0.08, sy: CONV_Y - 0.06, sz: 0.08, px: lx, py: (CONV_Y - 0.06) * 0.5, pz: CONV_Z + dz });
             });
         }
-        legInst.instanceMatrix.needsUpdate = true;
-        worldGroup.add(legInst);
+        /* Drive-head end housings */
+        [-railLen * 0.5 - 0.16, railLen * 0.5 + 0.16].forEach(ex => {
+            sb.add('slate', { sx: 0.32, sy: 0.24, sz: 1.06, px: ex, py: CONV_Y - 0.02, pz: CONV_Z });
+        });
 
         /* Instanced Cylindrical Steel Conveyor Rollers (1 draw call for entire line!) */
         const rollerPitch = 0.26;
@@ -8650,130 +8938,300 @@ else boot();
         rollerInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(rollerInst);
 
-        /* Drive-head end housings */
-        [-railLen * 0.5 - 0.16, railLen * 0.5 + 0.16].forEach(ex => {
-            const drv = new THREE.Mesh(GEO.box, MAT.slate);
-            drv.scale.set(0.32, 0.24, 1.06);
-            drv.position.set(ex, CONV_Y - 0.02, CONV_Z);
-            drv.castShadow = true;
-            worldGroup.add(drv);
-        });
-
-        /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns & Cantilevered Trusses (Zero Front Occlusion!) */
+        /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns, Cantilevered Trusses, Busway & 5T Crane */
         const bayCount = Math.ceil(n / 2) + 1;
-        const colInst = new THREE.InstancedMesh(GEO.box, MAT.archSteel, bayCount);
-        const trussInst = new THREE.InstancedMesh(GEO.box, MAT.archBeam, bayCount);
-        const kneeInst = new THREE.InstancedMesh(GEO.box, MAT.archSteel, bayCount);
         for (let b = 0; b < bayCount; b++) {
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
-            /* Rear structural H-column behind controller aisle */
-            _m4.compose(_v3.set(bx, 3.1, -5.0), _q.identity(), _s.set(0.24, 6.2, 0.24));
-            colInst.setMatrixAt(b, _m4);
-            /* Cantilevered roof truss projecting forward over the robot line */
-            _m4.compose(_v3.set(bx, 6.08, -1.2), _q.identity(), _s.set(0.16, 0.22, 7.8));
-            trussInst.setMatrixAt(b, _m4);
-            /* Angled haunch/knee brace at rear spine */
-            _q.setFromAxisAngle(_v3b.set(1, 0, 0), 0.72);
-            _m4.compose(_v3.set(bx, 5.42, -4.32), _q, _s.set(0.12, 1.45, 0.12));
-            kneeInst.setMatrixAt(b, _m4);
+            sb.add('archSteel', { sx: 0.24, sy: 6.2, sz: 0.24, px: bx, py: 3.1, pz: -5.0 });
+            sb.add('archBeam',  { sx: 0.16, sy: 0.22, sz: 7.8, px: bx, py: 6.08, pz: -1.2 });
+            sb.add('archSteel', { sx: 0.12, sy: 1.45, sz: 0.12, px: bx, py: 5.42, pz: -4.32, rx: 0.72 });
         }
-        colInst.instanceMatrix.needsUpdate = true;
-        trussInst.instanceMatrix.needsUpdate = true;
-        kneeInst.instanceMatrix.needsUpdate = true;
-        worldGroup.add(colInst, trussInst, kneeInst);
-
-        /* Overhead 480V/PROFINET Busway + Cantilevered Crane Runway Rails */
         [-4.55, 2.25].forEach(rz => {
-            const rail = new THREE.Mesh(GEO.box, MAT.archBeam);
-            rail.scale.set(totalLen + 4, 0.18, 0.14);
-            rail.position.set(0, 5.28, rz);
-            worldGroup.add(rail);
+            sb.add('archBeam', { sx: totalLen + 4, sy: 0.18, sz: 0.14, py: 5.28, pz: rz });
         });
-        /* Continuous Overhead Cable Tray linking all controller cabinets */
-        const tray = new THREE.Mesh(GEO.box, MAT.steelDark);
-        tray.scale.set(totalLen + 1.5, 0.08, 0.34);
-        tray.position.set(0, 2.95, CAB_Z + 0.35);
-        worldGroup.add(tray);
+        /* Continuous Overhead Cable Tray & Main Exhaust Header Trunk */
+        sb.add('steelDark', { sx: totalLen + 1.5, sy: 0.08, sz: 0.34, py: 2.95, pz: CAB_Z + 0.35 });
+        sb.add('steel',     { t: 'cyl', sx: 0.34, sy: totalLen + 2.0, sz: 0.34, py: 4.55, pz: -2.95, rz: Math.PI / 2 });
 
-        /* 5-Ton North Bay Overhead Bridge Crane */
+        /* 5-Ton Overhead Bridge Crane */
         craneGroup = new THREE.Group();
         craneGroup.position.set(0, 5.52, -1.15);
-        [-0.36, 0.36].forEach(dx => {
-            const girder = new THREE.Mesh(GEO.box, MAT.fanucRun);
-            girder.scale.set(0.22, 0.32, 7.15);
-            girder.position.set(dx, 0, 0);
-            craneGroup.add(girder);
-        });
-        const hoist = new THREE.Mesh(GEO.box, MAT.slateDark);
-        hoist.scale.set(0.68, 0.28, 0.88);
-        hoist.position.set(0, -0.15, 0.1);
-        craneGroup.add(hoist);
+        craneGroup.add(new THREE.Mesh(mergePrimGeos([
+            { sx: 0.22, sy: 0.32, sz: 7.15, px: -0.36 },
+            { sx: 0.22, sy: 0.32, sz: 7.15, px:  0.36 },
+        ]), MAT.fanucRun));
+        craneGroup.add(new THREE.Mesh(mergePrimGeos([
+            { sx: 0.68, sy: 0.28, sz: 0.88, py: -0.15, pz: 0.1 },
+        ]), MAT.slateDark));
         worldGroup.add(craneGroup);
 
-        /* 3. Instanced Contact Shadows & Perimeter Guard Posts */
+        /* 3. Instanced Contact Shadows & Perimeter Light Curtains + Guard Posts */
         const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 3);
-        const postInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, (n + 1) * 3);
         const lightCurtainInst = new THREE.InstancedMesh(GEO.box, MAT.hazard, (n + 1) * 2);
-        let aoi = 0, pi = 0, lci = 0;
+        let aoi = 0, lci = 0;
 
         for (let i = 0; i <= n; i++) {
             const px = -lineHalfSpan + i * CELL_PITCH;
-            /* Perimeter fence posts (rear, mid-aisle divider, front boundary) */
             [-2.15, -0.25, 1.72].forEach(pz => {
-                _m4.compose(_v3.set(px, 0.96, pz), _q.identity(), _s.set(0.065, 1.92, 0.065));
-                postInst.setMatrixAt(pi++, _m4);
+                sb.add('slateDark', { sx: 0.065, sy: 1.92, sz: 0.065, px, py: 0.96, pz });
             });
-            /* Optical Safety Light Curtain Bollards flanking the conveyor pass-through */
             [CONV_Z - 0.58, CONV_Z + 0.58].forEach(lz => {
                 _m4.compose(_v3.set(px, 0.88, lz), _q.identity(), _s.set(0.075, 1.76, 0.075));
                 lightCurtainInst.setMatrixAt(lci++, _m4);
             });
         }
-        postInst.instanceMatrix.needsUpdate = true;
         lightCurtainInst.instanceMatrix.needsUpdate = true;
-        worldGroup.add(postInst, lightCurtainInst);
+        worldGroup.add(lightCurtainInst);
 
-        /* 4. Instanced Per-Station Cell Equipment Pools (Collapses 150+ static cell calls into 13 calls!) */
-        const jigPostInst   = new THREE.InstancedMesh(GEO.box,    MAT.slate,     n * 2);
-        const jigClampInst  = new THREE.InstancedMesh(GEO.box,    MAT.fanucRun,  n * 2);
-        const cabBodyInst   = new THREE.InstancedMesh(GEO.box,    MAT.cabinet,   n);
-        const cabTrimInst   = new THREE.InstancedMesh(GEO.box,    MAT.slateDark, n);
-        const cabSwitchInst = new THREE.InstancedMesh(GEO.box,    MAT.fanucFlt,  n);
-        const cabDropInst   = new THREE.InstancedMesh(GEO.cylLow, MAT.cable,     n);
-        const tpPoleInst    = new THREE.InstancedMesh(GEO.cylLow, MAT.steelDark, n);
-        const tpTabletInst  = new THREE.InstancedMesh(GEO.box,    MAT.slateDark, n);
-        const tpScrInst     = new THREE.InstancedMesh(GEO.box,    MAT.screen,    n);
-        const rearPanelInst = new THREE.InstancedMesh(GEO.plane,  MAT.guardMesh, n);
-        const gateLatchInst = new THREE.InstancedMesh(GEO.box,    MAT.fanucRun,  n);
-        const frontRailInst = new THREE.InstancedMesh(GEO.box,    MAT.slate,     n);
-        const slPoleInst    = new THREE.InstancedMesh(GEO.cylLow, MAT.steelDark, n);
-        cabBodyInst.castShadow = true; cabBodyInst.receiveShadow = true;
-        jigPostInst.castShadow = true;
-        const _tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.45);
-        let jpi = 0;
+        /* 4. Instanced Shared Cell Fixtures & Rear Guard Panels */
+        const rearPanelInst = new THREE.InstancedMesh(GEO.plane, MAT.guardMesh, n);
 
         gates.forEach((st, i) => {
             const cx = x0 + i * CELL_PITCH;
-            const fam = B.fanucFamilyFor(st.rm.program);
+            const prog = st.rm.program;
+            const fam = B.fanucFamilyFor(prog);
+            const spec = stationCellSpec(prog, i);
 
-            /* Contact shadows under robot pedestal, controller cabinet, and jig */
+            /* Contact shadows under robot, controller cabinet, and jig */
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.55, 1.55, 1));
+            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.65, 1.65, 1));
             aoInst.setMatrixAt(aoi++, _m4);
             _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.25, 1.05, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.35, 1.15, 1));
+            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.40, 1.20, 1));
             aoInst.setMatrixAt(aoi++, _m4);
 
-            /* Articulated 6-Axis Fanuc Robot */
-            const robot = buildFanuc3D(fam, st.rm.program, st.rm.n);
-            robot.root.position.set(cx, 0, ROB_Z);
+            /* ---- Primary Articulated 6-Axis (+ Optional 7th-Axis) Fanuc Robot ---- */
+            const robot = buildFanuc3D(fam, prog, st.rm.n, {
+                toolA: spec.toolA,
+                toolB: spec.toolB,
+                hasRtu: spec.rtu === 'floor' || spec.rtu === 'overhead',
+                inverted: spec.rtu === 'overhead',
+            });
+            const baseY = spec.rtu === 'overhead' ? 3.22 : (spec.rtu === 'floor' ? 0.24 : 0);
+            const baseZ = spec.rtu === 'overhead' ? 0.12 : ROB_Z;
+            robot.root.position.set(cx, baseY, baseZ);
             worldGroup.add(robot.root);
+
+            /* ---- 7th-Axis RTU Floor Track or Overhead Inverted Gantry Rails (merged!) ---- */
+            if (spec.rtu === 'floor') {
+                sb.add('slateDark', { sx: 2.85, sy: 0.16, sz: 0.72, px: cx, py: 0.08, pz: ROB_Z });
+                sb.add('steel',     { sx: 2.80, sy: 0.04, sz: 0.07, px: cx, py: 0.18, pz: ROB_Z - 0.25 });
+                sb.add('steel',     { sx: 2.80, sy: 0.04, sz: 0.07, px: cx, py: 0.18, pz: ROB_Z + 0.25 });
+                /* Energy drag-chain cable carrier trough along rear of RTU */
+                sb.add('cable',     { sx: 2.72, sy: 0.10, sz: 0.14, px: cx, py: 0.14, pz: ROB_Z - 0.44 });
+            } else if (spec.rtu === 'overhead') {
+                /* Twin-beam overhead 7th-axis RTU gantry bridge */
+                [-1.42, 1.42].forEach(dx => {
+                    [-1.55, 1.48].forEach(dz => {
+                        sb.add('slate', { sx: 0.16, sy: 3.45, sz: 0.16, px: cx + dx, py: 1.725, pz: dz });
+                    });
+                    sb.add('slateDark', { sx: 0.18, sy: 0.22, sz: 3.18, px: cx + dx, py: 3.42, pz: -0.04 });
+                });
+                [-0.36, 0.36].forEach(dz => {
+                    sb.add('steel', { sx: 2.95, sy: 0.14, sz: 0.12, px: cx, py: 3.34, pz: 0.12 + dz });
+                });
+            }
+
+            /* ---- Automatic Tool Changer (ATC) 2-Pocket Tool Stand + Live Parked Spare Tool ---- */
+            let atcPocketA = null, atcPocketB = null;
+            if (spec.atc && spec.toolB) {
+                const sx = cx + 1.08, sz = -1.36;
+                sb.add('slateDark', { sx: 0.62, sy: 0.06, sz: 0.36, px: sx, py: 0.03, pz: sz });
+                sb.add('slate',     { sx: 0.08, sy: 0.84, sz: 0.08, px: sx - 0.20, py: 0.44, pz: sz });
+                sb.add('slate',     { sx: 0.08, sy: 0.84, sz: 0.08, px: sx + 0.20, py: 0.44, pz: sz });
+                sb.add('steel',     { sx: 0.64, sy: 0.06, sz: 0.26, px: sx, py: 0.86, pz: sz });
+                /* Pocket A (initially empty because Tool A is mounted on wrist) & Pocket B (holds spare Tool B) */
+                atcPocketA = buildEoatMesh(spec.toolA).group;
+                atcPocketA.position.set(sx - 0.16, 0.89, sz);
+                atcPocketA.visible = false;
+                detailLodGroup.add(atcPocketA);
+                atcPocketB = buildEoatMesh(spec.toolB).group;
+                atcPocketB.position.set(sx + 0.16, 0.89, sz);
+                atcPocketB.visible = true;
+                detailLodGroup.add(atcPocketB);
+            }
+
+            /* ---- Station-Specific Future Automation Machinery & Part Feeders ---- */
+            let companion = null, turntable = null, holoMesh = null, eolHead = null;
+
+            if (prog === 'DOCK') {
+                /* ST01: Rear infeed roller conveyor + 3-tier stamped-blank buffer rack + moving blank stack */
+                sb.add('slate', { sx: 0.84, sy: 0.10, sz: 2.20, px: cx + 0.95, py: 0.68, pz: -2.95 });
+                for (let r = 0; r < 7; r++) {
+                    sb.add('steel', { t: 'cylLow', sx: 0.055, sy: 0.72, sz: 0.055, px: cx + 0.95, py: 0.72, pz: -2.10 - r * 0.28, rz: Math.PI / 2 });
+                }
+                /* 3-tier blank buffer rack */
+                [-1.35, -0.55].forEach(dx => {
+                    [-3.65, -2.95].forEach(dz => sb.add('slateDark', { sx: 0.07, sy: 1.95, sz: 0.07, px: cx + dx, py: 0.98, pz: dz }));
+                });
+                [0.45, 1.05, 1.65].forEach(ry => {
+                    sb.add('steelDark', { sx: 0.86, sy: 0.04, sz: 0.74, px: cx - 0.95, py: ry, pz: -3.30 });
+                    sb.add('skuA',      { sx: 0.68, sy: 0.06, sz: 0.52, px: cx - 0.95, py: ry + 0.06, pz: -3.30 });
+                });
+                /* Live advancing blank traveling down infeed conveyor */
+                const blank = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuA);
+                blank.scale.set(0.75, 0.75, 0.75);
+                blank.position.set(cx + 0.95, 0.77, -3.4);
+                worldGroup.add(blank);
+                infeedParts.push({ mesh: blank, x: cx + 0.95, z0: -3.85, z1: -2.15, speed: 0.42 });
+            } else if (spec.turntable) {
+                /* ST02 ASRS: Tall 4-tier ASRS shuttle rack tower + live-rotating 180° Dual-Station Rotary Index Turntable */
+                [-1.45, -0.15, 1.15].forEach(dx => {
+                    [-3.85, -3.05].forEach(dz => sb.add('archSteel', { sx: 0.09, sy: 3.45, sz: 0.09, px: cx + dx, py: 1.72, pz: dz }));
+                });
+                [0.55, 1.35, 2.15, 2.95].forEach(ry => {
+                    sb.add('steelDark', { sx: 2.66, sy: 0.05, sz: 0.84, px: cx - 0.15, py: ry, pz: -3.45 });
+                    sb.add('skuB',      { sx: 0.92, sy: 0.16, sz: 0.58, px: cx - 0.80, py: ry + 0.11, pz: -3.45 });
+                    sb.add('skuA',      { sx: 0.92, sy: 0.16, sz: 0.58, px: cx + 0.50, py: ry + 0.11, pz: -3.45 });
+                });
+                /* Rotating 180° Dual-Station Rotary Index Turntable & Turnover Cradle */
+                turntable = new THREE.Group();
+                turntable.position.set(cx - 1.02, 0.44, -0.25);
+                turntable.add(new THREE.Mesh(mergePrimGeos([
+                    { t: 'cyl', sx: 1.18, sy: 0.10, sz: 1.18 },
+                    { sx: 0.05, sy: 0.52, sz: 1.12, py: 0.30 },
+                    { sx: 0.36, sy: 0.12, sz: 0.44, px: -0.34, py: 0.11 },
+                    { sx: 0.36, sy: 0.12, sz: 0.44, px:  0.34, py: 0.11 },
+                ]), MAT.steelDark));
+                turntable.add(new THREE.Mesh(mergePrimGeos([
+                    { sx: 0.30, sy: 0.08, sz: 0.34, px: -0.34, py: 0.21 },
+                    { sx: 0.30, sy: 0.08, sz: 0.34, px:  0.34, py: 0.21 },
+                ]), MAT.skuA));
+                worldGroup.add(turntable);
+                sb.add('slateDark', { t: 'cyl', sx: 0.62, sy: 0.40, sz: 0.62, px: cx - 1.02, py: 0.20, pz: -0.25 });
+            } else if (spec.press) {
+                /* ST03 PRESS (Plasma Trimming + Hydroform Hemming): 4-post Press Crown + Overhead Fume Extraction Hood & Duct */
+                [-0.86, 0.86].forEach(dx => {
+                    [-0.64, 0.64].forEach(dz => sb.add('slate', { t: 'cyl', sx: 0.14, sy: 2.45, sz: 0.14, px: cx + dx, py: 1.22, pz: CONV_Z + dz }));
+                });
+                sb.add('slateDark', { sx: 1.94, sy: 0.38, sz: 1.48, px: cx, py: 2.52, pz: CONV_Z });
+                sb.add('fanucRun',  { sx: 1.72, sy: 0.08, sz: 0.06, px: cx, py: 2.52, pz: CONV_Z + 0.76 });
+                /* Ducted Plasma Fume Extraction Hood & Spiral Stack connecting to overhead exhaust trunk */
+                sb.add('steelDark', { sx: 1.65, sy: 0.24, sz: 1.18, px: cx, py: 3.12, pz: CONV_Z - 0.10 });
+                sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 1.55, sz: 0.22, px: cx, py: 3.92, pz: -0.55, rx: -0.55 });
+                sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 2.45, sz: 0.22, px: cx, py: 4.55, pz: -1.75, rx: Math.PI / 2 });
+            } else if (spec.laserBox) {
+                /* ST04 LASER: Class-4 Laser-Safe Tinted Polycarbonate Enclosure + Roof HEPA Chiller */
+                /* Front, left, right tinted OD6+ laser safety glazing panels (merged into laserGlass bucket!) */
+                sb.add('laserGlass', { sx: 2.74, sy: 2.38, sz: 0.04, px: cx, py: 1.54, pz: 1.46 });
+                sb.add('laserGlass', { sx: 0.04, sy: 2.38, sz: 2.94, px: cx - 1.40, py: 1.54, pz: -0.02 });
+                sb.add('laserGlass', { sx: 0.04, sy: 2.38, sz: 2.94, px: cx + 1.40, py: 1.54, pz: -0.02 });
+                /* Laser enclosure top header bar + amber Class-4 indicator strip + roof HEPA extractor */
+                sb.add('slateDark',  { sx: 2.92, sy: 0.26, sz: 0.14, px: cx, py: 2.86, pz: 1.48 });
+                sb.add('fanucRun',   { sx: 1.15, sy: 0.07, sz: 0.04, px: cx, py: 2.86, pz: 1.56 });
+                sb.add('cabinet',    { sx: 1.10, sy: 0.62, sz: 0.85, px: cx - 0.55, py: 3.74, pz: -0.95 });
+                sb.add('steel',      { t: 'cyl', sx: 0.22, sy: 1.85, sz: 0.22, px: cx - 0.55, py: 4.30, pz: -1.95, rx: Math.PI / 2 });
+            } else if (spec.framing) {
+                /* ST05 WELD: Dual-Arm Coordinated BIW Geo-Framing Cell + Companion Galvo Laser Robot + Weld Fume Hood */
+                /* Precision geo-framing side-gate clamping towers */
+                [-0.95, 0.95].forEach(dx => {
+                    sb.add('slate',    { sx: 0.16, sy: 1.82, sz: 0.18, px: cx + dx, py: 0.91, pz: CONV_Z + 0.68 });
+                    sb.add('fanucRun', { sx: 0.24, sy: 0.10, sz: 0.24, px: cx + dx, py: 1.45, pz: CONV_Z + 0.54 });
+                });
+                sb.add('steelDark', { sx: 2.15, sy: 0.12, sz: 0.16, px: cx, py: 1.86, pz: CONV_Z + 0.68 });
+                /* Overhead Weld Fume Extraction Canopy & Exhaust Duct */
+                sb.add('steelDark', { sx: 2.35, sy: 0.26, sz: 1.55, px: cx, py: 3.35, pz: CONV_Z - 0.25 });
+                sb.add('steel',     { t: 'cyl', sx: 0.24, sy: 2.75, sz: 0.24, px: cx, py: 4.15, pz: -1.55, rx: 1.25 });
+                /* Companion Coordinated R-2000iC/210F carrying Galvo Remote-Laser Scanner Head! */
+                companion = buildFanuc3D(fam, 'LASER', st.rm.n, {
+                    toolA: 'galvoLaser',
+                    yaw: -Math.PI * 0.68,
+                    scale: 0.90,
+                });
+                companion.root.position.set(cx - 1.12, 0, ROB_Z + 0.18);
+                worldGroup.add(companion.root);
+            } else if (spec.sideFeed) {
+                /* ST06 ASSY: Side belt parts feeder conveyor + vibratory bowl feeder + Collaborative CRX Cobot on bench! */
+                sb.add('slateDark', { sx: 0.58, sy: 0.10, sz: 1.95, px: cx - 1.15, py: 0.72, pz: -2.85 });
+                sb.add('cable',     { sx: 0.46, sy: 0.04, sz: 1.90, px: cx - 1.15, py: 0.78, pz: -2.85 });
+                /* Vibratory fastener bowl feeder + mobile cobot pedestal bench */
+                sb.add('steel',     { t: 'cyl', sx: 0.44, sy: 0.22, sz: 0.44, px: cx - 1.15, py: 0.92, pz: -1.68 });
+                sb.add('cabinet',   { sx: 0.76, sy: 0.76, sz: 0.68, px: cx - 1.12, py: 0.38, pz: -0.95 });
+                /* White/Sage Collaborative CRX-style 6-Axis Cobot */
+                companion = buildFanuc3D(B.fanucFamilyFor('METRO'), 'ASSY', st.rm.n, {
+                    toolA: 'nutrunner',
+                    cobot: true,
+                    yaw: -Math.PI * 0.35,
+                    scale: 0.72,
+                });
+                companion.root.position.set(cx - 1.12, 0.76, -0.95);
+                worldGroup.add(companion.root);
+                /* Moving component tray on side belt feeder */
+                const trayP = new THREE.Mesh(GEO.box, MAT.skuB);
+                trayP.scale.set(0.32, 0.09, 0.32);
+                trayP.position.set(cx - 1.15, 0.84, -3.4);
+                worldGroup.add(trayP);
+                infeedParts.push({ mesh: trayP, x: cx - 1.15, z0: -3.70, z1: -2.05, speed: 0.55 });
+            } else if (spec.booth) {
+                /* ST07 PAINT: Downdraft cleanroom spray/sealer canopy + tinted glazing + dual-drum adhesive pump manifold */
+                sb.add('cleanGlass', { sx: 2.86, sy: 2.25, sz: 0.04, px: cx, py: 1.56, pz: 1.48 });
+                sb.add('slateDark',  { sx: 2.94, sy: 0.32, sz: 2.75, px: cx, py: 2.85, pz: -0.05 });
+                sb.add('steel',      { t: 'cyl', sx: 0.24, sy: 1.95, sz: 0.24, px: cx, py: 3.92, pz: -1.45, rx: 1.05 });
+                /* Dual pressurized adhesive/primer supply drums behind cell */
+                [-0.55, 0.05].forEach(dx => {
+                    sb.add('steelDark', { t: 'cyl', sx: 0.44, sy: 0.88, sz: 0.44, px: cx + dx, py: 0.44, pz: -3.25 });
+                    sb.add('fanucRun',  { t: 'cyl', sx: 0.16, sy: 0.22, sz: 0.16, px: cx + dx, py: 0.98, pz: -3.25 });
+                });
+            } else if (spec.holo) {
+                /* ST08 METRO: Honed Granite Metrology Plinth + Overhead Companion LR Mate Vision Robot + Digital-Twin CAD Hologram */
+                sb.add('granite', { sx: 1.68, sy: 0.14, sz: 1.38, px: cx, py: 0.07, pz: CONV_Z });
+                /* Overhead metrology gantry bridge */
+                [-1.32, 1.32].forEach(dx => sb.add('archSteel', { sx: 0.12, sy: 3.05, sz: 0.12, px: cx + dx, py: 1.52, pz: CONV_Z }));
+                sb.add('archBeam', { sx: 2.76, sy: 0.16, sz: 0.22, px: cx, py: 3.05, pz: CONV_Z });
+                /* Inverted Overhead Companion 3D Vision Robot */
+                companion = buildFanuc3D(fam, 'METRO', st.rm.n, {
+                    toolA: 'visionScan',
+                    inverted: true,
+                    yaw: Math.PI / 2,
+                    scale: 0.86,
+                });
+                companion.root.position.set(cx + 0.55, 2.96, CONV_Z);
+                worldGroup.add(companion.root);
+                /* Floating Wireframe Digital-Twin CAD Hologram hovering over inspected BIW */
+                holoMesh = new THREE.Mesh(mergePrimGeos([
+                    { sx: 0.78, sy: 0.04, sz: 0.56, py: 0.02 },
+                    { sx: 0.82, sy: 0.095, sz: 0.07, py: 0.062, pz: -0.27 },
+                    { sx: 0.82, sy: 0.095, sz: 0.07, py: 0.062, pz:  0.27 },
+                    { sx: 0.46, sy: 0.04, sz: 0.045, px: -0.02, py: 0.31, pz: -0.26 },
+                    { sx: 0.46, sy: 0.04, sz: 0.045, px: -0.02, py: 0.31, pz:  0.26 },
+                ]), MAT.holoWire);
+                holoMesh.position.set(cx, 1.85, CONV_Z);
+                detailLodGroup.add(holoMesh);
+            } else if (spec.eolGantry) {
+                /* ST09 TEST: Automated EOL Bed-of-Nails Plunge Gantry + Side Reject Diverter Spur + Diagnostic Rack */
+                [-0.82, 0.82].forEach(dx => sb.add('slate', { sx: 0.12, sy: 2.38, sz: 0.12, px: cx + dx, py: 1.19, pz: CONV_Z }));
+                sb.add('slateDark', { sx: 1.78, sy: 0.18, sz: 0.36, px: cx, py: 2.38, pz: CONV_Z });
+                /* Moving pneumatic test probe plate that plunges onto BIW during TEST */
+                eolHead = new THREE.Mesh(mergePrimGeos([
+                    { sx: 0.92, sy: 0.08, sz: 0.62 },
+                    { t: 'cylLow', sx: 0.05, sy: 0.65, sz: 0.05, px: -0.35, py: 0.36 },
+                    { t: 'cylLow', sx: 0.05, sy: 0.65, sz: 0.05, px:  0.35, py: 0.36 },
+                    { t: 'cylLow', sx: 0.03, sy: 0.16, sz: 0.03, px: -0.28, py: -0.10, pz: -0.18 },
+                    { t: 'cylLow', sx: 0.03, sy: 0.16, sz: 0.03, px:  0.28, py: -0.10, pz: -0.18 },
+                    { t: 'cylLow', sx: 0.03, sy: 0.16, sz: 0.03, px: -0.28, py: -0.10, pz:  0.18 },
+                    { t: 'cylLow', sx: 0.03, sy: 0.16, sz: 0.03, px:  0.28, py: -0.10, pz:  0.18 },
+                ]), MAT.steelDark);
+                eolHead.position.set(cx, 1.88, CONV_Z);
+                worldGroup.add(eolHead);
+                /* Quarantine/reject roller spur branching toward rear */
+                sb.add('slate', { sx: 0.78, sy: 0.10, sz: 1.65, px: cx + 1.02, py: 0.68, pz: -2.75 });
+                sb.add('fanucFlt', { sx: 0.78, sy: 0.03, sz: 0.08, px: cx + 1.02, py: 0.75, pz: -3.55 });
+            } else if (spec.packRack) {
+                /* ST10 PACK: Outfeed shipping accumulation lane + 3-tier finished BIW shipping dunnage rack */
+                [-1.15, 0.35].forEach(dx => {
+                    [-3.75, -2.85].forEach(dz => sb.add('archSteel', { sx: 0.09, sy: 2.35, sz: 0.09, px: cx + dx, py: 1.18, pz: dz }));
+                });
+                [0.45, 1.25, 2.05].forEach(ry => {
+                    sb.add('steelDark', { sx: 1.56, sy: 0.05, sz: 0.94, px: cx - 0.40, py: ry, pz: -3.30 });
+                    sb.add('skuCoat',   { sx: 0.86, sy: 0.24, sz: 0.60, px: cx - 0.40, py: ry + 0.15, pz: -3.30 });
+                });
+            }
 
             /* Invisible clean raycast hitbox covering cell footprint */
             const hitBox = new THREE.Mesh(GEO.box, MAT.dcsClear);
-            hitBox.scale.set(CELL_PITCH * 0.86, 2.7, 3.8);
-            hitBox.position.set(cx, 1.35, -0.35);
+            hitBox.scale.set(CELL_PITCH * 0.86, 2.9, 4.0);
+            hitBox.position.set(cx, 1.45, -0.35);
             hitBox.visible = false;
             hitBox.userData.roomN = st.rm.n;
             worldGroup.add(hitBox);
@@ -8786,39 +9244,27 @@ else boot();
             focusRing.visible = false;
             worldGroup.add(focusRing);
 
-            /* Workholding Fixture / Clamping Jig straddling the conveyor (instanced) */
+            /* Workholding Fixture / Clamping Jig straddling the conveyor (merged into static batch!) */
             [-0.58, 0.58].forEach(jz => {
-                _m4.compose(_v3.set(cx, 0.43, CONV_Z + jz), _q.identity(), _s.set(0.14, 0.86, 0.10));
-                jigPostInst.setMatrixAt(jpi, _m4);
-                _m4.compose(_v3.set(cx, 0.88, CONV_Z + jz * 0.85), _q.identity(), _s.set(0.24, 0.08, 0.16));
-                jigClampInst.setMatrixAt(jpi, _m4);
-                jpi++;
+                sb.add('slate',    { sx: 0.14, sy: 0.86, sz: 0.10, px: cx, py: 0.43, pz: CONV_Z + jz });
+                sb.add('fanucRun', { sx: 0.24, sy: 0.08, sz: 0.16, px: cx, py: 0.88, pz: CONV_Z + jz * 0.85 });
             });
 
-            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand (instanced) */
+            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand (merged!) */
             const cabX = cx - 0.85;
-            _m4.compose(_v3.set(cabX, 0.74, CAB_Z), _q.identity(), _s.set(0.76, 1.48, 0.56));
-            cabBodyInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX, 0.06, CAB_Z), _q.identity(), _s.set(0.78, 0.12, 0.58));
-            cabTrimInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX + 0.22, 1.15, CAB_Z + 0.29), _q.identity(), _s.set(0.08, 0.08, 0.04));
-            cabSwitchInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX, 2.22, CAB_Z + 0.28), _q.identity(), _s.set(0.06, 1.52, 0.06));
-            cabDropInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX + 0.62, 0.59, CAB_Z + 0.20), _q.identity(), _s.set(0.045, 1.18, 0.045));
-            tpPoleInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX + 0.62, 1.20, CAB_Z + 0.24), _tiltQ, _s.set(0.24, 0.18, 0.035));
-            tpTabletInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cabX + 0.62, 1.20, CAB_Z + 0.245), _tiltQ, _s.set(0.19, 0.13, 0.04));
-            tpScrInst.setMatrixAt(i, _m4);
+            sb.add('cabinet',   { sx: 0.76, sy: 1.48, sz: 0.56, px: cabX, py: 0.74, pz: CAB_Z });
+            sb.add('slateDark', { sx: 0.78, sy: 0.12, sz: 0.58, px: cabX, py: 0.06, pz: CAB_Z });
+            sb.add('fanucFlt',  { sx: 0.08, sy: 0.08, sz: 0.04, px: cabX + 0.22, py: 1.15, pz: CAB_Z + 0.29 });
+            sb.add('cable',     { t: 'cylLow', sx: 0.06, sy: 1.52, sz: 0.06, px: cabX, py: 2.22, pz: CAB_Z + 0.28 });
+            sb.add('steelDark', { t: 'cylLow', sx: 0.045, sy: 1.18, sz: 0.045, px: cabX + 0.62, py: 0.59, pz: CAB_Z + 0.20 });
+            sb.add('slateDark', { sx: 0.24, sy: 0.18, sz: 0.035, px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.24, rx: -0.45 });
+            sb.add('screen',    { sx: 0.19, sy: 0.13, sz: 0.04,  px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.245, rx: -0.45 });
 
-            /* Rear Perimeter Wire-Mesh Guarding Panel, Gate Interlock & Front Safety Rail (instanced) */
+            /* Rear Perimeter Wire-Mesh Guarding Panel, Gate Interlock & Front Safety Rail */
             _m4.compose(_v3.set(cx, 0.96, -2.15), _q.identity(), _s.set(CELL_PITCH - 0.14, 1.72, 1));
             rearPanelInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cx + 0.72, 1.04, -2.10), _q.identity(), _s.set(0.06, 0.26, 0.06));
-            gateLatchInst.setMatrixAt(i, _m4);
-            _m4.compose(_v3.set(cx, 1.05, 1.72), _q.identity(), _s.set(CELL_PITCH - 0.12, 0.045, 0.045));
-            frontRailInst.setMatrixAt(i, _m4);
+            sb.add('fanucRun', { sx: 0.06, sy: 0.26, sz: 0.06, px: cx + 0.72, py: 1.04, pz: -2.10 });
+            sb.add('slate',    { sx: CELL_PITCH - 0.12, sy: 0.045, sz: 0.045, px: cx, py: 1.05, pz: 1.72 });
 
             /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
@@ -8831,8 +9277,7 @@ else boot();
             /* 3-Lens Industrial Stack-Light Tower on cell corner post */
             const slX = cx - CELL_PITCH * 0.5 + 0.08;
             const slZ = -2.15;
-            _m4.compose(_v3.set(slX, 2.02, slZ), _q.identity(), _s.set(0.04, 0.42, 0.04));
-            slPoleInst.setMatrixAt(i, _m4);
+            sb.add('steelDark', { t: 'cylLow', sx: 0.04, sy: 0.42, sz: 0.04, px: slX, py: 2.02, pz: slZ });
             const lensG = new THREE.Mesh(GEO.cylLow, MAT.lampRun);
             lensG.scale.set(0.11, 0.12, 0.11);
             lensG.position.set(slX, 2.26, slZ);
@@ -8849,7 +9294,7 @@ else boot();
             lbl.type = 'button';
             lbl.className = 'lbl3d';
             lbl.dataset.room = String(st.rm.n);
-            lbl.innerHTML = '<span class="ldot"></span><span>' + stnCode + ' ' + st.rm.program + '</span><span class="lsub">RUN</span>';
+            lbl.innerHTML = '<span class="ldot"></span><span>' + stnCode + ' ' + prog + '</span><span class="lsub">RUN</span>';
             lbl.addEventListener('click', ev => {
                 ev.stopPropagation();
                 B.setInspectCell(st.rm.n, false);
@@ -8860,27 +9305,66 @@ else boot();
             stationEntries.push({
                 idx: i,
                 roomN: st.rm.n,
-                prog: st.rm.program,
+                prog,
+                spec,
                 x: cx,
+                baseY,
+                baseZ,
                 robot,
+                companion,
+                turntable,
+                holoMesh,
+                eolHead,
+                atcPocketA,
+                atcPocketB,
                 focusRing,
                 lensG, lensA, lensR,
                 lbl,
                 lblSub: lbl.querySelector('.lsub'),
-                anchor: new THREE.Vector3(cx, 2.72, ROB_Z * 0.42),
+                anchor: new THREE.Vector3(cx, spec.rtu === 'overhead' ? 3.55 : 2.76, ROB_Z * 0.42),
                 lastMatMode: 'run',
                 lastStateCls: '',
                 lastSubTxt: '',
             });
         });
 
-        [aoInst, jigPostInst, jigClampInst, cabBodyInst, cabTrimInst, cabSwitchInst, cabDropInst,
-         tpPoleInst, tpTabletInst, tpScrInst, rearPanelInst, gateLatchInst, frontRailInst, slPoleInst].forEach(im => {
-            im.instanceMatrix.needsUpdate = true;
-            worldGroup.add(im);
-        });
+        /* Flush all static merged machinery + instanced decals & rear guard panels */
+        sb.flush(worldGroup, true);
+        aoInst.instanceMatrix.needsUpdate = true;
+        rearPanelInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(aoInst, rearPanelInst);
 
-        /* 5. Inter-Cell Fanuc DCS Space Check Interference Planes */
+        /* 5. Autonomous Mobile Robots (AMRs / AGVs) Gliding Along Front Logistics Highway */
+        const amrBodyGeo = mergePrimGeos([
+            { sx: 1.05, sy: 0.22, sz: 0.72, py: 0.14 },
+            { sx: 0.88, sy: 0.06, sz: 0.56, py: 0.28 },
+        ]);
+        const amrTrimGeo = mergePrimGeos([
+            { sx: 1.08, sy: 0.07, sz: 0.75, py: 0.07 },
+            { t: 'cylLow', sx: 0.12, sy: 0.08, sz: 0.12, px: 0.46, py: 0.27 },
+        ]);
+        for (let a = 0; a < 3; a++) {
+            const ag = new THREE.Group();
+            const bm = new THREE.Mesh(amrBodyGeo, MAT.amrBody);
+            bm.castShadow = true; bm.receiveShadow = true;
+            ag.add(bm);
+            ag.add(new THREE.Mesh(amrTrimGeo, MAT.slateDark));
+            const cargo = new THREE.Mesh(BIW_LOWER_GEO, a === 2 ? MAT.skuCoat : MAT.skuA);
+            cargo.scale.set(0.76, 0.76, 0.76);
+            cargo.position.y = 0.32;
+            cargo.castShadow = true;
+            ag.add(cargo);
+            const lidar = new THREE.Mesh(GEO.plane, MAT.amrLidar);
+            lidar.scale.set(1.25, 0.82, 1);
+            lidar.rotation.x = -Math.PI / 2;
+            lidar.position.set(0.85, 0.015, 0);
+            ag.add(lidar);
+            ag.position.set(0, 0, 3.25 + (a % 2) * 0.62);
+            worldGroup.add(ag);
+            amrFleet.push({ group: ag, phase: a / 3, dir: a % 2 === 0 ? 1 : -1, z: 3.18 + (a % 2) * 0.76, speed: 0.055 + a * 0.012 });
+        }
+
+        /* 6. Inter-Cell Fanuc DCS Space Check Interference Planes */
         for (let i = 0; i < n - 1; i++) {
             const famA = B.fanucFamilyFor(gates[i].rm.program);
             const famB = B.fanucFamilyFor(gates[i + 1].rm.program);
@@ -9155,7 +9639,23 @@ else boot();
             rollerInst.instanceMatrix.needsUpdate = true;
         }
 
-        /* 3. Update All 6-Axis Articulated Robots, Stack Lights, EOAT FX & Weld Sparks */
+        /* 2b. Animate Autonomous Mobile Robots (AMRs) & Side Infeed Part Feeders */
+        for (let a = 0; a < amrFleet.length; a++) {
+            const amr = amrFleet[a];
+            const cyc = ((L.sim * amr.speed + amr.phase) % 2);
+            const tPos = cyc <= 1 ? cyc : (2 - cyc);
+            const heading = cyc <= 1 ? 0 : Math.PI;
+            amr.group.position.set(-lineHalfSpan + 1.6 + tPos * (lineHalfSpan * 2 - 3.2), 0, amr.z);
+            amr.group.rotation.y = heading;
+        }
+        for (let f = 0; f < infeedParts.length; f++) {
+            const ip = infeedParts[f];
+            const frac = (L.sim * ip.speed + f * 0.37) % 1;
+            ip.mesh.position.z = ip.z0 + (ip.z1 - ip.z0) * frac;
+        }
+        if (detailLodGroup) detailLodGroup.visible = !(isMobile() && rig.radius > 29);
+
+        /* 3. Update All 6-Axis (+ 7th-Axis RTU / Dual-Arm / ATC) Robots, Turntables, Digital-Twin Hologram & Sparks */
         const focusSt = B.activeRobotStation(gates, mtr);
         const focusRoom = focusSt ? focusSt.rm.n : -1;
         let sparkIdx = 0;
@@ -9168,14 +9668,56 @@ else boot();
             const m = L.machines.get(st.rm.n);
             const tel = B.robotCellTelemetry(st, m);
             const rb = ent.robot;
+            const sp = ent.spec;
 
-            /* Exact DH Joint Angles from our existing closed-form Pieper IK + S-curve engine */
-            rb.j1Pivot.rotation.y = tel.q[0];
-            rb.j2Pivot.rotation.z = -tel.q[1];
-            rb.j3Pivot.rotation.z = -tel.q[2];
-            rb.j4Pivot.rotation.y = tel.q[3];
-            rb.j5Pivot.rotation.z = -tel.q[4];
-            rb.j6Pivot.rotation.y = tel.q[5];
+            /* 7th-Axis Linear RTU Travel (Floor Track & Overhead Inverted Gantry) */
+            let rtuShift = 0;
+            if (sp.rtu && !tel.down && !tel.dcsHold) {
+                rtuShift = Math.sin(L.sim * 0.78 + i * 1.4) * (sp.rtu === 'overhead' ? 0.68 : 0.72);
+            }
+            rb.root.position.x = ent.x + rtuShift;
+
+            /* Live Automatic Tool Changer (ATC) Mid-Cycle Swap Choreography */
+            let atcSwapping = false;
+            if (sp.atc && rb.toolB) {
+                const cyclePh = ((L.sim * 0.14 + i * 0.27) % 1);
+                const useB = (tel.mode === 'setup') || (cyclePh > 0.52);
+                atcSwapping = (cyclePh > 0.46 && cyclePh < 0.54) || (cyclePh > 0.94);
+                const want = useB ? 'B' : 'A';
+                if (rb.activeTool !== want) {
+                    rb.activeTool = want;
+                    rb.toolA.group.visible = !useB;
+                    rb.toolB.group.visible = useB;
+                    if (ent.atcPocketA) ent.atcPocketA.visible = useB;
+                    if (ent.atcPocketB) ent.atcPocketB.visible = !useB;
+                    rb.tcpLocal.position.copy(useB ? rb.toolB.tcp : rb.toolA.tcp);
+                }
+            }
+
+            /* Exact DH Joint Angles from our closed-form Pieper IK + S-curve engine (or ATC dock pose) */
+            if (atcSwapping && !tel.down) {
+                rb.j1Pivot.rotation.y = 0.92;
+                rb.j2Pivot.rotation.z = -0.35;
+                rb.j3Pivot.rotation.z = -0.78;
+                rb.j4Pivot.rotation.y = 0;
+                rb.j5Pivot.rotation.z = -0.42;
+                rb.j6Pivot.rotation.y = 0;
+            } else if (rb.inverted) {
+                /* Overhead inverted gantry robot scans smoothly down onto BIW chassis */
+                rb.j1Pivot.rotation.y = tel.q[0] * 0.65;
+                rb.j2Pivot.rotation.z = 0.28 + Math.sin(L.sim * 1.7 + i) * 0.22;
+                rb.j3Pivot.rotation.z = -0.58 + Math.cos(L.sim * 2.1 + i) * 0.18;
+                rb.j4Pivot.rotation.y = tel.q[3] * 0.4;
+                rb.j5Pivot.rotation.z = 0.28;
+                rb.j6Pivot.rotation.y = tel.q[5];
+            } else {
+                rb.j1Pivot.rotation.y = tel.q[0];
+                rb.j2Pivot.rotation.z = -tel.q[1];
+                rb.j3Pivot.rotation.z = -tel.q[2];
+                rb.j4Pivot.rotation.y = tel.q[3];
+                rb.j5Pivot.rotation.z = -tel.q[4];
+                rb.j6Pivot.rotation.y = tel.q[5];
+            }
 
             /* Arm material state */
             const modeKey = tel.down ? 'fault' : (tel.dcsHold || tel.degraded || tel.mode === 'setup' ? 'derate' : (tel.mode === 'starve' ? 'idle' : 'run'));
@@ -9183,41 +9725,110 @@ else boot();
                 ent.lastMatMode = modeKey;
                 const mat = modeKey === 'fault' ? MAT.fanucFlt : (modeKey === 'idle' ? MAT.fanucIdle : (modeKey === 'derate' ? MAT.fanucDer : MAT.fanucRun));
                 for (let k = 0; k < rb.paintable.length; k++) rb.paintable[k].material = mat;
+                if (ent.companion && ent.companion.paintable.length) {
+                    for (let k = 0; k < ent.companion.paintable.length; k++) ent.companion.paintable[k].material = mat;
+                }
                 ent.lensG.material = modeKey === 'run' ? MAT.lampRun : MAT.lampOff;
                 ent.lensA.material = modeKey === 'derate' ? MAT.lampDer : MAT.lampOff;
                 ent.lensR.material = modeKey === 'fault' ? MAT.lampFlt : MAT.lampOff;
             }
 
-            /* Focus floor ring */
+            /* Focus floor ring tracks robot along 7th-axis RTU */
             const isFocus = st.rm.n === focusRoom;
             ent.focusRing.visible = isFocus;
+            ent.focusRing.position.x = ent.x + rtuShift;
             if (isFocus) ent.focusRing.material = tel.down ? MAT.focusFlt : MAT.focusRing;
 
-            /* EOAT live process effects & ballistic weld sparks */
-            if (rb.fxMesh) {
-                rb.fxMesh.visible = !!(tel.working && !tel.down && !tel.dcsHold);
-                if (rb.fxMesh.visible && ent.prog === 'WELD') {
-                    const flk = 0.8 + 0.45 * Math.sin(L.sim * 42 + i * 2.1);
-                    rb.fxMesh.scale.set(0.14 * flk, 0.14 * flk, 0.14 * flk);
-                    rb.tcpLocal.getWorldPosition(_v3);
-                    for (let sp = 0; sp < 8 && sparkIdx < MAX_SPARKS; sp++) {
-                        const ph = ((L.sim * 3.8 + sp * 0.17 + i * 0.31) % 1);
-                        const ang = sp * 2.399 + i;
-                        const spd = 0.55 + (sp % 3) * 0.25;
-                        const sx = _v3.x + Math.cos(ang) * spd * ph;
-                        const sz = _v3.z + Math.sin(ang) * spd * ph;
-                        const sy = Math.max(0.05, _v3.y + 0.32 * ph - 1.45 * ph * ph);
-                        const szS = (1 - ph) * 0.045;
-                        _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.2));
-                        sparkInst.setMatrixAt(sparkIdx++, _m4);
+            /* Active EOAT Process Effects + Pooled Plasma/Laser/Weld Sparks */
+            const actTool = (rb.activeTool === 'B' && rb.toolB) ? rb.toolB : rb.toolA;
+            const otherTool = (rb.activeTool === 'B') ? rb.toolA : rb.toolB;
+            if (otherTool) {
+                if (otherTool.fxMesh) otherTool.fxMesh.visible = false;
+                if (otherTool.kerfMesh) otherTool.kerfMesh.visible = false;
+                if (otherTool.heldMesh) otherTool.heldMesh.visible = false;
+            }
+            const fxActive = !!(tel.working && !tel.down && !tel.dcsHold && !atcSwapping);
+            if (actTool.fxMesh) {
+                actTool.fxMesh.visible = fxActive;
+                if (actTool.kerfMesh) actTool.kerfMesh.visible = fxActive;
+                if (fxActive) {
+                    const kind = actTool.kind;
+                    if (kind === 'servoSpot' || kind === 'plasma' || kind === 'fiberLaser' || kind === 'galvoLaser') {
+                        const flk = 0.8 + 0.42 * Math.sin(L.sim * 46 + i * 2.1);
+                        if (kind === 'servoSpot') actTool.fxMesh.scale.set(0.14 * flk, 0.14 * flk, 0.14 * flk);
+                        if (kind === 'plasma' || kind === 'fiberLaser' || kind === 'galvoLaser') {
+                            actTool.fxMesh.scale.set(0.024 * flk, kind === 'galvoLaser' ? 0.72 : (kind === 'fiberLaser' ? 0.56 : 0.34), 0.024 * flk);
+                        }
+                        rb.tcpLocal.getWorldPosition(_v3);
+                        const burst = kind === 'plasma' ? 10 : 7;
+                        for (let sIdx = 0; sIdx < burst && sparkIdx < MAX_SPARKS; sIdx++) {
+                            const ph = ((L.sim * 4.2 + sIdx * 0.14 + i * 0.31) % 1);
+                            const ang = sIdx * 2.399 + i * 1.1;
+                            const spd = 0.52 + (sIdx % 3) * 0.24;
+                            const sx = _v3.x + Math.cos(ang) * spd * ph;
+                            const sz = _v3.z + Math.sin(ang) * spd * ph;
+                            const sy = Math.max(0.06, _v3.y + 0.28 * ph - 1.48 * ph * ph);
+                            const szS = (1 - ph) * 0.044;
+                            _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.3));
+                            sparkInst.setMatrixAt(sparkIdx++, _m4);
+                        }
+                    } else if (kind === 'nutrunner') {
+                        actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
                     }
-                } else if (rb.fxMesh.visible && ent.prog === 'ASSY') {
-                    rb.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
                 }
             }
-            if (rb.heldMesh) {
-                rb.heldMesh.visible = !!tel.holding;
-                if (tel.holding) rb.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
+            if (actTool.heldMesh) {
+                actTool.heldMesh.visible = !!tel.holding && !atcSwapping;
+                if (actTool.heldMesh.visible) actTool.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
+            }
+
+            /* Companion Coordinated Robots (ST05 Dual-Arm Galvo Welder, ST06 CRX Cobot, ST08 Overhead Vision Robot) */
+            if (ent.companion) {
+                const cp = ent.companion;
+                const cpActive = !tel.down && !tel.dcsHold;
+                const tPhase = L.sim * 1.45 + i * 1.7;
+                if (cp.inverted) {
+                    cp.j1Pivot.rotation.y = Math.sin(tPhase * 0.8) * 0.45;
+                    cp.j2Pivot.rotation.z = 0.22 + Math.sin(tPhase) * 0.16;
+                    cp.j3Pivot.rotation.z = -0.48 + Math.cos(tPhase * 1.2) * 0.14;
+                    cp.j5Pivot.rotation.z = 0.26;
+                } else {
+                    cp.j1Pivot.rotation.y = -0.35 + Math.sin(tPhase) * 0.55;
+                    cp.j2Pivot.rotation.z = -0.25 - Math.sin(tPhase * 1.3) * 0.26;
+                    cp.j3Pivot.rotation.z = -0.62 + Math.cos(tPhase * 1.1) * 0.24;
+                    cp.j5Pivot.rotation.z = -0.55;
+                }
+                const cpFx = cpActive && (tel.working || ent.prog === 'ASSY');
+                if (cp.toolA.fxMesh) {
+                    cp.toolA.fxMesh.visible = cpFx;
+                    if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = cpFx;
+                    if (cpFx && cp.toolA.kind === 'galvoLaser') {
+                        cp.tcpLocal.getWorldPosition(_v3);
+                        for (let gs = 0; gs < 5 && sparkIdx < MAX_SPARKS; gs++) {
+                            const ph = ((L.sim * 4.5 + gs * 0.21 + 0.5) % 1);
+                            const ang = gs * 2.5 + 1.3;
+                            const sx = _v3.x + Math.cos(ang) * 0.45 * ph;
+                            const sz = _v3.z + 0.35 + Math.sin(ang) * 0.45 * ph;
+                            const sy = Math.max(0.08, _v3.y - 0.12 - 1.2 * ph * ph);
+                            const szS = (1 - ph) * 0.04;
+                            _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.1));
+                            sparkInst.setMatrixAt(sparkIdx++, _m4);
+                        }
+                    }
+                }
+            }
+
+            /* Live-Rotating 180° Rotary Index Turntable (ST02 ASRS), Digital-Twin Hologram (ST08 METRO) & EOL Plunge Gantry (ST09 TEST) */
+            if (ent.turntable && !tel.down) {
+                ent.turntable.rotation.y = Math.floor(L.sim * 0.25) * Math.PI + Math.min(1, ((L.sim * 0.25) % 1) * 4) * Math.PI;
+            }
+            if (ent.holoMesh) {
+                ent.holoMesh.rotation.y = L.sim * 0.55;
+                ent.holoMesh.position.y = 1.84 + Math.sin(L.sim * 2.2) * 0.06;
+            }
+            if (ent.eolHead) {
+                const targetY = (tel.working && !tel.down) ? 1.30 : 1.92;
+                ent.eolHead.position.y += (targetY - ent.eolHead.position.y) * Math.min(1, dt * 6);
             }
 
             /* Seated BIW Skillet Part in station fixture while working / blocked / down */
@@ -9402,7 +10013,7 @@ else boot();
         octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
         octx.fillStyle = '#181b1f';
         octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
-        octx.fillText('MAINTENANCE OS  ·  3D FANUC GIGAFACTORY LINE', 36, EH - 21);
+        octx.fillText('MAINTENANCE OS  ·  ATELIER LINE 01  ·  3D AUTOMATION LINE', 36, EH - 21);
         octx.fillStyle = '#525860';
         octx.font = '500 15px "Space Mono", monospace';
         octx.textAlign = 'right';
@@ -9445,7 +10056,7 @@ else boot();
         }),
     };
 
-    /* Activate 3D Gigafactory Line as the default hero view! */
+    /* Activate 3D Atelier Line 01 as the default hero view! */
     setMode3D(true);
 })();
 </script>

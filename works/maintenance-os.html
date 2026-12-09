@@ -233,18 +233,27 @@
         background: rgba(252,251,248,0.88); border: 1px solid var(--line);
         padding: 4px 8px; pointer-events: auto;
     }
+    .hud3d-hint .m-only { display: none; }
     .mode2d-bar {
         display: flex; justify-content: flex-end; padding: 6px 8px; border-bottom: 1px solid var(--line);
         background: var(--paper-2); line-height: 1;
     }
     #canvas-container.is-3d .mode2d-bar { display: none; }
     @media (max-width: 680px) {
-        #stage3d { aspect-ratio: 4 / 3; min-height: 300px; }
-        .hud3d-top { top: 6px; left: 6px; right: 6px; gap: 4px; }
-        .hud3d-btn { font-size: 8.5px; padding: 6px 7px; min-height: 32px; }
-        .hud3d-stat { display: none; }
-        .hud3d-bot { bottom: 6px; left: 6px; right: 6px; }
-        .hud3d-hint { font-size: 8px; padding: 3px 6px; }
+        #stage3d { aspect-ratio: 4 / 3; min-height: 290px; }
+        .hud3d-top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: nowrap; }
+        .hud3d-grp {
+            flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        }
+        .hud3d-grp::-webkit-scrollbar { display: none; }
+        .hud3d-btn { font-size: 8.5px; padding: 5px 7px; min-height: 30px; white-space: nowrap; flex-shrink: 0; }
+        .hud3d-top .hud3d-stat { display: none; }
+        .hud3d-bot { bottom: 6px; left: 6px; right: 6px; gap: 4px; }
+        .hud3d-hint { font-size: 8px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hud3d-hint .d-only { display: none; }
+        .hud3d-hint .m-only { display: inline; }
+        .hud3d-bot .hud3d-stat { display: inline-flex; font-size: 8px; padding: 3px 6px; white-space: nowrap; flex-shrink: 0; }
         .lbl3d { font-size: 8px; padding: 2px 5px; }
     }
 
@@ -905,7 +914,7 @@
                     <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
                 </div>
                 <div class="hud3d-bot">
-                    <div class="hud3d-hint" id="hud3dHint">Drag Orbit · Right-Drag Pan · Pinch/Scroll Zoom · Tap Robot Cell to Fly-In</div>
+                    <div class="hud3d-hint" id="hud3dHint"><span class="d-only">Drag Orbit · Right-Drag Pan · Scroll Zoom · Click Cell to Fly-In</span><span class="m-only">Drag Orbit · Pinch Zoom · Tap Cell</span></div>
                     <div class="hud3d-stat" id="hud3dFocus">ST05 WELD · R-2000iC/210F</div>
                 </div>
             </div>
@@ -8106,26 +8115,26 @@ else boot();
     const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 160);
 
     /* ---- Architectural Soft Skylight + Rim Lighting ---- */
-    const hemi = new THREE.HemisphereLight(0xfffdf8, 0xc7c0b2, 1.18);
+    const hemi = new THREE.HemisphereLight(0xfffdf8, 0xd4cdc0, 1.32);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff6e8, 1.52);
-    sun.position.set(16, 26, 15);
+    const sun = new THREE.DirectionalLight(0xfff7ea, 1.48);
+    sun.position.set(16, 28, 18);
     sun.castShadow = true;
     const shSize = isMobile() ? 1024 : 2048;
     sun.shadow.mapSize.set(shSize, shSize);
     sun.shadow.camera.near = 4;
-    sun.shadow.camera.far = 78;
-    sun.shadow.camera.left = -26;
-    sun.shadow.camera.right = 26;
-    sun.shadow.camera.top = 14;
-    sun.shadow.camera.bottom = -14;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.028;
+    sun.shadow.camera.far = 84;
+    sun.shadow.camera.left = -28;
+    sun.shadow.camera.right = 28;
+    sun.shadow.camera.top = 15;
+    sun.shadow.camera.bottom = -15;
+    sun.shadow.bias = -0.00045;
+    sun.shadow.normalBias = 0.026;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xd4e0ec, 0.48);
-    rim.position.set(-18, 13, -16);
+    const rim = new THREE.DirectionalLight(0xdce6f0, 0.58);
+    rim.position.set(-18, 14, -15);
     scene.add(rim);
 
     /* ---- Procedural Architectural Textures (Baked Once) ---- */
@@ -8225,37 +8234,63 @@ else boot();
     const MAT = {
         floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.88, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
-        slate:     new THREE.MeshStandardMaterial({ color: 0x3b444e, roughness: 0.42, metalness: 0.56 }),
-        slateDark: new THREE.MeshStandardMaterial({ color: 0x252b33, roughness: 0.48, metalness: 0.52 }),
-        steel:     new THREE.MeshStandardMaterial({ color: 0xb5bec7, roughness: 0.30, metalness: 0.68 }),
-        steelDark: new THREE.MeshStandardMaterial({ color: 0x7c8691, roughness: 0.38, metalness: 0.62 }),
-        cabinet:   new THREE.MeshStandardMaterial({ color: 0xdad6cc, roughness: 0.56, metalness: 0.12 }),
-        screen:    new THREE.MeshStandardMaterial({ color: 0x22303c, emissive: 0x1b4259, emissiveIntensity: 0.55, roughness: 0.25 }),
-        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xcfa94e, roughness: 0.40, metalness: 0.22 }),
-        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xd5d0c4, roughness: 0.62, metalness: 0.10 }),
-        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc49540, roughness: 0.44, metalness: 0.20 }),
-        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb86658, roughness: 0.46, metalness: 0.18 }),
-        copper:    new THREE.MeshStandardMaterial({ color: 0x9c6e38, roughness: 0.34, metalness: 0.72 }),
-        cable:     new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.75, metalness: 0.12 }),
-        guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
-        hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.5, metalness: 0.15 }),
-        skuA:      new THREE.MeshStandardMaterial({ color: 0xc4ccd4, roughness: 0.34, metalness: 0.65 }),
-        skuB:      new THREE.MeshStandardMaterial({ color: 0x7f8994, roughness: 0.40, metalness: 0.62 }),
-        skuC:      new THREE.MeshStandardMaterial({ color: 0xd7d1c4, roughness: 0.46, metalness: 0.38 }),
-        lampOff:   new THREE.MeshStandardMaterial({ color: 0x454c54, roughness: 0.55, metalness: 0.2 }),
-        lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.4, roughness: 0.25 }),
-        lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.5, roughness: 0.25 }),
-        lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.7, roughness: 0.25 }),
-        arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffd27d, transparent: true, opacity: 0.92 }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.72 }),
-        paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
-        scanBeam:  new THREE.MeshBasicMaterial({ color: 0x3b8c7a, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
-        dcsClear:  new THREE.MeshBasicMaterial({ color: 0x525860, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }),
-        dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }),
+        archSteel: new THREE.MeshStandardMaterial({ color: 0x626b75, roughness: 0.48, metalness: 0.44 }),
+        archBeam:  new THREE.MeshStandardMaterial({ color: 0x4c545e, roughness: 0.46, metalness: 0.48 }),
+        slate:     new THREE.MeshStandardMaterial({ color: 0x49535e, roughness: 0.42, metalness: 0.52 }),
+        slateDark: new THREE.MeshStandardMaterial({ color: 0x333a43, roughness: 0.48, metalness: 0.46 }),
+        steel:     new THREE.MeshStandardMaterial({ color: 0xbcc5ce, roughness: 0.28, metalness: 0.66 }),
+        steelDark: new THREE.MeshStandardMaterial({ color: 0x858f9b, roughness: 0.36, metalness: 0.58 }),
+        cabinet:   new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.56, metalness: 0.10 }),
+        screen:    new THREE.MeshStandardMaterial({ color: 0x22303c, emissive: 0x1d4d66, emissiveIntensity: 0.62, roughness: 0.24 }),
+        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xd1ab4f, roughness: 0.38, metalness: 0.20 }),
+        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xd6d1c6, roughness: 0.60, metalness: 0.10 }),
+        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc5923d, roughness: 0.42, metalness: 0.20 }),
+        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb85f50, roughness: 0.44, metalness: 0.18 }),
+        copper:    new THREE.MeshStandardMaterial({ color: 0xa4743c, roughness: 0.34, metalness: 0.70 }),
+        cable:     new THREE.MeshStandardMaterial({ color: 0x2e343c, roughness: 0.72, metalness: 0.12 }),
+        guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
+        hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.50, metalness: 0.14 }),
+        skuA:      new THREE.MeshStandardMaterial({ color: 0xc9d0d8, roughness: 0.32, metalness: 0.64 }),
+        skuB:      new THREE.MeshStandardMaterial({ color: 0x8a95a2, roughness: 0.36, metalness: 0.60 }),
+        skuC:      new THREE.MeshStandardMaterial({ color: 0xdcd6c8, roughness: 0.44, metalness: 0.36 }),
+        skuCoat:   new THREE.MeshStandardMaterial({ color: 0x718090, roughness: 0.24, metalness: 0.52 }),
+        lampOff:   new THREE.MeshStandardMaterial({ color: 0x525a63, roughness: 0.55, metalness: 0.18 }),
+        lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.45, roughness: 0.24 }),
+        lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.55, roughness: 0.24 }),
+        lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.75, roughness: 0.24 }),
+        arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffd27d, transparent: true, opacity: 0.94 }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.75 }),
+        paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
+        scanBeam:  new THREE.MeshBasicMaterial({ color: 0x3b8c7a, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
+        dcsClear:  new THREE.MeshBasicMaterial({ color: 0x525860, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
+        dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }),
         focusRing: new THREE.MeshBasicMaterial({ color: 0x181b1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
         focusFlt:  new THREE.MeshBasicMaterial({ color: 0xa33226, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
         spark:     new THREE.MeshBasicMaterial({ color: 0xffc456 }),
     };
+
+    /* Floor-painted station bay stencil texture generator (cached per station label) */
+    const stencilTexCache = new Map();
+    function getFloorStencilMat(code) {
+        if (stencilTexCache.has(code)) return stencilTexCache.get(code);
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 96;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 256, 96);
+        g.strokeStyle = 'rgba(82,88,96,0.42)';
+        g.lineWidth = 4;
+        g.strokeRect(8, 12, 240, 72);
+        g.fillStyle = 'rgba(42,48,56,0.58)';
+        g.font = '700 34px "Space Mono", monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(code, 128, 50);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+        stencilTexCache.set(code, mat);
+        return mat;
+    }
 
     /* ---- Shared Unit Geometries ---- */
     const GEO = {
@@ -8301,47 +8336,78 @@ else boot();
     const partPool = [];
     function buildSkilletPart() {
         const g = new THREE.Group();
-        /* Dark transfer skillet pallet + RFID puck */
+        /* Machined dark transfer skillet pallet + corner locating pins + RFID puck */
         const skid = new THREE.Mesh(GEO.box, MAT.slateDark);
-        skid.scale.set(0.88, 0.06, 0.78);
+        skid.scale.set(0.92, 0.06, 0.80);
         skid.position.y = 0.03;
         skid.castShadow = true;
         g.add(skid);
         const rfid = new THREE.Mesh(GEO.cylLow, MAT.copper);
         rfid.scale.set(0.09, 0.025, 0.09);
-        rfid.position.set(0.34, 0.065, 0.30);
+        rfid.position.set(0.36, 0.065, 0.31);
         g.add(rfid);
-        /* Automotive BIW / underbody subframe body */
+        /* Automotive BIW / EV Skateboard Unibody Floorpan & Rocker-Sill Assembly */
         const body = new THREE.Group();
         body.position.y = 0.07;
         const pan = new THREE.Mesh(GEO.box, MAT.skuA);
-        pan.scale.set(0.76, 0.04, 0.56);
+        pan.scale.set(0.78, 0.04, 0.56);
         pan.position.y = 0.02;
         pan.castShadow = true;
         body.add(pan);
         /* Side rocker sills */
         [-0.27, 0.27].forEach(z => {
             const sill = new THREE.Mesh(GEO.box, MAT.skuA);
-            sill.scale.set(0.78, 0.09, 0.07);
-            sill.position.set(0, 0.06, z);
+            sill.scale.set(0.82, 0.095, 0.07);
+            sill.position.set(0, 0.062, z);
             sill.castShadow = true;
             body.add(sill);
         });
-        /* Front & rear crossmember arches */
-        [-0.31, 0.31].forEach(x => {
+        /* Front crash rails & rear cast mega-subframe shock towers */
+        [-0.33, 0.33].forEach(x => {
             const xm = new THREE.Mesh(GEO.box, MAT.skuA);
-            xm.scale.set(0.08, 0.14, 0.54);
-            xm.position.set(x, 0.08, 0);
+            xm.scale.set(0.09, 0.145, 0.54);
+            xm.position.set(x, 0.085, 0);
             xm.castShadow = true;
             body.add(xm);
         });
-        /* Center battery-pack spine */
+        /* Center structural battery-pack spine */
         const spine = new THREE.Mesh(GEO.box, MAT.skuA);
-        spine.scale.set(0.56, 0.11, 0.14);
-        spine.position.set(0, 0.08, 0);
+        spine.scale.set(0.58, 0.10, 0.15);
+        spine.position.set(0, 0.075, 0);
         body.add(spine);
+        /* Progressive BIW Upper Pillar & Roof-Rail Greenhouse (appears after WELD/ASSY) */
+        const upper = new THREE.Group();
+        [-0.26, 0.26].forEach(z => {
+            const rail = new THREE.Mesh(GEO.box, MAT.skuA);
+            rail.scale.set(0.46, 0.04, 0.045);
+            rail.position.set(-0.02, 0.31, z);
+            rail.castShadow = true;
+            upper.add(rail);
+            /* Angled A-pillar & B-pillar struts */
+            const ap = new THREE.Mesh(GEO.box, MAT.skuA);
+            ap.scale.set(0.045, 0.22, 0.045);
+            ap.position.set(0.24, 0.20, z);
+            ap.rotation.z = 0.42;
+            upper.add(ap);
+            const bp = new THREE.Mesh(GEO.box, MAT.skuA);
+            bp.scale.set(0.045, 0.21, 0.045);
+            bp.position.set(-0.02, 0.20, z);
+            upper.add(bp);
+            const cp = new THREE.Mesh(GEO.box, MAT.skuA);
+            cp.scale.set(0.045, 0.22, 0.045);
+            cp.position.set(-0.26, 0.20, z);
+            cp.rotation.z = -0.36;
+            upper.add(cp);
+        });
+        const roofBow = new THREE.Mesh(GEO.box, MAT.skuA);
+        roofBow.scale.set(0.06, 0.035, 0.54);
+        roofBow.position.set(-0.02, 0.32, 0);
+        upper.add(roofBow);
+        body.add(upper);
+
+        const bodyMeshes = [pan, ...body.children.filter(c => c.isMesh), ...upper.children];
         g.add(body);
-        g.userData = { body, meshes: [pan, ...body.children] };
+        g.userData = { body, upper, meshes: bodyMeshes };
         g.visible = false;
         partGroup.add(g);
         return g;
@@ -8593,29 +8659,34 @@ else boot();
             worldGroup.add(drv);
         });
 
-        /* 2. Factory Bay Architecture: Instanced I-Beam Columns, Overhead Trusses, Busway & 5T Crane */
+        /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns & Cantilevered Trusses (Zero Front Occlusion!) */
         const bayCount = Math.ceil(n / 2) + 1;
-        const colInst = new THREE.InstancedMesh(GEO.box, MAT.slate, bayCount * 2);
-        const trussInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, bayCount);
-        let ci = 0;
+        const colInst = new THREE.InstancedMesh(GEO.box, MAT.archSteel, bayCount);
+        const trussInst = new THREE.InstancedMesh(GEO.box, MAT.archBeam, bayCount);
+        const kneeInst = new THREE.InstancedMesh(GEO.box, MAT.archSteel, bayCount);
         for (let b = 0; b < bayCount; b++) {
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
-            [-4.6, 4.4].forEach(bz => {
-                _m4.compose(_v3.set(bx, 3.2, bz), _q.identity(), _s.set(0.24, 6.4, 0.24));
-                colInst.setMatrixAt(ci++, _m4);
-            });
-            _m4.compose(_v3.set(bx, 6.3, -0.1), _q.identity(), _s.set(0.18, 0.26, 9.2));
+            /* Rear structural H-column behind controller aisle */
+            _m4.compose(_v3.set(bx, 3.1, -5.0), _q.identity(), _s.set(0.24, 6.2, 0.24));
+            colInst.setMatrixAt(b, _m4);
+            /* Cantilevered roof truss projecting forward over the robot line */
+            _m4.compose(_v3.set(bx, 6.08, -1.2), _q.identity(), _s.set(0.16, 0.22, 7.8));
             trussInst.setMatrixAt(b, _m4);
+            /* Angled haunch/knee brace at rear spine */
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), 0.72);
+            _m4.compose(_v3.set(bx, 5.42, -4.32), _q, _s.set(0.12, 1.45, 0.12));
+            kneeInst.setMatrixAt(b, _m4);
         }
         colInst.instanceMatrix.needsUpdate = true;
         trussInst.instanceMatrix.needsUpdate = true;
-        worldGroup.add(colInst, trussInst);
+        kneeInst.instanceMatrix.needsUpdate = true;
+        worldGroup.add(colInst, trussInst, kneeInst);
 
-        /* Overhead 480V/PROFINET Busway + Crane Runway Rails */
-        [-4.2, 4.0].forEach(rz => {
-            const rail = new THREE.Mesh(GEO.box, MAT.slateDark);
-            rail.scale.set(totalLen + 4, 0.20, 0.14);
-            rail.position.set(0, 5.45, rz);
+        /* Overhead 480V/PROFINET Busway + Cantilevered Crane Runway Rails */
+        [-4.55, 2.25].forEach(rz => {
+            const rail = new THREE.Mesh(GEO.box, MAT.archBeam);
+            rail.scale.set(totalLen + 4, 0.18, 0.14);
+            rail.position.set(0, 5.28, rz);
             worldGroup.add(rail);
         });
         /* Continuous Overhead Cable Tray linking all controller cabinets */
@@ -8626,16 +8697,16 @@ else boot();
 
         /* 5-Ton North Bay Overhead Bridge Crane */
         craneGroup = new THREE.Group();
-        craneGroup.position.set(0, 5.65, -0.1);
+        craneGroup.position.set(0, 5.52, -1.15);
         [-0.36, 0.36].forEach(dx => {
             const girder = new THREE.Mesh(GEO.box, MAT.fanucRun);
-            girder.scale.set(0.22, 0.34, 8.35);
+            girder.scale.set(0.22, 0.32, 7.15);
             girder.position.set(dx, 0, 0);
             craneGroup.add(girder);
         });
         const hoist = new THREE.Mesh(GEO.box, MAT.slateDark);
-        hoist.scale.set(0.68, 0.30, 0.92);
-        hoist.position.set(0, -0.16, -0.4);
+        hoist.scale.set(0.68, 0.28, 0.88);
+        hoist.position.set(0, -0.15, 0.1);
         craneGroup.add(hoist);
         worldGroup.add(craneGroup);
 
@@ -8752,33 +8823,43 @@ else boot();
             cab.add(tpScr);
             worldGroup.add(cab);
 
-            /* Rear Perimeter Wire-Mesh Guarding Panel & Access Gate Frame */
+            /* Rear Perimeter Wire-Mesh Guarding Panel & Hinged Safety Access Gate Interlock */
             const rearPanel = new THREE.Mesh(GEO.plane, MAT.guardMesh);
             rearPanel.scale.set(CELL_PITCH - 0.14, 1.72, 1);
             rearPanel.position.set(cx, 0.96, -2.15);
             worldGroup.add(rearPanel);
-            /* Front low safety guard rail along operator walkway */
+            const gateLatch = new THREE.Mesh(GEO.box, MAT.fanucRun);
+            gateLatch.scale.set(0.06, 0.26, 0.06);
+            gateLatch.position.set(cx + 0.72, 1.04, -2.10);
+            worldGroup.add(gateLatch);
+            /* Front low safety guard rail along operator walkway + floor-painted station bay stencil */
             const frontRail = new THREE.Mesh(GEO.box, MAT.slate);
             frontRail.scale.set(CELL_PITCH - 0.12, 0.045, 0.045);
             frontRail.position.set(cx, 1.05, 1.72);
             worldGroup.add(frontRail);
+            const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
+            const stencil = new THREE.Mesh(GEO.plane, getFloorStencilMat(stnCode));
+            stencil.scale.set(1.22, 0.46, 1);
+            stencil.rotation.x = -Math.PI / 2;
+            stencil.position.set(cx, 0.010, 2.24);
+            worldGroup.add(stencil);
 
-            /* 3-Lens Industrial Stack-Light Tower on cell corner post */
+            /* 3-Lens Industrial Stack-Light Tower on cell corner post (framed cleanly in close-up & overview) */
             const slX = cx - CELL_PITCH * 0.5 + 0.08;
             const slZ = -2.15;
             const slPole = new THREE.Mesh(GEO.cylLow, MAT.steelDark);
-            slPole.scale.set(0.04, 0.72, 0.04);
-            slPole.position.set(slX, 2.26, slZ);
+            slPole.scale.set(0.04, 0.42, 0.04);
+            slPole.position.set(slX, 2.02, slZ);
             worldGroup.add(slPole);
             const lensG = new THREE.Mesh(GEO.cylLow, MAT.lampRun);
-            lensG.scale.set(0.10, 0.12, 0.10);
-            lensG.position.set(slX, 2.66, slZ);
+            lensG.scale.set(0.11, 0.12, 0.11);
+            lensG.position.set(slX, 2.26, slZ);
             const lensA = new THREE.Mesh(GEO.cylLow, MAT.lampOff);
-            lensA.scale.set(0.10, 0.12, 0.10);
-            lensA.position.set(slX, 2.79, slZ);
+            lensA.scale.set(0.11, 0.12, 0.11);
+            lensA.position.set(slX, 2.39, slZ);
             const lensR = new THREE.Mesh(GEO.cylLow, MAT.lampOff);
-            lensR.scale.set(0.10, 0.12, 0.10);
-            lensR.position.set(slX, 2.92, slZ);
+            lensR.scale.set(0.11, 0.12, 0.11);
+            lensR.position.set(slX, 2.52, slZ);
             worldGroup.add(lensG, lensA, lensR);
 
             /* Floating 3D-anchored HTML Callout Badge */
@@ -8786,7 +8867,7 @@ else boot();
             lbl.type = 'button';
             lbl.className = 'lbl3d';
             lbl.dataset.room = String(st.rm.n);
-            lbl.innerHTML = '<span class="ldot"></span><span>' + (st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2))) + ' ' + st.rm.program + '</span><span class="lsub">RUN</span>';
+            lbl.innerHTML = '<span class="ldot"></span><span>' + stnCode + ' ' + st.rm.program + '</span><span class="lsub">RUN</span>';
             lbl.addEventListener('click', ev => {
                 ev.stopPropagation();
                 B.setInspectCell(st.rm.n, false);
@@ -8804,7 +8885,7 @@ else boot();
                 lensG, lensA, lensR,
                 lbl,
                 lblSub: lbl.querySelector('.lsub'),
-                anchor: new THREE.Vector3(cx, 3.05, ROB_Z * 0.4),
+                anchor: new THREE.Vector3(cx, 2.72, ROB_Z * 0.42),
                 lastMatMode: 'run',
                 lastStateCls: '',
                 lastSubTxt: '',
@@ -8854,19 +8935,19 @@ else boot();
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
-            rig.dTarget.set(0, 1.25, -0.35);
-            rig.dTheta = 0.24; rig.dPhi = 1.06; rig.dRadius = Math.min(48, span * (isMobile() ? 0.98 : 0.74));
+            rig.dTarget.set(0, 1.20, -0.35);
+            rig.dTheta = 0.20; rig.dPhi = 1.04; rig.dRadius = Math.min(54, span * (isMobile() ? 1.14 : 0.85));
         } else if (name === 'iso') {
-            rig.dTarget.set(0, 1.15, -0.25);
-            rig.dTheta = 0.62; rig.dPhi = 0.94; rig.dRadius = Math.min(44, span * (isMobile() ? 0.88 : 0.66));
+            rig.dTarget.set(0, 1.10, -0.30);
+            rig.dTheta = 0.56; rig.dPhi = 0.94; rig.dRadius = Math.min(48, span * (isMobile() ? 0.96 : 0.72));
         } else if (name === 'top') {
             rig.dTarget.set(0, 0.35, -0.45);
-            rig.dTheta = 0.005; rig.dPhi = 0.20; rig.dRadius = Math.min(46, span * (isMobile() ? 1.08 : 0.74));
+            rig.dTheta = 0.005; rig.dPhi = 0.18; rig.dRadius = Math.min(52, span * (isMobile() ? 1.16 : 0.82));
         } else if (name === 'closeup') {
             const st = currentFocusEntry();
             const tx = st ? st.x : 0;
-            rig.dTarget.set(tx, 1.28, -0.22);
-            rig.dTheta = 0.44; rig.dPhi = 1.12; rig.dRadius = isMobile() ? 6.2 : 5.1;
+            rig.dTarget.set(tx, 1.18, -0.22);
+            rig.dTheta = 0.42; rig.dPhi = 1.10; rig.dRadius = isMobile() ? 5.8 : 4.85;
         }
     }
 
@@ -8891,10 +8972,10 @@ else boot();
         if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
         rig.preset = 'closeup';
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === 'closeup'));
-        rig.dTarget.set(entry.x, 1.28, -0.22);
-        rig.dTheta = 0.44;
-        rig.dPhi = 1.12;
-        rig.dRadius = isMobile() ? 6.2 : 5.1;
+        rig.dTarget.set(entry.x, 1.18, -0.22);
+        rig.dTheta = 0.42;
+        rig.dPhi = 1.10;
+        rig.dRadius = isMobile() ? 5.8 : 4.85;
     }
 
     /* ---- Pointer & Multi-Touch Gestures + Raycast Picking ---- */
@@ -9155,9 +9236,11 @@ else boot();
                 const p = partPool[partIdx++];
                 p.visible = true;
                 p.position.set(ent.x, CONV_Y + 0.03, CONV_Z);
-                const sm = m.busy.sku === 'B' ? MAT.skuB : (m.busy.sku === 'C' ? MAT.skuC : MAT.skuA);
+                const coated = i >= Math.floor(stationEntries.length * 0.62);
+                const sm = coated ? MAT.skuCoat : (m.busy.sku === 'B' ? MAT.skuB : (m.busy.sku === 'C' ? MAT.skuC : MAT.skuA));
                 const scB = m.busy.sku === 'B' ? 1.12 : (m.busy.sku === 'C' ? 0.88 : 1.0);
                 p.userData.body.scale.set(scB, scB, scB);
+                p.userData.upper.visible = i >= 3;
                 for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
             }
             /* Queued supermarket parts waiting upstream of station */
@@ -9167,8 +9250,10 @@ else boot();
                     p.visible = true;
                     p.position.set(ent.x - 1.05 - qi * 0.85, CONV_Y + 0.03, CONV_Z);
                     const qSku = m.queue[qi].sku;
-                    const sm = qSku === 'B' ? MAT.skuB : (qSku === 'C' ? MAT.skuC : MAT.skuA);
+                    const coated = i > Math.floor(stationEntries.length * 0.62);
+                    const sm = coated ? MAT.skuCoat : (qSku === 'B' ? MAT.skuB : (qSku === 'C' ? MAT.skuC : MAT.skuA));
                     p.userData.body.scale.set(1, 1, 1);
+                    p.userData.upper.visible = i >= 4;
                     for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
                 }
             }
@@ -9183,8 +9268,10 @@ else boot();
             const p = partPool[partIdx++];
             p.visible = true;
             p.position.set(fromE.x + (toE.x - fromE.x) * frac, CONV_Y + 0.03, CONV_Z);
-            const sm = tr.part.sku === 'B' ? MAT.skuB : (tr.part.sku === 'C' ? MAT.skuC : MAT.skuA);
+            const coated = tr.fromI >= Math.floor(stationEntries.length * 0.62);
+            const sm = coated ? MAT.skuCoat : (tr.part.sku === 'B' ? MAT.skuB : (tr.part.sku === 'C' ? MAT.skuC : MAT.skuA));
             p.userData.body.scale.set(1, 1, 1);
+            p.userData.upper.visible = tr.fromI >= 3;
             for (let j = 0; j < p.userData.meshes.length; j++) p.userData.meshes[j].material = sm;
         }
         for (let k = 0; k < L.exiting.length && partIdx < MAX_PARTS; k++) {
@@ -9195,6 +9282,9 @@ else boot();
             const p = partPool[partIdx++];
             p.visible = true;
             p.position.set(fromE.x + 1.1 + frac * 1.9, CONV_Y + 0.03, CONV_Z);
+            p.userData.body.scale.set(1, 1, 1);
+            p.userData.upper.visible = true;
+            for (let j = 0; j < p.userData.meshes.length; j++) p.userData.meshes[j].material = MAT.skuCoat;
         }
         for (let k = partIdx; k < MAX_PARTS; k++) partPool[k].visible = false;
 
@@ -9218,12 +9308,19 @@ else boot();
         perfStats.tris = renderer.info.render.triangles;
         if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
 
-        /* 7. Project Floating 3D→2D Station Callouts (throttled cleanly to ~30Hz on mobile) */
+        /* 7. Project Floating 3D→2D Station Callouts with Priority De-Collision & Edge Clamping */
         const now = performance.now();
         if (now - lastLabelTick >= (isMobile() ? 36 : 18)) {
             lastLabelTick = now;
             const w = lastW, h = lastH;
-            const denseMobile = isMobile() && rig.radius > 16;
+            const mob = isMobile();
+            const padX = mob ? 48 : 66;
+            const minSepX = mob ? 88 : 108;
+            const minSepY = mob ? 22 : 24;
+            const topSafe = mob ? 56 : 58;
+            const botSafe = h - (mob ? 34 : 38);
+            const cands = [];
+
             for (let i = 0; i < stationEntries.length; i++) {
                 const ent = stationEntries[i];
                 const st = gates[i];
@@ -9234,22 +9331,38 @@ else boot();
                 const isDerate = !isFault && (isDcs || st.degraded || (m && m.mode === 'setup'));
                 const isIdle = !isFault && !isDerate && (!m || m.mode === 'starve');
 
-                /* On small phones zoomed way out, show focus + faults + every 2nd cell to prevent overlap */
-                const show = !denseMobile || isFocus || isFault || isDerate || (i % 2 === 0);
                 _v3.copy(ent.anchor).project(camera);
-                if (!show || _v3.z > 1 || _v3.x < -1.05 || _v3.x > 1.05 || _v3.y < -1.05 || _v3.y > 1.05) {
+                if (_v3.z > 1 || _v3.x < -0.98 || _v3.x > 0.98 || _v3.y < -0.96 || _v3.y > 0.96) {
                     ent.lbl.style.display = 'none';
                     continue;
                 }
-                const sx = (_v3.x * 0.5 + 0.5) * w;
-                const sy = (-_v3.y * 0.5 + 0.5) * h;
-                ent.lbl.style.display = 'inline-flex';
-                ent.lbl.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-100%)';
+                const sx = Math.max(padX, Math.min(w - padX, (_v3.x * 0.5 + 0.5) * w));
+                const sy = Math.max(topSafe, Math.min(botSafe, (-_v3.y * 0.5 + 0.5) * h));
+                const pri = (isFocus ? 100 : 0) + (isFault ? 50 : 0) + (isDerate ? 25 : 0) + (isIdle ? 0 : 10);
+                cands.push({ ent, st, sx, sy, pri, isFocus, isFault, isDcs, isDerate, isIdle });
+            }
+            cands.sort((a, b) => b.pri - a.pri);
+            const placed = [];
+            for (let i = 0; i < cands.length; i++) {
+                const c = cands[i];
+                let hit = false;
+                for (let j = 0; j < placed.length; j++) {
+                    if (Math.abs(c.sx - placed[j].sx) < minSepX && Math.abs(c.sy - placed[j].sy) < minSepY) {
+                        hit = true; break;
+                    }
+                }
+                if (hit && !c.isFocus) {
+                    c.ent.lbl.style.display = 'none';
+                    continue;
+                }
+                placed.push(c);
+                c.ent.lbl.style.display = 'inline-flex';
+                c.ent.lbl.style.transform = 'translate3d(' + c.sx.toFixed(1) + 'px,' + c.sy.toFixed(1) + 'px,0) translate(-50%,-100%)';
 
-                const cls = 'lbl3d' + (isFocus ? ' is-focus' : '') + (isFault ? ' is-fault' : (isDerate ? ' is-derate' : (isIdle ? ' is-idle' : '')));
-                if (ent.lastStateCls !== cls) { ent.lbl.className = cls; ent.lastStateCls = cls; }
-                const sub = isFault ? (st.faultCode || 'FAULT') : (isDcs ? 'DCS HOLD' : (isDerate ? 'DERATE' : (isIdle ? 'IDLE' : 'RUN')));
-                if (ent.lastSubTxt !== sub) { ent.lblSub.textContent = sub; ent.lastSubTxt = sub; }
+                const cls = 'lbl3d' + (c.isFocus ? ' is-focus' : '') + (c.isFault ? ' is-fault' : (c.isDerate ? ' is-derate' : (c.isIdle ? ' is-idle' : '')));
+                if (c.ent.lastStateCls !== cls) { c.ent.lbl.className = cls; c.ent.lastStateCls = cls; }
+                const sub = c.isFault ? (c.st.faultCode || 'FAULT') : (c.isDcs ? 'DCS HOLD' : (c.isDerate ? 'DERATE' : (c.isIdle ? 'IDLE' : 'RUN')));
+                if (c.ent.lastSubTxt !== sub) { c.ent.lblSub.textContent = sub; c.ent.lastSubTxt = sub; }
             }
         }
 

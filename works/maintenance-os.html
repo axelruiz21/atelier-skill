@@ -8292,7 +8292,7 @@ else boot();
         return mat;
     }
 
-    /* ---- Shared Unit Geometries ---- */
+    /* ---- Shared Unit Geometries + Zero-Dependency Static Box Merger ---- */
     const GEO = {
         box:      new THREE.BoxGeometry(1, 1, 1),
         cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
@@ -8302,6 +8302,61 @@ else boot();
         ring:     new THREE.RingGeometry(0.72, 0.84, 28),
         plane:    new THREE.PlaneGeometry(1, 1),
     };
+
+    function mergeBoxGeos(specs) {
+        const pos = [], norm = [], idx = [];
+        let vOff = 0;
+        const m4 = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const eul = new THREE.Euler();
+        const v3 = new THREE.Vector3();
+        const sc = new THREE.Vector3();
+        const nMat = new THREE.Matrix3();
+        const basePos = GEO.box.attributes.position;
+        const baseNorm = GEO.box.attributes.normal;
+        const baseIdx = GEO.box.index;
+        for (let s = 0; s < specs.length; s++) {
+            const sp = specs[s];
+            eul.set(sp.rx || 0, sp.ry || 0, sp.rz || 0);
+            q.setFromEuler(eul);
+            m4.compose(v3.set(sp.px || 0, sp.py || 0, sp.pz || 0), q, sc.set(sp.sx, sp.sy, sp.sz));
+            nMat.getNormalMatrix(m4);
+            for (let i = 0; i < basePos.count; i++) {
+                v3.fromBufferAttribute(basePos, i).applyMatrix4(m4);
+                pos.push(v3.x, v3.y, v3.z);
+                v3.fromBufferAttribute(baseNorm, i).applyMatrix3(nMat).normalize();
+                norm.push(v3.x, v3.y, v3.z);
+            }
+            for (let i = 0; i < baseIdx.count; i++) idx.push(baseIdx.getX(i) + vOff);
+            vOff += basePos.count;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+        g.setIndex(idx);
+        return g;
+    }
+
+    /* Pre-merged BIW EV Skateboard Lower & Upper Greenhouse Geometries (2 draw calls instead of 12!) */
+    const BIW_LOWER_GEO = mergeBoxGeos([
+        { sx: 0.78, sy: 0.04,  sz: 0.56, px: 0,     py: 0.02,  pz: 0 },
+        { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz: -0.27 },
+        { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz:  0.27 },
+        { sx: 0.09, sy: 0.145, sz: 0.54, px: -0.33, py: 0.085, pz: 0 },
+        { sx: 0.09, sy: 0.145, sz: 0.54, px:  0.33, py: 0.085, pz: 0 },
+        { sx: 0.58, sy: 0.10,  sz: 0.15, px: 0,     py: 0.075, pz: 0 },
+    ]);
+    const BIW_UPPER_GEO = mergeBoxGeos([
+        { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz: -0.26 },
+        { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz:  0.26 },
+        { sx: 0.045, sy: 0.22,  sz: 0.045, px:  0.24, py: 0.20, pz: -0.26, rz:  0.42 },
+        { sx: 0.045, sy: 0.22,  sz: 0.045, px:  0.24, py: 0.20, pz:  0.26, rz:  0.42 },
+        { sx: 0.045, sy: 0.21,  sz: 0.045, px: -0.02, py: 0.20, pz: -0.26 },
+        { sx: 0.045, sy: 0.21,  sz: 0.045, px: -0.02, py: 0.20, pz:  0.26 },
+        { sx: 0.045, sy: 0.22,  sz: 0.045, px: -0.26, py: 0.20, pz: -0.26, rz: -0.36 },
+        { sx: 0.045, sy: 0.22,  sz: 0.045, px: -0.26, py: 0.20, pz:  0.26, rz: -0.36 },
+        { sx: 0.06,  sy: 0.035, sz: 0.54,  px: -0.02, py: 0.32, pz:  0 },
+    ]);
 
     /* ---- Scene Containers ---- */
     const worldGroup = new THREE.Group();
@@ -8336,78 +8391,23 @@ else boot();
     const partPool = [];
     function buildSkilletPart() {
         const g = new THREE.Group();
-        /* Machined dark transfer skillet pallet + corner locating pins + RFID puck */
+        /* Machined dark transfer skillet pallet */
         const skid = new THREE.Mesh(GEO.box, MAT.slateDark);
         skid.scale.set(0.92, 0.06, 0.80);
         skid.position.y = 0.03;
         skid.castShadow = true;
         g.add(skid);
-        const rfid = new THREE.Mesh(GEO.cylLow, MAT.copper);
-        rfid.scale.set(0.09, 0.025, 0.09);
-        rfid.position.set(0.36, 0.065, 0.31);
-        g.add(rfid);
-        /* Automotive BIW / EV Skateboard Unibody Floorpan & Rocker-Sill Assembly */
+        /* Merged Automotive BIW / EV Skateboard Unibody Floorpan & Progressive Upper Greenhouse */
         const body = new THREE.Group();
         body.position.y = 0.07;
-        const pan = new THREE.Mesh(GEO.box, MAT.skuA);
-        pan.scale.set(0.78, 0.04, 0.56);
-        pan.position.y = 0.02;
-        pan.castShadow = true;
-        body.add(pan);
-        /* Side rocker sills */
-        [-0.27, 0.27].forEach(z => {
-            const sill = new THREE.Mesh(GEO.box, MAT.skuA);
-            sill.scale.set(0.82, 0.095, 0.07);
-            sill.position.set(0, 0.062, z);
-            sill.castShadow = true;
-            body.add(sill);
-        });
-        /* Front crash rails & rear cast mega-subframe shock towers */
-        [-0.33, 0.33].forEach(x => {
-            const xm = new THREE.Mesh(GEO.box, MAT.skuA);
-            xm.scale.set(0.09, 0.145, 0.54);
-            xm.position.set(x, 0.085, 0);
-            xm.castShadow = true;
-            body.add(xm);
-        });
-        /* Center structural battery-pack spine */
-        const spine = new THREE.Mesh(GEO.box, MAT.skuA);
-        spine.scale.set(0.58, 0.10, 0.15);
-        spine.position.set(0, 0.075, 0);
-        body.add(spine);
-        /* Progressive BIW Upper Pillar & Roof-Rail Greenhouse (appears after WELD/ASSY) */
-        const upper = new THREE.Group();
-        [-0.26, 0.26].forEach(z => {
-            const rail = new THREE.Mesh(GEO.box, MAT.skuA);
-            rail.scale.set(0.46, 0.04, 0.045);
-            rail.position.set(-0.02, 0.31, z);
-            rail.castShadow = true;
-            upper.add(rail);
-            /* Angled A-pillar & B-pillar struts */
-            const ap = new THREE.Mesh(GEO.box, MAT.skuA);
-            ap.scale.set(0.045, 0.22, 0.045);
-            ap.position.set(0.24, 0.20, z);
-            ap.rotation.z = 0.42;
-            upper.add(ap);
-            const bp = new THREE.Mesh(GEO.box, MAT.skuA);
-            bp.scale.set(0.045, 0.21, 0.045);
-            bp.position.set(-0.02, 0.20, z);
-            upper.add(bp);
-            const cp = new THREE.Mesh(GEO.box, MAT.skuA);
-            cp.scale.set(0.045, 0.22, 0.045);
-            cp.position.set(-0.26, 0.20, z);
-            cp.rotation.z = -0.36;
-            upper.add(cp);
-        });
-        const roofBow = new THREE.Mesh(GEO.box, MAT.skuA);
-        roofBow.scale.set(0.06, 0.035, 0.54);
-        roofBow.position.set(-0.02, 0.32, 0);
-        upper.add(roofBow);
+        const lower = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuA);
+        lower.castShadow = true;
+        body.add(lower);
+        const upper = new THREE.Mesh(BIW_UPPER_GEO, MAT.skuA);
+        upper.castShadow = true;
         body.add(upper);
-
-        const bodyMeshes = [pan, ...body.children.filter(c => c.isMesh), ...upper.children];
         g.add(body);
-        g.userData = { body, upper, meshes: bodyMeshes };
+        g.userData = { body, upper, meshes: [lower, upper] };
         g.visible = false;
         partGroup.add(g);
         return g;
@@ -8733,7 +8733,25 @@ else boot();
         lightCurtainInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(postInst, lightCurtainInst);
 
-        /* 4. Per-Station Robot Cell Construction */
+        /* 4. Instanced Per-Station Cell Equipment Pools (Collapses 150+ static cell calls into 13 calls!) */
+        const jigPostInst   = new THREE.InstancedMesh(GEO.box,    MAT.slate,     n * 2);
+        const jigClampInst  = new THREE.InstancedMesh(GEO.box,    MAT.fanucRun,  n * 2);
+        const cabBodyInst   = new THREE.InstancedMesh(GEO.box,    MAT.cabinet,   n);
+        const cabTrimInst   = new THREE.InstancedMesh(GEO.box,    MAT.slateDark, n);
+        const cabSwitchInst = new THREE.InstancedMesh(GEO.box,    MAT.fanucFlt,  n);
+        const cabDropInst   = new THREE.InstancedMesh(GEO.cylLow, MAT.cable,     n);
+        const tpPoleInst    = new THREE.InstancedMesh(GEO.cylLow, MAT.steelDark, n);
+        const tpTabletInst  = new THREE.InstancedMesh(GEO.box,    MAT.slateDark, n);
+        const tpScrInst     = new THREE.InstancedMesh(GEO.box,    MAT.screen,    n);
+        const rearPanelInst = new THREE.InstancedMesh(GEO.plane,  MAT.guardMesh, n);
+        const gateLatchInst = new THREE.InstancedMesh(GEO.box,    MAT.fanucRun,  n);
+        const frontRailInst = new THREE.InstancedMesh(GEO.box,    MAT.slate,     n);
+        const slPoleInst    = new THREE.InstancedMesh(GEO.cylLow, MAT.steelDark, n);
+        cabBodyInst.castShadow = true; cabBodyInst.receiveShadow = true;
+        jigPostInst.castShadow = true;
+        const _tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.45);
+        let jpi = 0;
+
         gates.forEach((st, i) => {
             const cx = x0 + i * CELL_PITCH;
             const fam = B.fanucFamilyFor(st.rm.program);
@@ -8768,75 +8786,41 @@ else boot();
             focusRing.visible = false;
             worldGroup.add(focusRing);
 
-            /* Workholding Fixture / Clamping Jig straddling the conveyor */
-            const jig = new THREE.Group();
-            jig.position.set(cx, 0, CONV_Z);
+            /* Workholding Fixture / Clamping Jig straddling the conveyor (instanced) */
             [-0.58, 0.58].forEach(jz => {
-                const post = new THREE.Mesh(GEO.box, MAT.slate);
-                post.scale.set(0.14, 0.86, 0.10);
-                post.position.set(0, 0.43, jz);
-                post.castShadow = true;
-                jig.add(post);
-                const clamp = new THREE.Mesh(GEO.box, MAT.fanucRun);
-                clamp.scale.set(0.24, 0.08, 0.16);
-                clamp.position.set(0, 0.88, jz * 0.85);
-                jig.add(clamp);
+                _m4.compose(_v3.set(cx, 0.43, CONV_Z + jz), _q.identity(), _s.set(0.14, 0.86, 0.10));
+                jigPostInst.setMatrixAt(jpi, _m4);
+                _m4.compose(_v3.set(cx, 0.88, CONV_Z + jz * 0.85), _q.identity(), _s.set(0.24, 0.08, 0.16));
+                jigClampInst.setMatrixAt(jpi, _m4);
+                jpi++;
             });
-            worldGroup.add(jig);
 
-            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand */
-            const cab = new THREE.Group();
-            cab.position.set(cx - 0.85, 0, CAB_Z);
-            const cabBody = new THREE.Mesh(GEO.box, MAT.cabinet);
-            cabBody.scale.set(0.76, 1.48, 0.56);
-            cabBody.position.y = 0.74;
-            cabBody.castShadow = true;
-            cabBody.receiveShadow = true;
-            cab.add(cabBody);
-            const cabTrim = new THREE.Mesh(GEO.box, MAT.slateDark);
-            cabTrim.scale.set(0.78, 0.12, 0.58);
-            cabTrim.position.y = 0.06;
-            cab.add(cabTrim);
-            const cabSwitch = new THREE.Mesh(GEO.box, MAT.fanucFlt);
-            cabSwitch.scale.set(0.08, 0.08, 0.04);
-            cabSwitch.position.set(0.22, 1.15, 0.29);
-            cab.add(cabSwitch);
-            /* Vertical cable umbilical up to overhead cable tray */
-            const drop = new THREE.Mesh(GEO.cylLow, MAT.cable);
-            drop.scale.set(0.06, 1.52, 0.06);
-            drop.position.set(0, 2.22, 0.28);
-            cab.add(drop);
-            /* Teach Pendant Pedestal + angled Fanuc iPendant screen */
-            const tpPole = new THREE.Mesh(GEO.cylLow, MAT.steelDark);
-            tpPole.scale.set(0.045, 1.18, 0.045);
-            tpPole.position.set(0.62, 0.59, 0.20);
-            cab.add(tpPole);
-            const tpTablet = new THREE.Mesh(GEO.box, MAT.slateDark);
-            tpTablet.scale.set(0.24, 0.18, 0.035);
-            tpTablet.position.set(0.62, 1.20, 0.24);
-            tpTablet.rotation.x = -0.45;
-            cab.add(tpTablet);
-            const tpScr = new THREE.Mesh(GEO.box, MAT.screen);
-            tpScr.scale.set(0.19, 0.13, 0.04);
-            tpScr.position.set(0.62, 1.20, 0.245);
-            tpScr.rotation.x = -0.45;
-            cab.add(tpScr);
-            worldGroup.add(cab);
+            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand (instanced) */
+            const cabX = cx - 0.85;
+            _m4.compose(_v3.set(cabX, 0.74, CAB_Z), _q.identity(), _s.set(0.76, 1.48, 0.56));
+            cabBodyInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX, 0.06, CAB_Z), _q.identity(), _s.set(0.78, 0.12, 0.58));
+            cabTrimInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX + 0.22, 1.15, CAB_Z + 0.29), _q.identity(), _s.set(0.08, 0.08, 0.04));
+            cabSwitchInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX, 2.22, CAB_Z + 0.28), _q.identity(), _s.set(0.06, 1.52, 0.06));
+            cabDropInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX + 0.62, 0.59, CAB_Z + 0.20), _q.identity(), _s.set(0.045, 1.18, 0.045));
+            tpPoleInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX + 0.62, 1.20, CAB_Z + 0.24), _tiltQ, _s.set(0.24, 0.18, 0.035));
+            tpTabletInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cabX + 0.62, 1.20, CAB_Z + 0.245), _tiltQ, _s.set(0.19, 0.13, 0.04));
+            tpScrInst.setMatrixAt(i, _m4);
 
-            /* Rear Perimeter Wire-Mesh Guarding Panel & Hinged Safety Access Gate Interlock */
-            const rearPanel = new THREE.Mesh(GEO.plane, MAT.guardMesh);
-            rearPanel.scale.set(CELL_PITCH - 0.14, 1.72, 1);
-            rearPanel.position.set(cx, 0.96, -2.15);
-            worldGroup.add(rearPanel);
-            const gateLatch = new THREE.Mesh(GEO.box, MAT.fanucRun);
-            gateLatch.scale.set(0.06, 0.26, 0.06);
-            gateLatch.position.set(cx + 0.72, 1.04, -2.10);
-            worldGroup.add(gateLatch);
-            /* Front low safety guard rail along operator walkway + floor-painted station bay stencil */
-            const frontRail = new THREE.Mesh(GEO.box, MAT.slate);
-            frontRail.scale.set(CELL_PITCH - 0.12, 0.045, 0.045);
-            frontRail.position.set(cx, 1.05, 1.72);
-            worldGroup.add(frontRail);
+            /* Rear Perimeter Wire-Mesh Guarding Panel, Gate Interlock & Front Safety Rail (instanced) */
+            _m4.compose(_v3.set(cx, 0.96, -2.15), _q.identity(), _s.set(CELL_PITCH - 0.14, 1.72, 1));
+            rearPanelInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cx + 0.72, 1.04, -2.10), _q.identity(), _s.set(0.06, 0.26, 0.06));
+            gateLatchInst.setMatrixAt(i, _m4);
+            _m4.compose(_v3.set(cx, 1.05, 1.72), _q.identity(), _s.set(CELL_PITCH - 0.12, 0.045, 0.045));
+            frontRailInst.setMatrixAt(i, _m4);
+
+            /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
             const stencil = new THREE.Mesh(GEO.plane, getFloorStencilMat(stnCode));
             stencil.scale.set(1.22, 0.46, 1);
@@ -8844,13 +8828,11 @@ else boot();
             stencil.position.set(cx, 0.010, 2.24);
             worldGroup.add(stencil);
 
-            /* 3-Lens Industrial Stack-Light Tower on cell corner post (framed cleanly in close-up & overview) */
+            /* 3-Lens Industrial Stack-Light Tower on cell corner post */
             const slX = cx - CELL_PITCH * 0.5 + 0.08;
             const slZ = -2.15;
-            const slPole = new THREE.Mesh(GEO.cylLow, MAT.steelDark);
-            slPole.scale.set(0.04, 0.42, 0.04);
-            slPole.position.set(slX, 2.02, slZ);
-            worldGroup.add(slPole);
+            _m4.compose(_v3.set(slX, 2.02, slZ), _q.identity(), _s.set(0.04, 0.42, 0.04));
+            slPoleInst.setMatrixAt(i, _m4);
             const lensG = new THREE.Mesh(GEO.cylLow, MAT.lampRun);
             lensG.scale.set(0.11, 0.12, 0.11);
             lensG.position.set(slX, 2.26, slZ);
@@ -8892,8 +8874,11 @@ else boot();
             });
         });
 
-        aoInst.instanceMatrix.needsUpdate = true;
-        worldGroup.add(aoInst);
+        [aoInst, jigPostInst, jigClampInst, cabBodyInst, cabTrimInst, cabSwitchInst, cabDropInst,
+         tpPoleInst, tpTabletInst, tpScrInst, rearPanelInst, gateLatchInst, frontRailInst, slPoleInst].forEach(im => {
+            im.instanceMatrix.needsUpdate = true;
+            worldGroup.add(im);
+        });
 
         /* 5. Inter-Cell Fanuc DCS Space Check Interference Planes */
         for (let i = 0; i < n - 1; i++) {
@@ -9119,8 +9104,9 @@ else boot();
     }
 
     /* ---- Frame Telemetry & Render Tick ---- */
-    let fpsSmooth = 60, lastHudTick = 0, lastLabelTick = 0;
-    const perfStats = { avgDrawMs: 0, draws: 0, calls: 0, tris: 0 };
+    let fpsSmooth = 60, lastHudTick = 0, lastLabelTick = 0, lastBeltPos = -999, frameCount = 0;
+    const _spinQ = new THREE.Quaternion();
+    const perfStats = { avgDrawMs: 0, p95DrawMs: 0, samples: [], draws: 0, calls: 0, tris: 0 };
 
     function renderFrame(dt, mtr) {
         if (!active3d || !inViewport) return;
@@ -9136,8 +9122,10 @@ else boot();
             setPreset(rig.preset || 'overview');
             rig.theta = rig.dTheta; rig.phi = rig.dPhi; rig.radius = rig.dRadius;
             rig.target.copy(rig.dTarget);
+            renderer.shadowMap.needsUpdate = true;
         }
         syncSize3D();
+        frameCount++;
 
         const t0 = performance.now();
 
@@ -9150,15 +9138,16 @@ else boot();
         rig.target.lerp(rig.dTarget, damp);
         applyCameraImmediate();
 
-        /* 2. Animate Overhead 5-Ton Bridge Crane & Conveyor Rollers */
+        /* 2. Animate Overhead 5-Ton Bridge Crane & Conveyor Rollers (skip roller upload when stopped!) */
         if (craneGroup) {
             craneGroup.position.x = Math.sin(L.sim * 0.08 + B.getParams().seed * 0.13) * (lineHalfSpan * 0.72);
         }
-        if (rollerInst && rollerMatrices.length) {
+        if (rollerInst && rollerMatrices.length && Math.abs(L.beltPos - lastBeltPos) > 0.0005) {
+            lastBeltPos = L.beltPos;
             const rollAng = L.beltPos * 0.16;
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), Math.PI / 2);
-            const spinQ = new THREE.Quaternion().setFromAxisAngle(_zAxis, rollAng);
-            _q.multiply(spinQ);
+            _spinQ.setFromAxisAngle(_zAxis, rollAng);
+            _q.multiply(_spinQ);
             for (let r = 0; r < rollerMatrices.length; r++) {
                 _m4.compose(_v3.set(rollerMatrices[r], CONV_Y - 0.01, CONV_Z), _q, _s.set(0.065, 0.88, 0.065));
                 rollerInst.setMatrixAt(r, _m4);
@@ -9299,26 +9288,36 @@ else boot();
             dcsPlanes[d].mesh.material = activeDcs.has(dcsPlanes[d].idx) ? MAT.dcsHold : MAT.dcsClear;
         }
 
-        /* 6. Render WebGL Frame */
+        /* 6. Render WebGL Frame (mobile updates shadow map every 3rd frame to cut shadow GPU pass by 66%) */
+        const mobNow = isMobile();
+        renderer.shadowMap.autoUpdate = !mobNow;
+        if (mobNow && (frameCount % 3 === 1)) renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
         const drawMs = performance.now() - t0;
         perfStats.draws++;
-        perfStats.avgDrawMs = perfStats.avgDrawMs * 0.92 + drawMs * 0.08;
+        /* Ignore first 3 WebGL shader-compile warmup frames in steady-state frame timing */
+        if (perfStats.draws > 3) {
+            perfStats.avgDrawMs = perfStats.draws === 4 ? drawMs : (perfStats.avgDrawMs * 0.90 + drawMs * 0.10);
+            perfStats.samples.push(drawMs);
+            if (perfStats.samples.length > 90) perfStats.samples.shift();
+            if (perfStats.samples.length >= 5) {
+                const srt = perfStats.samples.slice().sort((a, b) => a - b);
+                perfStats.p95DrawMs = srt[Math.min(srt.length - 1, Math.floor(srt.length * 0.95))] || drawMs;
+            }
+        }
         perfStats.calls = renderer.info.render.calls;
         perfStats.tris = renderer.info.render.triangles;
         if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
 
-        /* 7. Project Floating 3D→2D Station Callouts with Priority De-Collision & Edge Clamping */
+        /* 7. Project Floating 3D→2D Station Callouts with Priority De-Collision & Dynamic Edge Clamping */
         const now = performance.now();
-        if (now - lastLabelTick >= (isMobile() ? 36 : 18)) {
+        if (now - lastLabelTick >= (mobNow ? 36 : 18)) {
             lastLabelTick = now;
             const w = lastW, h = lastH;
-            const mob = isMobile();
-            const padX = mob ? 48 : 66;
-            const minSepX = mob ? 88 : 108;
-            const minSepY = mob ? 22 : 24;
-            const topSafe = mob ? 56 : 58;
-            const botSafe = h - (mob ? 34 : 38);
+            const minSepX = mobNow ? 96 : 112;
+            const minSepY = mobNow ? 24 : 26;
+            const topSafe = mobNow ? 72 : 68;
+            const botSafe = h - (mobNow ? 36 : 40);
             const cands = [];
 
             for (let i = 0; i < stationEntries.length; i++) {
@@ -9336,7 +9335,8 @@ else boot();
                     ent.lbl.style.display = 'none';
                     continue;
                 }
-                const sx = Math.max(padX, Math.min(w - padX, (_v3.x * 0.5 + 0.5) * w));
+                const halfW = Math.max(mobNow ? 64 : 74, ((ent.lbl.offsetWidth || 120) * 0.5) + 8);
+                const sx = Math.max(halfW, Math.min(w - halfW, (_v3.x * 0.5 + 0.5) * w));
                 const sy = Math.max(topSafe, Math.min(botSafe, (-_v3.y * 0.5 + 0.5) * h));
                 const pri = (isFocus ? 100 : 0) + (isFault ? 50 : 0) + (isDerate ? 25 : 0) + (isIdle ? 0 : 10);
                 cands.push({ ent, st, sx, sy, pri, isFocus, isFault, isDcs, isDerate, isIdle });
@@ -9437,6 +9437,7 @@ else boot();
             active: active3d,
             fps: Math.round(fpsSmooth),
             avgDrawMs: +perfStats.avgDrawMs.toFixed(2),
+            p95DrawMs: +perfStats.p95DrawMs.toFixed(2),
             calls: perfStats.calls,
             tris: perfStats.tris,
             stations: stationEntries.length,

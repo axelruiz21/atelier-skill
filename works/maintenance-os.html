@@ -8267,8 +8267,8 @@ else boot();
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
-        laserGlass:new THREE.MeshStandardMaterial({ color: 0x1d342f, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
-        cleanGlass:new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
+        laserGlass:new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
+        cleanGlass:new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
         cobotWhite:new THREE.MeshStandardMaterial({ color: 0xe9e6dd, roughness: 0.42, metalness: 0.08 }),
         cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.35, metalness: 0.18 }),
         granite:   new THREE.MeshStandardMaterial({ color: 0x2c3238, roughness: 0.22, metalness: 0.14 }),
@@ -8595,6 +8595,8 @@ else boot();
     const _q = new THREE.Quaternion();
     const _s = new THREE.Vector3();
     const _zAxis = new THREE.Vector3(0, 0, 1);
+    const _yAxis = new THREE.Vector3(0, 1, 0);
+    const _v3c = new THREE.Vector3();
 
     /* ---- Build Reusable Merged 3D EOAT Assembly + Process Effect Node ---- */
     function buildEoatMesh(kind) {
@@ -8874,16 +8876,16 @@ else boot();
 
     /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
     function stationCellSpec(prog, idx) {
-        if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null };
-        if (prog === 'ASRS')  return { toolA: 'vacuumSpider', toolB: 'jawGripper', rtu: null,       atc: true,  dual: null, turntable: true };
-        if (prog === 'PRESS') return { toolA: 'plasma',       toolB: 'hemRoller',  rtu: 'floor',    atc: true,  dual: null, press: true };
-        if (prog === 'LASER') return { toolA: 'fiberLaser',   toolB: null,         rtu: 'overhead', atc: false, dual: null, laserBox: true };
-        if (prog === 'WELD')  return { toolA: 'servoSpot',    toolB: 'galvoLaser', rtu: null,       atc: true,  dual: 'galvo', framing: true };
-        if (prog === 'ASSY')  return { toolA: 'nutrunner',    toolB: 'sprRiveter', rtu: null,       atc: true,  dual: 'cobot', sideFeed: true };
-        if (prog === 'PAINT') return { toolA: 'ecobell',      toolB: 'sealer',     rtu: 'floor',    atc: true,  dual: null, booth: true };
-        if (prog === 'METRO' || prog === 'VISION') return { toolA: 'visionScan', toolB: null, rtu: null, atc: false, dual: 'metroOverhead', holo: true };
-        if (prog === 'TEST')  return { toolA: 'ultrasonic',   toolB: null,         rtu: null,       atc: false, dual: null, eolGantry: true };
-        return { toolA: 'forkPack', toolB: null, rtu: 'floor', atc: false, dual: null, packRack: true };
+        if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null,            tag: '7-AXIS RTU · VACUUM INFEED' };
+        if (prog === 'ASRS')  return { toolA: 'vacuumSpider', toolB: 'jawGripper', rtu: null,       atc: true,  dual: null,            turntable: true, tag: 'ASRS · 180° TURNTABLE · ATC' };
+        if (prog === 'PRESS') return { toolA: 'plasma',       toolB: 'hemRoller',  rtu: 'floor',    atc: true,  dual: null,            press: true,     tag: '7-AXIS RTU · PLASMA + ATC' };
+        if (prog === 'LASER') return { toolA: 'fiberLaser',   toolB: null,         rtu: 'overhead', atc: false, dual: null,            laserBox: true,  tag: 'OVERHEAD 7-AXIS · FIBER LASER' };
+        if (prog === 'WELD')  return { toolA: 'servoSpot',    toolB: 'galvoLaser', rtu: null,       atc: true,  dual: 'galvo',         framing: true,   tag: 'DUAL-ARM SPOT + GALVO · ATC' };
+        if (prog === 'ASSY')  return { toolA: 'nutrunner',    toolB: 'sprRiveter', rtu: null,       atc: true,  dual: 'cobot',         sideFeed: true,  tag: 'CRX COBOT + NUTRUNNER · ATC' };
+        if (prog === 'PAINT') return { toolA: 'ecobell',      toolB: 'sealer',     rtu: 'floor',    atc: true,  dual: null,            booth: true,     tag: '7-AXIS RTU · SEALER/BELL · ATC' };
+        if (prog === 'METRO' || prog === 'VISION') return { toolA: 'visionScan', toolB: null, rtu: null, atc: false, dual: 'metroOverhead', holo: true, tag: 'DUAL VISION · DIGITAL TWIN' };
+        if (prog === 'TEST')  return { toolA: 'ultrasonic',   toolB: null,         rtu: null,       atc: false, dual: null,            eolGantry: true, tag: 'EOL PROBE GANTRY · ULTRASONIC' };
+        return { toolA: 'forkPack', toolB: null, rtu: 'floor', atc: false, dual: null, packRack: true, tag: '7-AXIS RTU · AMR DISPATCH' };
     }
 
     function rebuildLine3D(gates) {
@@ -9101,37 +9103,39 @@ else boot();
                 worldGroup.add(turntable);
                 sb.add('slateDark', { t: 'cyl', sx: 0.62, sy: 0.40, sz: 0.62, px: cx - 1.02, py: 0.20, pz: -0.25 });
             } else if (spec.press) {
-                /* ST03 PRESS (Plasma Trimming + Hydroform Hemming): 4-post Press Crown + Overhead Fume Extraction Hood & Duct */
-                [-0.86, 0.86].forEach(dx => {
-                    [-0.64, 0.64].forEach(dz => sb.add('slate', { t: 'cyl', sx: 0.14, sy: 2.45, sz: 0.14, px: cx + dx, py: 1.22, pz: CONV_Z + dz }));
+                /* ST03 PRESS (Plasma Trimming + Hydroform Hemming): Open-Arch Press Frame + Fume Extraction Hood & Duct */
+                [-1.08, 1.08].forEach(dx => {
+                    sb.add('archSteel', { t: 'cyl', sx: 0.11, sy: 2.68, sz: 0.11, px: cx + dx, py: 1.34, pz: CONV_Z - 0.56 });
+                    sb.add('archSteel', { t: 'cyl', sx: 0.09, sy: 2.68, sz: 0.09, px: cx + dx, py: 1.34, pz: CONV_Z + 0.58 });
                 });
-                sb.add('slateDark', { sx: 1.94, sy: 0.38, sz: 1.48, px: cx, py: 2.52, pz: CONV_Z });
-                sb.add('fanucRun',  { sx: 1.72, sy: 0.08, sz: 0.06, px: cx, py: 2.52, pz: CONV_Z + 0.76 });
-                /* Ducted Plasma Fume Extraction Hood & Spiral Stack connecting to overhead exhaust trunk */
-                sb.add('steelDark', { sx: 1.65, sy: 0.24, sz: 1.18, px: cx, py: 3.12, pz: CONV_Z - 0.10 });
+                sb.add('archBeam',  { sx: 2.34, sy: 0.18, sz: 0.24, px: cx, py: 2.74, pz: CONV_Z - 0.56 });
+                sb.add('archBeam',  { sx: 2.34, sy: 0.14, sz: 0.16, px: cx, py: 2.74, pz: CONV_Z + 0.58 });
+                sb.add('fanucRun',  { sx: 1.85, sy: 0.06, sz: 0.05, px: cx, py: 2.74, pz: CONV_Z + 0.67 });
+                /* Overhead Ducted Plasma Fume Extraction Hood & Spiral Stack connecting to main exhaust trunk */
+                sb.add('steelDark', { sx: 1.65, sy: 0.20, sz: 1.12, px: cx, py: 3.16, pz: CONV_Z - 0.10 });
                 sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 1.55, sz: 0.22, px: cx, py: 3.92, pz: -0.55, rx: -0.55 });
                 sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 2.45, sz: 0.22, px: cx, py: 4.55, pz: -1.75, rx: Math.PI / 2 });
             } else if (spec.laserBox) {
-                /* ST04 LASER: Class-4 Laser-Safe Tinted Polycarbonate Enclosure + Roof HEPA Chiller */
-                /* Front, left, right tinted OD6+ laser safety glazing panels (merged into laserGlass bucket!) */
-                sb.add('laserGlass', { sx: 2.74, sy: 2.38, sz: 0.04, px: cx, py: 1.54, pz: 1.46 });
-                sb.add('laserGlass', { sx: 0.04, sy: 2.38, sz: 2.94, px: cx - 1.40, py: 1.54, pz: -0.02 });
-                sb.add('laserGlass', { sx: 0.04, sy: 2.38, sz: 2.94, px: cx + 1.40, py: 1.54, pz: -0.02 });
-                /* Laser enclosure top header bar + amber Class-4 indicator strip + roof HEPA extractor */
-                sb.add('slateDark',  { sx: 2.92, sy: 0.26, sz: 0.14, px: cx, py: 2.86, pz: 1.48 });
-                sb.add('fanucRun',   { sx: 1.15, sy: 0.07, sz: 0.04, px: cx, py: 2.86, pz: 1.56 });
-                sb.add('cabinet',    { sx: 1.10, sy: 0.62, sz: 0.85, px: cx - 0.55, py: 3.74, pz: -0.95 });
+                /* ST04 LASER: Architectural Cutaway Class-4 Laser-Safe Tinted Enclosure + Roof HEPA Chiller */
+                /* Side OD6+ dark-tinted laser safety glazing + low front splash shield leaving clear hero view into overhead 7th-axis gantry */
+                sb.add('laserGlass', { sx: 2.74, sy: 0.88, sz: 0.04, px: cx, py: 0.52, pz: 1.46 });
+                sb.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx - 1.40, py: 1.64, pz: -0.02 });
+                sb.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx + 1.40, py: 1.64, pz: -0.02 });
+                /* Raised slim laser-safe header bar + amber Class-4 indicator strip + roof HEPA chiller */
+                sb.add('archBeam',   { sx: 2.92, sy: 0.18, sz: 0.12, px: cx, py: 3.46, pz: 1.48 });
+                sb.add('fanucRun',   { sx: 1.25, sy: 0.06, sz: 0.04, px: cx, py: 3.46, pz: 1.55 });
+                sb.add('cabinet',    { sx: 1.10, sy: 0.58, sz: 0.82, px: cx - 0.55, py: 3.74, pz: -0.95 });
                 sb.add('steel',      { t: 'cyl', sx: 0.22, sy: 1.85, sz: 0.22, px: cx - 0.55, py: 4.30, pz: -1.95, rx: Math.PI / 2 });
             } else if (spec.framing) {
                 /* ST05 WELD: Dual-Arm Coordinated BIW Geo-Framing Cell + Companion Galvo Laser Robot + Weld Fume Hood */
-                /* Precision geo-framing side-gate clamping towers */
-                [-0.95, 0.95].forEach(dx => {
-                    sb.add('slate',    { sx: 0.16, sy: 1.82, sz: 0.18, px: cx + dx, py: 0.91, pz: CONV_Z + 0.68 });
-                    sb.add('fanucRun', { sx: 0.24, sy: 0.10, sz: 0.24, px: cx + dx, py: 1.45, pz: CONV_Z + 0.54 });
+                /* Slim high-clearance geo-framing arch (unobstructed close-up view of both robots + BIW) */
+                [-1.18, 1.18].forEach(dx => {
+                    sb.add('archSteel', { sx: 0.12, sy: 2.38, sz: 0.14, px: cx + dx, py: 1.19, pz: CONV_Z + 0.68 });
+                    sb.add('fanucRun',  { sx: 0.22, sy: 0.09, sz: 0.22, px: cx + dx, py: 1.05, pz: CONV_Z + 0.56 });
                 });
-                sb.add('steelDark', { sx: 2.15, sy: 0.12, sz: 0.16, px: cx, py: 1.86, pz: CONV_Z + 0.68 });
+                sb.add('archBeam',  { sx: 2.48, sy: 0.12, sz: 0.14, px: cx, py: 2.38, pz: CONV_Z + 0.68 });
                 /* Overhead Weld Fume Extraction Canopy & Exhaust Duct */
-                sb.add('steelDark', { sx: 2.35, sy: 0.26, sz: 1.55, px: cx, py: 3.35, pz: CONV_Z - 0.25 });
+                sb.add('steelDark', { sx: 2.35, sy: 0.24, sz: 1.45, px: cx, py: 3.38, pz: CONV_Z - 0.25 });
                 sb.add('steel',     { t: 'cyl', sx: 0.24, sy: 2.75, sz: 0.24, px: cx, py: 4.15, pz: -1.55, rx: 1.25 });
                 /* Companion Coordinated R-2000iC/210F carrying Galvo Remote-Laser Scanner Head! */
                 companion = buildFanuc3D(fam, 'LASER', st.rm.n, {
@@ -9302,6 +9306,19 @@ else boot();
             });
             labelsHost.appendChild(lbl);
 
+            /* World-Space Volumetric Laser/Plasma/Galvo Beam & Molten Cut Kerf Spot on BIW Chassis */
+            let worldBeam = null, worldKerf = null;
+            if (prog === 'PRESS' || prog === 'LASER' || prog === 'WELD') {
+                const bmMat = prog === 'PRESS' ? MAT.plasmaArc : (prog === 'LASER' ? MAT.laserBeam : MAT.galvoBeam);
+                worldBeam = new THREE.Mesh(GEO.cylLow, bmMat);
+                worldBeam.visible = false;
+                worldGroup.add(worldBeam);
+                worldKerf = new THREE.Mesh(GEO.sphere, prog === 'PRESS' ? MAT.plasmaArc : MAT.plasmaKerf);
+                worldKerf.scale.set(0.11, 0.05, 0.11);
+                worldKerf.visible = false;
+                worldGroup.add(worldKerf);
+            }
+
             stationEntries.push({
                 idx: i,
                 roomN: st.rm.n,
@@ -9315,6 +9332,8 @@ else boot();
                 turntable,
                 holoMesh,
                 eolHead,
+                worldBeam,
+                worldKerf,
                 atcPocketA,
                 atcPocketB,
                 focusRing,
@@ -9415,8 +9434,8 @@ else boot();
         } else if (name === 'closeup') {
             const st = currentFocusEntry();
             const tx = st ? st.x : 0;
-            rig.dTarget.set(tx, 1.18, -0.22);
-            rig.dTheta = 0.42; rig.dPhi = 1.10; rig.dRadius = isMobile() ? 5.8 : 4.85;
+            rig.dTarget.set(tx, 1.32, -0.20);
+            rig.dTheta = 0.40; rig.dPhi = 1.08; rig.dRadius = isMobile() ? 6.5 : 5.50;
         }
     }
 
@@ -9441,10 +9460,10 @@ else boot();
         if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
         rig.preset = 'closeup';
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === 'closeup'));
-        rig.dTarget.set(entry.x, 1.18, -0.22);
-        rig.dTheta = 0.42;
-        rig.dPhi = 1.10;
-        rig.dRadius = isMobile() ? 5.8 : 4.85;
+        rig.dTarget.set(entry.x, 1.32, -0.20);
+        rig.dTheta = 0.40;
+        rig.dPhi = 1.08;
+        rig.dRadius = isMobile() ? 6.5 : 5.50;
     }
 
     /* ---- Pointer & Multi-Touch Gestures + Raycast Picking ---- */
@@ -9739,7 +9758,7 @@ else boot();
             ent.focusRing.position.x = ent.x + rtuShift;
             if (isFocus) ent.focusRing.material = tel.down ? MAT.focusFlt : MAT.focusRing;
 
-            /* Active EOAT Process Effects + Pooled Plasma/Laser/Weld Sparks */
+            /* Active EOAT Process Effects + World-Space Pinpoint Plasma/Laser/Galvo Beams & Sparks */
             const actTool = (rb.activeTool === 'B' && rb.toolB) ? rb.toolB : rb.toolA;
             const otherTool = (rb.activeTool === 'B') ? rb.toolA : rb.toolB;
             if (otherTool) {
@@ -9747,33 +9766,52 @@ else boot();
                 if (otherTool.kerfMesh) otherTool.kerfMesh.visible = false;
                 if (otherTool.heldMesh) otherTool.heldMesh.visible = false;
             }
-            const fxActive = !!(tel.working && !tel.down && !tel.dcsHold && !atcSwapping);
+            const hasWorkpiece = !!(m && m.busy) || !!tel.working;
+            const fxActive = !!(hasWorkpiece && !tel.down && !tel.dcsHold && !atcSwapping);
             if (actTool.fxMesh) {
-                actTool.fxMesh.visible = fxActive;
-                if (actTool.kerfMesh) actTool.kerfMesh.visible = fxActive;
-                if (fxActive) {
-                    const kind = actTool.kind;
-                    if (kind === 'servoSpot' || kind === 'plasma' || kind === 'fiberLaser' || kind === 'galvoLaser') {
-                        const flk = 0.8 + 0.42 * Math.sin(L.sim * 46 + i * 2.1);
-                        if (kind === 'servoSpot') actTool.fxMesh.scale.set(0.14 * flk, 0.14 * flk, 0.14 * flk);
-                        if (kind === 'plasma' || kind === 'fiberLaser' || kind === 'galvoLaser') {
-                            actTool.fxMesh.scale.set(0.024 * flk, kind === 'galvoLaser' ? 0.72 : (kind === 'fiberLaser' ? 0.56 : 0.34), 0.024 * flk);
-                        }
-                        rb.tcpLocal.getWorldPosition(_v3);
-                        const burst = kind === 'plasma' ? 10 : 7;
-                        for (let sIdx = 0; sIdx < burst && sparkIdx < MAX_SPARKS; sIdx++) {
-                            const ph = ((L.sim * 4.2 + sIdx * 0.14 + i * 0.31) % 1);
-                            const ang = sIdx * 2.399 + i * 1.1;
-                            const spd = 0.52 + (sIdx % 3) * 0.24;
-                            const sx = _v3.x + Math.cos(ang) * spd * ph;
-                            const sz = _v3.z + Math.sin(ang) * spd * ph;
-                            const sy = Math.max(0.06, _v3.y + 0.28 * ph - 1.48 * ph * ph);
-                            const szS = (1 - ph) * 0.044;
-                            _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.3));
-                            sparkInst.setMatrixAt(sparkIdx++, _m4);
-                        }
-                    } else if (kind === 'nutrunner') {
-                        actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
+                actTool.fxMesh.visible = fxActive && !(ent.worldBeam && (actTool.kind === 'plasma' || actTool.kind === 'fiberLaser' || actTool.kind === 'galvoLaser'));
+                if (actTool.kerfMesh) actTool.kerfMesh.visible = false;
+                if (fxActive && actTool.kind === 'servoSpot') {
+                    const flk = 0.8 + 0.42 * Math.sin(L.sim * 46 + i * 2.1);
+                    actTool.fxMesh.scale.set(0.16 * flk, 0.16 * flk, 0.16 * flk);
+                } else if (fxActive && actTool.kind === 'nutrunner') {
+                    actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
+                }
+            }
+            /* World-Space Volumetric Laser/Plasma/Galvo Beam hitting the exact moving cut/weld kerf on the BIW chassis! */
+            if (ent.worldBeam && ent.worldKerf) {
+                const beamSrc = (ent.prog === 'WELD' && ent.companion && rb.activeTool === 'A') ? ent.companion : rb;
+                const beamActive = fxActive && (ent.prog === 'LASER' || (ent.prog === 'PRESS' && actTool.kind === 'plasma') || ent.prog === 'WELD');
+                ent.worldBeam.visible = beamActive;
+                ent.worldKerf.visible = beamActive;
+                if (beamActive) {
+                    beamSrc.tcpLocal.getWorldPosition(_v3);
+                    const kx = ent.x + Math.sin(L.sim * 2.8 + i * 1.3) * 0.28;
+                    const kz = CONV_Z + Math.cos(L.sim * 2.2 + i * 0.9) * 0.18;
+                    const ky = CONV_Y + (i >= 3 ? 0.34 : 0.18);
+                    _v3b.set(kx, ky, kz);
+                    _v3c.subVectors(_v3b, _v3);
+                    const dist = Math.max(0.1, _v3c.length());
+                    const flk = 0.85 + 0.32 * Math.sin(L.sim * 52 + i * 1.7);
+                    const rad = (ent.prog === 'PRESS' ? 0.032 : 0.020) * flk;
+                    ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
+                    ent.worldBeam.scale.set(rad, dist, rad);
+                    ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c.normalize());
+                    ent.worldKerf.position.copy(_v3b);
+                    ent.worldKerf.scale.set(0.14 * flk, 0.06 * flk, 0.14 * flk);
+
+                    /* Cascading ballistic plasma/laser/weld sparks originating right at the molten BIW kerf! */
+                    const burst = ent.prog === 'PRESS' ? 12 : 9;
+                    for (let sIdx = 0; sIdx < burst && sparkIdx < MAX_SPARKS; sIdx++) {
+                        const ph = ((L.sim * 4.4 + sIdx * 0.12 + i * 0.31) % 1);
+                        const ang = sIdx * 2.399 + i * 1.1;
+                        const spd = 0.48 + (sIdx % 3) * 0.24;
+                        const sx = kx + Math.cos(ang) * spd * ph;
+                        const sz = kz + Math.sin(ang) * spd * ph;
+                        const sy = Math.max(CONV_Y + 0.04, ky + 0.34 * ph - 1.55 * ph * ph);
+                        const szS = (1 - ph) * 0.046;
+                        _m4.compose(_v3c.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.4));
+                        sparkInst.setMatrixAt(sparkIdx++, _m4);
                     }
                 }
             }
@@ -9984,7 +10022,9 @@ else boot();
                 hudStat.innerHTML = '<strong>' + Math.round(fpsSmooth) + ' FPS</strong> · ' + perfStats.calls + ' calls · SAMPLE DATA';
             }
             if (hudFocus && focusSt && focusSt.rel) {
-                hudFocus.textContent = focusSt.rel.stnId + ' ' + focusSt.rm.program + ' · ' + focusSt.rel.prof.robot.replace('FANUC ', '');
+                const fEnt = stationEntries.find(e => e.roomN === focusSt.rm.n);
+                const roleTag = (fEnt && fEnt.spec && fEnt.spec.tag && !mobNow) ? (' · ' + fEnt.spec.tag) : (' · ' + focusSt.rel.prof.robot.replace('FANUC ', ''));
+                hudFocus.textContent = focusSt.rel.stnId + ' ' + focusSt.rm.program + roleTag;
             }
         }
     }

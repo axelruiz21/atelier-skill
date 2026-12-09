@@ -91,45 +91,85 @@ line or a row in the maintenance register focuses that cell in the
 6-axis orthographic bay (annotated J1–J6 R–Z elevation, X–Y plan,
 and joint telemetry) without altering exported editions.
 
-The hero stage defaults to a **true 3D WebGL modeled robotic
-manufacturing line** (pinned `three@0.170.0` ES module in `MODULE 11`,
-with one-click **2D Board** toggle and automatic graceful fallback to
-the 2D `#sheet` canvas if WebGL or the CDN is unavailable). Laid out
-station-by-station along a continuous roller/skillet conveyor inside
-a cantilevered architectural cutaway bay (rear structural steel spine,
-overhead 480V/PROFINET busway, cable tray, and live 5-ton overhead
-bridge crane), every cell hosts a 6-axis articulated Fanuc arm driven
-directly by the shared Pieper IK, DH geometry, S-curve motion, wrist
-coupling, and payload engine (`robotCellTelemetry().q`), process EOAT
-(including instanced ballistic weld sparks, laser beam, paint mist,
-nutrunner halo, and metrology scan cone), workholding clamping jig,
-perimeter wire-mesh guarding with hinged safety gate interlocks,
-optical light curtains, 3-lens industrial stack-light tower, Fanuc
-R-30iB Plus controller cabinet with teach pendant stand, floor-painted
-station bay stencils (`ST01..ST10`), baked contact AO shadows, and
-live inter-cell DCS interference planes. Sculpted automotive
-Body-in-White (BIW) EV unibody skillets travel station-to-station and
-transform progressively from stamped floorpans to welded A/B/C-pillar
-greenhouses and primed satin finishes. Camera controls support damped
-mouse orbit/pan/zoom, Android touch 1-finger orbit and 2-finger
-pinch-zoom/pan, preset views (`Overview`, `Isometric`, `Close-Up`,
-`Plan`, `Orbit`), smooth camera fly-to on station/robot selection,
-priority-sorted screen-space floating callouts with de-collision and
-edge clamping, and high-resolution `1960×1260` 3D PNG export
-(`line-3d_seed-NNNN.png`).
+The hero stage defaults to **Atelier Line 01**, a **true 3D WebGL
+modeled future-factory robotic manufacturing line** (pinned
+`three@0.170.0` ES module in `MODULE 11`, with one-click **2D Board**
+toggle and automatic graceful fallback to the 2D `#sheet` canvas if
+WebGL or the CDN is unavailable). Laid out station-by-station along a
+continuous roller/skillet conveyor inside a cantilevered architectural
+cutaway bay (rear structural steel spine, overhead 480V/PROFINET
+busway, cable tray, overhead spiral exhaust trunk, and live 5-ton
+overhead bridge crane), each cell `ST01–ST10` carries its own dense
+process identity while staying wired directly to the shared Pieper IK,
+OEM DH geometry, S-curve motion, wrist coupling, payload dynamics, and
+DCS Space Check engine (`robotCellTelemetry().q`):
+
+- **`ST01 DOCK`**: `M-410iC/185` on a **7th-axis floor RTU linear
+  track** with drag-chain trough, 8-cup **vacuum spider gripper**,
+  rear perpendicular infeed roller conveyor with advancing blanks, and
+  a 3-tier stamped-blank buffer rack.
+- **`ST02 ASRS`**: `M-410iC/185` with a **2-pocket Automatic Tool
+  Changer (ATC)** swapping live between vacuum spider and 2-jaw servo
+  gripper, a 4-tier vertical **ASRS shuttle rack**, and a live-rotating
+  **180° dual-station rotary index turntable**.
+- **`ST03 PRESS`**: `R-2000iC/210F` on a **7th-axis floor RTU track**
+  with an open-arch hydroform hemming frame, ducted overhead fume
+  extraction hood, and **ATC** swapping between a **high-definition
+  plasma cutting torch** (cyan-white plasma arc, molten cut kerf, and
+  pooled sparks) and a **roller hemming head**.
+- **`ST04 LASER`**: **Inverted overhead 7th-axis gantry** carrying an
+  `M-710iC/50` inside an architectural cutaway **Class-4 laser-safe
+  tinted enclosure** (`OD6+` polycarbonate glazing, roof HEPA chiller)
+  firing a water-cooled **fiber laser cutting head** with beam and
+  molten cut kerf.
+- **`ST05 WELD`**: **Dual-arm coordinated geo-framing cell** pairing a
+  primary `R-2000iC/210F` (**ATC** swapping a **C-type servo spot-weld
+  gun** and a **galvo remote-laser scanner**) with a synchronized
+  companion `R-2000iC/210F` galvo laser welder beneath a ducted weld
+  fume hood.
+- **`ST06 ASSY`**: `M-710iC/50` (**ATC** swapping a **dual-spindle
+  Atlas Copco servo nutrunner** and a **C-frame self-piercing riveter**)
+  alongside a side belt parts feeder, vibratory bowl feeder, and a
+  white/sage collaborative **CRX-style 6-axis cobot** workbench.
+- **`ST07 PAINT`**: `P-250iB/15` on a **7th-axis floor RTU track**
+  inside a downdraft cleanroom canopy with tinted glazing, dual-drum
+  supply manifold, and **ATC** swapping a **rotary EcoBell atomizer**
+  and a **dual-cartridge structural adhesive/sealer dispenser**.
+- **`ST08 METRO`**: **Dual-arm synchronized 3D vision metrology**
+  (`LR Mate 200iD` + inverted overhead bridge companion) on a honed
+  granite plinth projecting blue-light optical scan fans beneath a
+  floating wireframe **Digital-Twin CAD hologram**.
+- **`ST09 TEST`**: `LR Mate 200iD` with a **phased-array ultrasonic
+  EOL probe**, a live-plunging pneumatic **bed-of-nails test gantry**,
+  and a rear reject/quarantine roller diverter spur.
+- **`ST10 PACK`**: `M-410iC/185` on a **7th-axis floor RTU track**
+  with a 4-prong heavy shipping fork loading finished primed BIW
+  unibodies toward a 3-tier shipping dunnage rack, met by **3
+  autonomous mobile robots (AMRs)** gliding along the front logistics
+  highway with subtle floor lidar sweeps.
+
+Camera controls support damped mouse orbit/pan/zoom, Android touch
+1-finger orbit and 2-finger pinch-zoom/pan, preset views (`Overview`,
+`Isometric`, `Close-Up`, `Plan`, `Orbit`), smooth camera fly-to on
+station/robot selection, priority-sorted screen-space floating callouts
+with de-collision and dynamic edge clamping, and high-resolution
+`1960×1260` 3D PNG export (`line-3d_seed-NNNN.png`).
 
 For smooth mobile review on phones (benchmarked under both standard
 and **4× CPU-throttled** Android `412×915` DPR 2 viewports), the 3D
-scene batches repeated cell hardware into `InstancedMesh` pools
-(rollers, bay columns/trusses, contact shadows, guard posts, light
-curtains, jigs, controller cabinets, teach pendants, wire-mesh panels,
-weld sparks), pre-merges BIW unibody geometry into 2 indexed meshes,
-caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile shadow
-maps on a 3-frame cadence, skips roller uploads when stopped, and
-pauses when scrolled out of view. The 2D canvas fallback likewise uses
-flat architectural cel-shading, baked offscreen backdrops (`bayBgCanvas`,
-`rzBgCanvas`, `xyBgCanvas`), GPU-tiled rollers, memoized static idle/fault
-IK poses, 10 Hz dirty-checked DOM gauge syncs, and background-tab pause.
+scene collapses all 10 stations' static machinery into a handful of
+merged multi-primitive `BufferGeometry` batches (`mergePrimGeos`),
+merges robot link castings per axis (`~8` draw calls per articulated
+arm), batches repeated hardware and sparks into `InstancedMesh` pools,
+pre-merges BIW unibody geometry into 2 indexed meshes, culls fine
+detail (`detailLodGroup`) at far mobile zoom distances, caps pixel
+ratio (`1.5×` mobile / `2×` desktop), updates mobile shadow maps on a
+3-frame cadence, skips roller uploads when stopped, and pauses when
+scrolled out of view. The 2D canvas fallback likewise uses flat
+architectural cel-shading, baked offscreen backdrops (`bayBgCanvas`,
+`rzBgCanvas`, `xyBgCanvas`), GPU-tiled rollers, memoized static
+idle/fault IK poses, 10 Hz dirty-checked DOM gauge syncs, and
+background-tab pause.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon

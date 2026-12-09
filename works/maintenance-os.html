@@ -9010,7 +9010,7 @@ else boot();
                 hasRtu: spec.rtu === 'floor' || spec.rtu === 'overhead',
                 inverted: spec.rtu === 'overhead',
             });
-            const baseY = spec.rtu === 'overhead' ? 3.22 : (spec.rtu === 'floor' ? 0.24 : 0);
+            const baseY = spec.rtu === 'overhead' ? 3.48 : (spec.rtu === 'floor' ? 0.24 : 0);
             const baseZ = spec.rtu === 'overhead' ? 0.12 : ROB_Z;
             robot.root.position.set(cx, baseY, baseZ);
             worldGroup.add(robot.root);
@@ -9140,7 +9140,7 @@ else boot();
                 /* Companion Coordinated R-2000iC/210F carrying Galvo Remote-Laser Scanner Head! */
                 companion = buildFanuc3D(fam, 'LASER', st.rm.n, {
                     toolA: 'galvoLaser',
-                    yaw: -Math.PI * 0.68,
+                    yaw: -Math.PI * 0.34,
                     scale: 0.90,
                 });
                 companion.root.position.set(cx - 1.12, 0, ROB_Z + 0.18);
@@ -9699,9 +9699,10 @@ else boot();
             /* Live Automatic Tool Changer (ATC) Mid-Cycle Swap Choreography */
             let atcSwapping = false;
             if (sp.atc && rb.toolB) {
-                const cyclePh = ((L.sim * 0.14 + i * 0.27) % 1);
-                const useB = (tel.mode === 'setup') || (cyclePh > 0.52);
-                atcSwapping = (cyclePh > 0.46 && cyclePh < 0.54) || (cyclePh > 0.94);
+                const cyclePh = ((L.sim * 0.09 + i * 0.11) % 1);
+                const split = ent.prog === 'PRESS' ? 0.78 : 0.58;
+                const useB = (tel.mode === 'setup') || (cyclePh > split);
+                atcSwapping = (cyclePh > split - 0.04 && cyclePh < split + 0.03) || (cyclePh > 0.96);
                 const want = useB ? 'B' : 'A';
                 if (rb.activeTool !== want) {
                     rb.activeTool = want;
@@ -9722,12 +9723,12 @@ else boot();
                 rb.j5Pivot.rotation.z = -0.42;
                 rb.j6Pivot.rotation.y = 0;
             } else if (rb.inverted) {
-                /* Overhead inverted gantry robot scans smoothly down onto BIW chassis */
-                rb.j1Pivot.rotation.y = tel.q[0] * 0.65;
-                rb.j2Pivot.rotation.z = 0.28 + Math.sin(L.sim * 1.7 + i) * 0.22;
-                rb.j3Pivot.rotation.z = -0.58 + Math.cos(L.sim * 2.1 + i) * 0.18;
-                rb.j4Pivot.rotation.y = tel.q[3] * 0.4;
-                rb.j5Pivot.rotation.z = 0.28;
+                /* Overhead inverted 7th-axis gantry robot reaches cleanly down over the BIW chassis */
+                rb.j1Pivot.rotation.y = Math.sin(L.sim * 1.35 + i) * 0.34;
+                rb.j2Pivot.rotation.z = -0.22 + Math.sin(L.sim * 1.9 + i) * 0.14;
+                rb.j3Pivot.rotation.z = 0.34 + Math.cos(L.sim * 2.2 + i) * 0.16;
+                rb.j4Pivot.rotation.y = Math.sin(L.sim * 1.1) * 0.25;
+                rb.j5Pivot.rotation.z = -0.14;
                 rb.j6Pivot.rotation.y = tel.q[5];
             } else {
                 rb.j1Pivot.rotation.y = tel.q[0];
@@ -9826,33 +9827,20 @@ else boot();
                 const cpActive = !tel.down && !tel.dcsHold;
                 const tPhase = L.sim * 1.45 + i * 1.7;
                 if (cp.inverted) {
-                    cp.j1Pivot.rotation.y = Math.sin(tPhase * 0.8) * 0.45;
-                    cp.j2Pivot.rotation.z = 0.22 + Math.sin(tPhase) * 0.16;
-                    cp.j3Pivot.rotation.z = -0.48 + Math.cos(tPhase * 1.2) * 0.14;
-                    cp.j5Pivot.rotation.z = 0.26;
+                    cp.j1Pivot.rotation.y = Math.sin(tPhase * 0.8) * 0.36;
+                    cp.j2Pivot.rotation.z = -0.18 + Math.sin(tPhase) * 0.14;
+                    cp.j3Pivot.rotation.z = 0.28 + Math.cos(tPhase * 1.2) * 0.14;
+                    cp.j5Pivot.rotation.z = -0.16;
                 } else {
-                    cp.j1Pivot.rotation.y = -0.35 + Math.sin(tPhase) * 0.55;
-                    cp.j2Pivot.rotation.z = -0.25 - Math.sin(tPhase * 1.3) * 0.26;
-                    cp.j3Pivot.rotation.z = -0.62 + Math.cos(tPhase * 1.1) * 0.24;
-                    cp.j5Pivot.rotation.z = -0.55;
+                    cp.j1Pivot.rotation.y = 0.18 + Math.sin(tPhase) * 0.28;
+                    cp.j2Pivot.rotation.z = -0.32 - Math.sin(tPhase * 1.3) * 0.18;
+                    cp.j3Pivot.rotation.z = -0.66 + Math.cos(tPhase * 1.1) * 0.18;
+                    cp.j5Pivot.rotation.z = -0.52;
                 }
-                const cpFx = cpActive && (tel.working || ent.prog === 'ASSY');
+                const cpFx = cpActive && (hasWorkpiece || ent.prog === 'ASSY');
                 if (cp.toolA.fxMesh) {
-                    cp.toolA.fxMesh.visible = cpFx;
-                    if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = cpFx;
-                    if (cpFx && cp.toolA.kind === 'galvoLaser') {
-                        cp.tcpLocal.getWorldPosition(_v3);
-                        for (let gs = 0; gs < 5 && sparkIdx < MAX_SPARKS; gs++) {
-                            const ph = ((L.sim * 4.5 + gs * 0.21 + 0.5) % 1);
-                            const ang = gs * 2.5 + 1.3;
-                            const sx = _v3.x + Math.cos(ang) * 0.45 * ph;
-                            const sz = _v3.z + 0.35 + Math.sin(ang) * 0.45 * ph;
-                            const sy = Math.max(0.08, _v3.y - 0.12 - 1.2 * ph * ph);
-                            const szS = (1 - ph) * 0.04;
-                            _m4.compose(_v3b.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.1));
-                            sparkInst.setMatrixAt(sparkIdx++, _m4);
-                        }
-                    }
+                    cp.toolA.fxMesh.visible = cpFx && cp.toolA.kind !== 'galvoLaser';
+                    if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
             }
 

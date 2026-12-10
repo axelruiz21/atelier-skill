@@ -234,11 +234,63 @@
         padding: 4px 8px; pointer-events: auto;
     }
     .hud3d-hint .m-only { display: none; }
+    .robot-spec-card {
+        position: absolute; left: 10px; bottom: 42px; z-index: 6;
+        width: 282px; max-width: calc(100% - 20px);
+        background: rgba(252,251,248,0.95); border: 1px solid var(--line-strong);
+        box-shadow: 0 6px 20px rgba(24,27,31,0.14);
+        padding: 9px 11px; display: none; pointer-events: auto;
+        font-family: var(--mono); color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.35;
+    }
+    .robot-spec-card.is-open { display: block; }
+    .rsc-head {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+        border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 7px;
+    }
+    .rsc-eyebrow { font-size: 7.5px; letter-spacing: 0.13em; color: var(--mute); text-transform: uppercase; }
+    .rsc-model { font-family: var(--sans); font-size: 12.5px; font-weight: 700; letter-spacing: 0.01em; color: var(--ink); margin-top: 1px; }
+    .rsc-close {
+        appearance: none; border: 1px solid var(--line-strong); background: var(--paper-2);
+        color: var(--ink); font-family: var(--mono); font-size: 8px; font-weight: 600;
+        padding: 3px 7px; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .rsc-close:hover { background: var(--ink); color: var(--paper); }
+    .rsc-grid {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 8px;
+        margin-bottom: 6px;
+    }
+    .rsc-kv span { display: block; font-size: 7px; color: var(--mute); letter-spacing: 0.10em; text-transform: uppercase; }
+    .rsc-kv strong { display: block; font-size: 10px; color: var(--ink); font-weight: 700; margin-top: 1px; }
+    .rsc-sig {
+        font-size: 8px; color: var(--mute); border-top: 1px solid var(--line);
+        padding-top: 5px; margin-bottom: 6px; line-height: 1.35;
+    }
+    .rsc-sig b { color: var(--ink); font-weight: 600; }
+    .rsc-joints {
+        display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+        background: var(--paper-2); border: 1px solid var(--line); padding: 4px 5px;
+        margin-bottom: 7px; font-size: 8px; text-align: center;
+    }
+    .rsc-joints i { display: block; font-style: normal; color: var(--mute); font-size: 7px; }
+    .rsc-joints b { display: block; color: var(--ink); font-weight: 700; }
+    .rsc-pills {
+        display: flex; flex-wrap: wrap; gap: 3px;
+    }
+    .rsc-pill {
+        appearance: none; border: 1px solid var(--line-strong); background: var(--paper);
+        color: var(--ink); font-family: var(--mono); font-size: 8px; font-weight: 600;
+        padding: 3px 5px; cursor: pointer; letter-spacing: 0.04em;
+    }
+    .rsc-pill:hover { background: rgba(24,27,31,0.08); }
+    .rsc-pill.is-on { background: var(--ink); color: var(--paper); }
     .mode2d-bar {
         display: flex; justify-content: flex-end; padding: 6px 8px; border-bottom: 1px solid var(--line);
         background: var(--paper-2); line-height: 1;
     }
     #canvas-container.is-3d .mode2d-bar { display: none; }
+    #canvas-container { position: relative; }
     @media (max-width: 680px) {
         #stage3d { aspect-ratio: 4 / 3; min-height: 290px; }
         .hud3d-top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: nowrap; }
@@ -255,6 +307,23 @@
         .hud3d-hint .m-only { display: inline; }
         .hud3d-bot .hud3d-stat { display: inline-flex; font-size: 8px; padding: 3px 6px; white-space: nowrap; flex-shrink: 0; }
         .lbl3d { font-size: 8px; padding: 2px 5px; }
+        /* On mobile phones, dock spec card cleanly BELOW #stage3d so 100% of the 3D robot hero view is unobstructed! */
+        .robot-spec-card {
+            position: static; left: auto; right: auto; bottom: auto; width: auto; max-width: none;
+            box-shadow: none; border-left: none; border-right: none; border-bottom: none;
+            border-top: 1px solid var(--line-strong); background: var(--paper);
+            padding: 8px 10px;
+        }
+        .rsc-head { padding-bottom: 5px; margin-bottom: 6px; }
+        .rsc-model { font-size: 11.5px; }
+        .rsc-grid { grid-template-columns: repeat(4, 1fr); gap: 4px 6px; margin-bottom: 6px; }
+        .rsc-kv.m-hide { display: none; }
+        .rsc-kv strong { font-size: 9.5px; }
+        .rsc-sig { display: block; font-size: 8px; margin-bottom: 6px; }
+        .rsc-joints { display: grid; margin-bottom: 6px; }
+        .rsc-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .rsc-pills::-webkit-scrollbar { display: none; }
+        .rsc-pill { flex-shrink: 0; font-size: 8px; padding: 4px 7px; }
     }
 
     .panel {
@@ -909,13 +978,44 @@
                         <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
                         <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
                         <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
+                        <button type="button" class="hud3d-btn" id="btnInspectRobot" aria-pressed="false" title="Hero turntable inspection & OEM spec card">Inspect</button>
                         <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
                     </div>
                     <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
                 </div>
                 <div class="hud3d-bot">
-                    <div class="hud3d-hint" id="hud3dHint"><span class="d-only">Drag Orbit · Right-Drag Pan · Scroll Zoom · Click Cell to Fly-In</span><span class="m-only">Drag Orbit · Pinch Zoom · Tap Cell</span></div>
+                    <div class="hud3d-hint" id="hud3dHint"><span class="d-only">Drag Orbit · Right-Drag Pan · Scroll Zoom · Click Robot to Inspect</span><span class="m-only">Drag Orbit · Pinch · Tap Robot</span></div>
                     <div class="hud3d-stat" id="hud3dFocus">ST05 WELD · R-2000iC/210F</div>
+                </div>
+            </div>
+            <div class="robot-spec-card" id="robotSpecCard" aria-label="Robot hero inspection spec card">
+                <div class="rsc-head">
+                    <div>
+                        <div class="rsc-eyebrow" id="rscEyebrow">ST05 WELD · HERO INSPECT · TURNTABLE</div>
+                        <div class="rsc-model" id="rscModel">FANUC R-2000iC/210F</div>
+                    </div>
+                    <button type="button" class="rsc-close" id="rscClose">Exit</button>
+                </div>
+                <div class="rsc-grid">
+                    <div class="rsc-kv"><span>Payload</span><strong id="rscPayload">210 kg</strong></div>
+                    <div class="rsc-kv"><span>Reach</span><strong id="rscReach">2,655 mm</strong></div>
+                    <div class="rsc-kv"><span>Axes</span><strong id="rscAxes">6-Axis</strong></div>
+                    <div class="rsc-kv"><span>Repeat</span><strong id="rscRepeat">±0.05 mm</strong></div>
+                    <div class="rsc-kv m-hide"><span>Mass</span><strong id="rscMass">1,090 kg</strong></div>
+                    <div class="rsc-kv m-hide"><span>Flange</span><strong id="rscFlange">ISO-160</strong></div>
+                </div>
+                <div class="rsc-sig" id="rscSig"><b>Signature:</b> J2 gas balancer · cast J2/J3 · rear counterweight · hollow wrist</div>
+                <div class="rsc-joints" id="rscJoints">
+                    <div><i>J1</i><b>0°</b></div><div><i>J2</i><b>0°</b></div><div><i>J3</i><b>0°</b></div>
+                    <div><i>J4</i><b>0°</b></div><div><i>J5</i><b>0°</b></div><div><i>J6</i><b>0°</b></div>
+                </div>
+                <div class="rsc-pills" id="rscPills" role="group" aria-label="Jump to Fanuc robot model">
+                    <button type="button" class="rsc-pill" data-inspect-model="R-2000iC/210F">R-2000iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="M-710iC/50">M-710iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="M-410iC/185">M-410iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="P-250iB/15">P-250iB</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="LR Mate 200iD">LR Mate</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="CRX-10iA/L">CRX</button>
                 </div>
             </div>
             <canvas id="sheet" width="1960" height="1260"></canvas>
@@ -2030,68 +2130,99 @@ const JOINT_SPEC = [
 
 const FANUC_FAMILIES = {
     'R-2000iC/210F': {
-        model: 'FANUC R-2000iC/210F', ctrl: 'R-30iB Plus', payloadMax: 210, reachMm: 2655, repeatMm: 0.05,
+        key: 'R-2000iC/210F', model: 'FANUC R-2000iC/210F', ctrl: 'R-30iB Plus', axes: 6, axesLabel: '6-Axis',
+        payloadMax: 210, reachMm: 2655, repeatMm: 0.05, massKg: 1090, baseMm: 740,
+        isoFlange: 'ISO 9409-1-160-6-M12', isoShort: 'ISO-160',
+        signature: 'J2 nitrogen gas balancer · cast J2/J3 housings · rear counterweight · hollow wrist',
         dhMm: { D1: 670, A1: 312, A2: 1075, A3: 225, D4: 1280, D6: 215 },
         wristCoupling: { k45: 0.08, k46: -0.14, k56: 0.22 },
         joints: [
-            { id: 'J1', role: 'WAIST',  wMax: 120, tMax: 980,  inertia: 42,  limMin: -185, limMax: 185 },
-            { id: 'J2', role: 'SHLDR',  wMax: 105, tMax: 1350, inertia: 58,  limMin: -60,  limMax: 76  },
-            { id: 'J3', role: 'ELBOW',  wMax: 110, tMax: 740,  inertia: 28,  limMin: -132, limMax: 180 },
-            { id: 'J4', role: 'W-ROLL', wMax: 140, tMax: 210,  inertia: 5.8, limMin: -360, limMax: 360 },
-            { id: 'J5', role: 'W-PTCH', wMax: 140, tMax: 210,  inertia: 5.2, limMin: -125, limMax: 125 },
-            { id: 'J6', role: 'FLANGE', wMax: 220, tMax: 145,  inertia: 2.4, limMin: -360, limMax: 360 },
+            { id: 'J1', role: 'WAIST',  wMax: 120, aMax: 240, tMax: 980,  inertia: 42,  limMin: -185, limMax: 185 },
+            { id: 'J2', role: 'SHLDR',  wMax: 105, aMax: 210, tMax: 1350, inertia: 58,  limMin: -60,  limMax: 76  },
+            { id: 'J3', role: 'ELBOW',  wMax: 110, aMax: 230, tMax: 740,  inertia: 28,  limMin: -132, limMax: 180 },
+            { id: 'J4', role: 'W-ROLL', wMax: 140, aMax: 320, tMax: 210,  inertia: 5.8, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 140, aMax: 320, tMax: 210,  inertia: 5.2, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 220, aMax: 480, tMax: 145,  inertia: 2.4, limMin: -360, limMax: 360 },
         ],
     },
     'M-710iC/50': {
-        model: 'FANUC M-710iC/50', ctrl: 'R-30iB Plus', payloadMax: 50, reachMm: 2050, repeatMm: 0.04,
+        key: 'M-710iC/50', model: 'FANUC M-710iC/50', ctrl: 'R-30iB Plus', axes: 6, axesLabel: '6-Axis',
+        payloadMax: 50, reachMm: 2050, repeatMm: 0.04, massKg: 560, baseMm: 530,
+        isoFlange: 'ISO 9409-1-100-6-M8', isoShort: 'ISO-100',
+        signature: 'Slim cast J2/J3 · inline rear J4/J5 drive pack · clamped dresspack · hollow wrist',
         dhMm: { D1: 565, A1: 150, A2: 870, A3: 170, D4: 1016, D6: 175 },
         wristCoupling: { k45: 0.06, k46: -0.12, k56: 0.19 },
         joints: [
-            { id: 'J1', role: 'WAIST',  wMax: 175, tMax: 420, inertia: 24,  limMin: -180, limMax: 180 },
-            { id: 'J2', role: 'SHLDR',  wMax: 175, tMax: 560, inertia: 30,  limMin: -90,  limMax: 135 },
-            { id: 'J3', role: 'ELBOW',  wMax: 175, tMax: 310, inertia: 15,  limMin: -160, limMax: 220 },
-            { id: 'J4', role: 'W-ROLL', wMax: 250, tMax: 115, inertia: 3.1, limMin: -360, limMax: 360 },
-            { id: 'J5', role: 'W-PTCH', wMax: 250, tMax: 115, inertia: 2.9, limMin: -125, limMax: 125 },
-            { id: 'J6', role: 'FLANGE', wMax: 355, tMax: 78,  inertia: 1.3, limMin: -360, limMax: 360 },
+            { id: 'J1', role: 'WAIST',  wMax: 175, aMax: 360, tMax: 420, inertia: 24,  limMin: -180, limMax: 180 },
+            { id: 'J2', role: 'SHLDR',  wMax: 175, aMax: 350, tMax: 560, inertia: 30,  limMin: -90,  limMax: 135 },
+            { id: 'J3', role: 'ELBOW',  wMax: 175, aMax: 360, tMax: 310, inertia: 15,  limMin: -160, limMax: 220 },
+            { id: 'J4', role: 'W-ROLL', wMax: 250, aMax: 520, tMax: 115, inertia: 3.1, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 250, aMax: 520, tMax: 115, inertia: 2.9, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 355, aMax: 720, tMax: 78,  inertia: 1.3, limMin: -360, limMax: 360 },
         ],
     },
     'M-410iC/185': {
-        model: 'FANUC M-410iC/185', ctrl: 'R-30iB Plus', payloadMax: 185, reachMm: 3143, repeatMm: 0.08,
+        key: 'M-410iC/185', model: 'FANUC M-410iC/185', ctrl: 'R-30iB Plus', axes: 4, axesLabel: '4-Axis Parallel',
+        payloadMax: 185, reachMm: 3143, repeatMm: 0.08, massKg: 1600, baseMm: 840,
+        isoFlange: 'ISO 9409-1-160-6-M12', isoShort: 'ISO-160',
+        signature: '4-axis parallel-link palletizer · rear J3 crank & stabilizer truss · self-leveling J4 wrist',
         dhMm: { D1: 720, A1: 240, A2: 1160, A3: 0, D4: 1350, D6: 215 },
         wristCoupling: { k45: 0.04, k46: -0.09, k56: 0.16 },
         joints: [
-            { id: 'J1', role: 'WAIST',  wMax: 140, tMax: 890,  inertia: 38,  limMin: -180, limMax: 180 },
-            { id: 'J2', role: 'SHLDR',  wMax: 115, tMax: 1180, inertia: 52,  limMin: -60,  limMax: 85  },
-            { id: 'J3', role: 'ELBOW',  wMax: 125, tMax: 680,  inertia: 26,  limMin: -140, limMax: 170 },
-            { id: 'J4', role: 'W-ROLL', wMax: 180, tMax: 180,  inertia: 4.5, limMin: -200, limMax: 200 },
-            { id: 'J5', role: 'W-PTCH', wMax: 180, tMax: 180,  inertia: 4.2, limMin: -120, limMax: 120 },
-            { id: 'J6', role: 'FLANGE', wMax: 300, tMax: 125,  inertia: 2.0, limMin: -360, limMax: 360 },
+            { id: 'J1', role: 'WAIST',  wMax: 140, aMax: 260, tMax: 890,  inertia: 38,  limMin: -180, limMax: 180 },
+            { id: 'J2', role: 'L-ARM',  wMax: 115, aMax: 220, tMax: 1180, inertia: 52,  limMin: -60,  limMax: 85  },
+            { id: 'J3', role: 'U-ARM',  wMax: 125, aMax: 240, tMax: 680,  inertia: 26,  limMin: -140, limMax: 170 },
+            { id: 'J4', role: 'LEVEL',  wMax: 0,   aMax: 0,   tMax: 180,  inertia: 4.5, limMin: -5,   limMax: 5   },
+            { id: 'J5', role: 'PLINK',  wMax: 0,   aMax: 0,   tMax: 180,  inertia: 4.2, limMin: -180, limMax: 180 },
+            { id: 'J6', role: 'J4-YAW', wMax: 300, aMax: 580, tMax: 125,  inertia: 2.0, limMin: -360, limMax: 360 },
         ],
     },
     'P-250iB/15': {
-        model: 'FANUC P-250iB/15', ctrl: 'R-30iB Mate', payloadMax: 15, reachMm: 2800, repeatMm: 0.10,
+        key: 'P-250iB/15', model: 'FANUC P-250iB/15', ctrl: 'R-30iB Mate', axes: 6, axesLabel: '6-Axis Paint',
+        payloadMax: 15, reachMm: 2800, repeatMm: 0.10, massKg: 530, baseMm: 580,
+        isoFlange: 'ISO 9409-1-63-4-M6', isoShort: 'ISO-63',
+        signature: 'ATEX Class I Div 1 purged motor shrouds · 3-roll offset hollow paint wrist · rubber bellows',
         dhMm: { D1: 580, A1: 150, A2: 1100, A3: 150, D4: 1250, D6: 180 },
         wristCoupling: { k45: 0.10, k46: -0.18, k56: 0.25 },
         joints: [
-            { id: 'J1', role: 'WAIST',  wMax: 145, tMax: 240, inertia: 16,  limMin: -165, limMax: 165 },
-            { id: 'J2', role: 'SHLDR',  wMax: 140, tMax: 310, inertia: 20,  limMin: -75,  limMax: 145 },
-            { id: 'J3', role: 'ELBOW',  wMax: 150, tMax: 185, inertia: 11,  limMin: -140, limMax: 220 },
-            { id: 'J4', role: 'W-ROLL', wMax: 420, tMax: 58,  inertia: 1.9, limMin: -360, limMax: 360 },
-            { id: 'J5', role: 'W-PTCH', wMax: 420, tMax: 58,  inertia: 1.8, limMin: -135, limMax: 135 },
-            { id: 'J6', role: 'FLANGE', wMax: 600, tMax: 36,  inertia: 0.7, limMin: -360, limMax: 360 },
+            { id: 'J1', role: 'WAIST',  wMax: 145, aMax: 300, tMax: 240, inertia: 16,  limMin: -165, limMax: 165 },
+            { id: 'J2', role: 'SHLDR',  wMax: 140, aMax: 290, tMax: 310, inertia: 20,  limMin: -75,  limMax: 145 },
+            { id: 'J3', role: 'ELBOW',  wMax: 150, aMax: 310, tMax: 185, inertia: 11,  limMin: -140, limMax: 220 },
+            { id: 'J4', role: 'W-ROLL', wMax: 420, aMax: 840, tMax: 58,  inertia: 1.9, limMin: -360, limMax: 360 },
+            { id: 'J5', role: 'W-PTCH', wMax: 420, aMax: 840, tMax: 58,  inertia: 1.8, limMin: -135, limMax: 135 },
+            { id: 'J6', role: 'FLANGE', wMax: 600, aMax: 1100,tMax: 36,  inertia: 0.7, limMin: -360, limMax: 360 },
         ],
     },
     'LR Mate 200iD': {
-        model: 'FANUC LR Mate 200iD', ctrl: 'R-30iB Mate', payloadMax: 7, reachMm: 717, repeatMm: 0.01,
+        key: 'LR Mate 200iD', model: 'FANUC LR Mate 200iD', ctrl: 'R-30iB Mate', axes: 6, axesLabel: '6-Axis Compact',
+        payloadMax: 7, reachMm: 717, repeatMm: 0.01, massKg: 25, baseMm: 190,
+        isoFlange: 'ISO 9409-1-31.5-4-M5', isoShort: 'ISO-31.5',
+        signature: 'Ultra-compact 25 kg tabletop arm on riser · internal air/Ethernet routing · ±0.01 mm',
         dhMm: { D1: 330, A1: 50, A2: 330, A3: 35, D4: 335, D6: 80 },
         wristCoupling: { k45: 0.05, k46: -0.11, k56: 0.18 },
         joints: [
-            { id: 'J1', role: 'WAIST',  wMax: 450, tMax: 95,  inertia: 5.2, limMin: -170, limMax: 170 },
-            { id: 'J2', role: 'SHLDR',  wMax: 380, tMax: 120, inertia: 6.4, limMin: -100, limMax: 145 },
-            { id: 'J3', role: 'ELBOW',  wMax: 520, tMax: 78,  inertia: 3.6, limMin: -142, limMax: 215 },
-            { id: 'J4', role: 'W-ROLL', wMax: 550, tMax: 32,  inertia: 0.9, limMin: -190, limMax: 190 },
-            { id: 'J5', role: 'W-PTCH', wMax: 545, tMax: 32,  inertia: 0.8, limMin: -125, limMax: 125 },
-            { id: 'J6', role: 'FLANGE', wMax: 1000, tMax: 20, inertia: 0.35, limMin: -360, limMax: 360 },
+            { id: 'J1', role: 'WAIST',  wMax: 450, aMax: 900, tMax: 95,  inertia: 5.2, limMin: -170, limMax: 170 },
+            { id: 'J2', role: 'SHLDR',  wMax: 380, aMax: 760, tMax: 120, inertia: 6.4, limMin: -100, limMax: 145 },
+            { id: 'J3', role: 'ELBOW',  wMax: 520, aMax: 1040,tMax: 78,  inertia: 3.6, limMin: -142, limMax: 215 },
+            { id: 'J4', role: 'W-ROLL', wMax: 550, aMax: 1100,tMax: 32,  inertia: 0.9, limMin: -190, limMax: 190 },
+            { id: 'J5', role: 'W-PTCH', wMax: 545, aMax: 1090,tMax: 32,  inertia: 0.8, limMin: -125, limMax: 125 },
+            { id: 'J6', role: 'FLANGE', wMax: 1000,aMax: 1800,tMax: 20,  inertia: 0.35,limMin: -360, limMax: 360 },
+        ],
+    },
+    'CRX-10iA/L': {
+        key: 'CRX-10iA/L', model: 'FANUC CRX-10iA/L', ctrl: 'R-30iB Mini Plus', axes: 6, axesLabel: '6-Axis Cobot',
+        payloadMax: 10, reachMm: 1418, repeatMm: 0.04, massKg: 40, baseMm: 190,
+        isoFlange: 'ISO 9409-1-50-4-M6', isoShort: 'ISO-50',
+        signature: 'Smooth pinch-free white/sage tubes · force-limited joints · sweeping offset wrist',
+        dhMm: { D1: 250, A1: 0, A2: 710, A3: 0, D4: 540, D6: 160 },
+        wristCoupling: { k45: 0.0, k46: 0.0, k56: 0.0 },
+        joints: [
+            { id: 'J1', role: 'WAIST',  wMax: 120, aMax: 240, tMax: 110, inertia: 4.6, limMin: -180, limMax: 180 },
+            { id: 'J2', role: 'SHLDR',  wMax: 120, aMax: 240, tMax: 140, inertia: 5.8, limMin: -180, limMax: 180 },
+            { id: 'J3', role: 'ELBOW',  wMax: 180, aMax: 360, tMax: 90,  inertia: 3.1, limMin: -270, limMax: 270 },
+            { id: 'J4', role: 'W-ROLL', wMax: 180, aMax: 380, tMax: 42,  inertia: 1.1, limMin: -190, limMax: 190 },
+            { id: 'J5', role: 'W-PTCH', wMax: 180, aMax: 380, tMax: 42,  inertia: 1.0, limMin: -180, limMax: 180 },
+            { id: 'J6', role: 'FLANGE', wMax: 180, aMax: 420, tMax: 30,  inertia: 0.5, limMin: -225, limMax: 225 },
         ],
     },
 };
@@ -2612,11 +2743,21 @@ function robotCellTelemetry(st, m) {
         ];
         tcpSpeedMmS = Math.hypot(tcpVelVec[0], tcpVelVec[1], tcpVelVec[2]);
         for (let i = 0; i < 6; i++) {
-            const v1 = wrapDiff(q[i], q1[i]) / dt;
-            const v0 = wrapDiff(q1[i], q2[i]) / dt;
+            const wLim = ((jSpec[i].wMax || 180) * Math.PI) / 180;
+            const aLim = ((jSpec[i].aMax || 360) * Math.PI) / 180;
+            const v1 = Math.max(-wLim, Math.min(wLim, wrapDiff(q[i], q1[i]) / dt));
+            const v0 = Math.max(-wLim, Math.min(wLim, wrapDiff(q1[i], q2[i]) / dt));
             dq[i] = v1;
-            ddq[i] = Math.max(-18, Math.min(18, (v1 - v0) / dt));
+            ddq[i] = Math.max(-aLim, Math.min(aLim, (v1 - v0) / dt));
         }
+    }
+
+    /* 4-axis parallel-link palletizer (M-410iC/185): mechanical parallelogram keeps flange permanently horizontal */
+    if (fam.axes === 4) {
+        q[3] = 0;
+        q[4] = -(q[1] + q[2]);
+        dq[3] = 0;
+        dq[4] = -(dq[1] + dq[2]);
     }
 
     /* Fanuc spherical-wrist bevel coupling (J4/J5 drive shafts mechanically couple into J6 motor) */
@@ -2629,8 +2770,9 @@ function robotCellTelemetry(st, m) {
     });
     let peakVelPct = 0;
     for (let i = 0; i < 6; i++) {
+        if (!jSpec[i].wMax) continue;
         const wAbs = i === 5 ? Math.abs(dq6Motor) : (i === 4 ? Math.abs(dq5Motor) : Math.abs(dq[i]));
-        const pct = (wAbs * 180 / Math.PI / jSpec[i].wMax) * 100;
+        const pct = Math.min(100, (wAbs * 180 / Math.PI / jSpec[i].wMax) * 100);
         if (pct > peakVelPct) peakVelPct = pct;
     }
 
@@ -8054,6 +8196,19 @@ else boot();
     const btnMode3d = document.getElementById('btnMode3d');
     const btnMode2d = document.getElementById('btnMode2d');
     const btnOrbit3d = document.getElementById('btnOrbit3d');
+    const btnInspectRobot = document.getElementById('btnInspectRobot');
+    const specCard = document.getElementById('robotSpecCard');
+    const rscEyebrow = document.getElementById('rscEyebrow');
+    const rscModel = document.getElementById('rscModel');
+    const rscPayload = document.getElementById('rscPayload');
+    const rscReach = document.getElementById('rscReach');
+    const rscAxes = document.getElementById('rscAxes');
+    const rscRepeat = document.getElementById('rscRepeat');
+    const rscMass = document.getElementById('rscMass');
+    const rscFlange = document.getElementById('rscFlange');
+    const rscSig = document.getElementById('rscSig');
+    const rscJoints = document.getElementById('rscJoints');
+    const rscClose = document.getElementById('rscClose');
     const hudStat = document.getElementById('hud3dStat');
     const hudFocus = document.getElementById('hud3dFocus');
     if (!container || !stage3d || !webglCanvas) return;
@@ -8137,7 +8292,167 @@ else boot();
     rim.position.set(-18, 14, -15);
     scene.add(rim);
 
-    /* ---- Procedural Architectural Textures (Baked Once) ---- */
+    /* Subtle Procedural Architectural Studio Environment Map (PMREM) for Realistic Machined Metal & Cast Paint */
+    try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0xe6e0d5);
+        const skyPanel = new THREE.Mesh(
+            new THREE.PlaneGeometry(18, 18),
+            new THREE.MeshBasicMaterial({ color: 0xfffaf0, side: THREE.DoubleSide })
+        );
+        skyPanel.position.set(0, 7, 0); skyPanel.rotation.x = Math.PI / 2;
+        envScene.add(skyPanel);
+        const warmKey = new THREE.Mesh(
+            new THREE.PlaneGeometry(10, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfff3dc, side: THREE.DoubleSide })
+        );
+        warmKey.position.set(7, 3.5, 6); warmKey.lookAt(0, 0, 0);
+        envScene.add(warmKey);
+        const coolBounce = new THREE.Mesh(
+            new THREE.PlaneGeometry(12, 6),
+            new THREE.MeshBasicMaterial({ color: 0xcbd7e4, side: THREE.DoubleSide })
+        );
+        coolBounce.position.set(-7, 2.8, -5); coolBounce.lookAt(0, 0, 0);
+        envScene.add(coolBounce);
+        const floorBounce = new THREE.Mesh(
+            new THREE.PlaneGeometry(20, 20),
+            new THREE.MeshBasicMaterial({ color: 0xbcb5a8, side: THREE.DoubleSide })
+        );
+        floorBounce.position.set(0, -4, 0); floorBounce.rotation.x = -Math.PI / 2;
+        envScene.add(floorBounce);
+        scene.environment = pmrem.fromScene(envScene, 0.032).texture;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.52;
+        pmrem.dispose();
+    } catch (_) {}
+
+    /* ---- Procedural Architectural & Industrial Surface Textures (Baked Once) ---- */
+    function makeCastRoughnessMap() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#787878';
+        g.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 900; i++) {
+            const x = (i * 73) % 128, y = (i * 139) % 128;
+            const v = 96 + ((i * 29) % 62);
+            g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+            g.fillRect(x, y, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+    }
+
+    function makeBaseGrimeTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(64, 64, 18, 64, 64, 60);
+        gr.addColorStop(0, 'rgba(38,34,29,0.28)');
+        gr.addColorStop(0.58, 'rgba(48,43,36,0.16)');
+        gr.addColorStop(0.84, 'rgba(56,50,42,0.06)');
+        gr.addColorStop(1, 'rgba(56,50,42,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 128, 128);
+        /* Faint scuff & anchor-bolt oil specks */
+        g.fillStyle = 'rgba(28,25,22,0.18)';
+        for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            g.beginPath();
+            g.arc(64 + Math.cos(ang) * 42, 64 + Math.sin(ang) * 42, 4.5, 0, Math.PI * 2);
+            g.fill();
+        }
+        return new THREE.CanvasTexture(c);
+    }
+
+    function makeDecalAtlasTex() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 512, 512);
+
+        /* Q1 Top-Left (0..256, 0..256): ISO 7010 Pinch/Robot Warning Triangle (Vector, zero logos) */
+        g.fillStyle = '#d4ad4e';
+        g.fillRect(14, 14, 228, 228);
+        g.strokeStyle = '#1d2126'; g.lineWidth = 10;
+        g.strokeRect(19, 19, 218, 218);
+        g.beginPath();
+        g.moveTo(128, 42); g.lineTo(212, 186); g.lineTo(44, 186); g.closePath();
+        g.fillStyle = '#e2be5f'; g.fill();
+        g.lineWidth = 11; g.strokeStyle = '#1d2126'; g.stroke();
+        /* Stylized robot arm hazard exclamation pictogram */
+        g.fillStyle = '#1d2126';
+        g.fillRect(120, 88, 16, 56);
+        g.beginPath(); g.arc(128, 164, 9, 0, Math.PI * 2); g.fill();
+        g.font = '700 22px "Space Mono", monospace';
+        g.textAlign = 'center'; g.fillText('CAUTION · AUTO', 128, 222);
+
+        /* Q2 Top-Right (256..512, 0..256): Axis Direction Vector Arrows (+J2 / -J2 & +J3 / -J3) */
+        g.fillStyle = 'rgba(24,27,31,0.86)';
+        g.fillRect(268, 28, 232, 92);
+        g.strokeStyle = '#d4ad4e'; g.lineWidth = 4;
+        g.strokeRect(272, 32, 224, 84);
+        g.fillStyle = '#f2ede2';
+        g.font = '700 30px "Space Mono", monospace';
+        g.textAlign = 'center';
+        g.fillText('← -J2   +J2 →', 384, 84);
+
+        g.fillStyle = 'rgba(24,27,31,0.86)';
+        g.fillRect(268, 140, 232, 92);
+        g.strokeStyle = '#d4ad4e'; g.lineWidth = 4;
+        g.strokeRect(272, 144, 224, 84);
+        g.fillStyle = '#f2ede2';
+        g.fillText('← -J3   +J3 →', 384, 196);
+
+        /* Q3 Bottom-Left (0..256, 256..512): Anodized Aluminum Technical Spec ID Plate */
+        g.fillStyle = '#cfd5dc';
+        g.fillRect(16, 276, 224, 212);
+        g.strokeStyle = '#2a3038'; g.lineWidth = 6;
+        g.strokeRect(20, 280, 216, 204);
+        g.fillStyle = '#232830';
+        g.fillRect(20, 280, 216, 44);
+        g.fillStyle = '#f5f2ea';
+        g.font = '700 20px "Space Mono", monospace';
+        g.textAlign = 'left';
+        g.fillText('ATELIER LINE 01', 32, 309);
+        g.fillStyle = '#1e232a';
+        g.font = '600 17px "Space Mono", monospace';
+        g.fillText('TYPE: IND-ROBOT', 32, 356);
+        g.fillText('STD : ISO 9409-1', 32, 386);
+        g.fillText('CTRL: R-30iB', 32, 416);
+        g.fillText('S/N : AL01-2026', 32, 446);
+        /* Corner rivets */
+        [[30,290],[226,290],[30,474],[226,474]].forEach(([rx,ry]) => {
+            g.fillStyle = '#7e8894'; g.beginPath(); g.arc(rx, ry, 5, 0, Math.PI * 2); g.fill();
+        });
+
+        /* Q4 Bottom-Right (256..512, 256..512): J1 Zero-Mark & High-Torque Servo Placard */
+        g.fillStyle = '#ebe6dc';
+        g.fillRect(270, 278, 226, 210);
+        g.strokeStyle = '#232830'; g.lineWidth = 6;
+        g.strokeRect(274, 282, 218, 202);
+        g.fillStyle = '#232830';
+        g.font = '700 24px "Space Mono", monospace';
+        g.textAlign = 'center';
+        g.fillText('J1 0° WITNESS', 383, 324);
+        /* Witness Vernier ticks */
+        for (let t = 0; t <= 10; t++) {
+            const tx = 303 + t * 16;
+            g.fillRect(tx, 344, t === 5 ? 5 : 2, t === 5 ? 36 : 22);
+        }
+        g.fillStyle = '#a33226';
+        g.beginPath(); g.moveTo(385, 386); g.lineTo(374, 408); g.lineTo(396, 408); g.closePath(); g.fill();
+        g.fillStyle = '#232830';
+        g.font = '600 18px "Space Mono", monospace';
+        g.fillText('ISO 10218-1 · IP67', 383, 456);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+    }
     function makeFloorTexture() {
         const c = document.createElement('canvas');
         c.width = 1024; c.height = 512;
@@ -8231,23 +8546,29 @@ else boot();
     }
 
     /* ---- Shared Architectural PBR Material Pool (Zero Per-Frame Material Allocation) ---- */
+    const CAST_ROUGH_TEX = makeCastRoughnessMap();
     const MAT = {
         floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.88, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
+        baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
+        decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
         archSteel: new THREE.MeshStandardMaterial({ color: 0x626b75, roughness: 0.48, metalness: 0.44 }),
         archBeam:  new THREE.MeshStandardMaterial({ color: 0x4c545e, roughness: 0.46, metalness: 0.48 }),
-        slate:     new THREE.MeshStandardMaterial({ color: 0x49535e, roughness: 0.42, metalness: 0.52 }),
-        slateDark: new THREE.MeshStandardMaterial({ color: 0x333a43, roughness: 0.48, metalness: 0.46 }),
-        steel:     new THREE.MeshStandardMaterial({ color: 0xbcc5ce, roughness: 0.28, metalness: 0.66 }),
+        slate:     new THREE.MeshStandardMaterial({ color: 0x49535e, roughness: 0.44, metalness: 0.50 }),
+        slateDark: new THREE.MeshStandardMaterial({ color: 0x313841, roughness: 0.50, roughnessMap: CAST_ROUGH_TEX, metalness: 0.44 }),
+        steel:     new THREE.MeshStandardMaterial({ color: 0xbcc5ce, roughness: 0.28, metalness: 0.68 }),
         steelDark: new THREE.MeshStandardMaterial({ color: 0x858f9b, roughness: 0.36, metalness: 0.58 }),
+        alumMach:  new THREE.MeshStandardMaterial({ color: 0xd0d7df, roughness: 0.22, metalness: 0.84 }),
+        chrome:    new THREE.MeshStandardMaterial({ color: 0xe3e8ee, roughness: 0.12, metalness: 0.94 }),
+        bellows:   new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.84, roughnessMap: CAST_ROUGH_TEX, metalness: 0.06 }),
         cabinet:   new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.56, metalness: 0.10 }),
         screen:    new THREE.MeshStandardMaterial({ color: 0x22303c, emissive: 0x1d4d66, emissiveIntensity: 0.62, roughness: 0.24 }),
-        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xd1ab4f, roughness: 0.38, metalness: 0.20 }),
-        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xd6d1c6, roughness: 0.60, metalness: 0.10 }),
-        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc5923d, roughness: 0.42, metalness: 0.20 }),
-        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb85f50, roughness: 0.44, metalness: 0.18 }),
+        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xd2ab4c, roughness: 0.40, roughnessMap: CAST_ROUGH_TEX, metalness: 0.18 }),
+        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xcab47a, roughness: 0.48, roughnessMap: CAST_ROUGH_TEX, metalness: 0.14 }),
+        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc5923d, roughness: 0.44, roughnessMap: CAST_ROUGH_TEX, metalness: 0.18 }),
+        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb85f50, roughness: 0.46, roughnessMap: CAST_ROUGH_TEX, metalness: 0.16 }),
         copper:    new THREE.MeshStandardMaterial({ color: 0xa4743c, roughness: 0.34, metalness: 0.70 }),
-        cable:     new THREE.MeshStandardMaterial({ color: 0x2e343c, roughness: 0.72, metalness: 0.12 }),
+        cable:     new THREE.MeshStandardMaterial({ color: 0x292f37, roughness: 0.78, roughnessMap: CAST_ROUGH_TEX, metalness: 0.10 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.50, metalness: 0.14 }),
         skuA:      new THREE.MeshStandardMaterial({ color: 0xc9d0d8, roughness: 0.32, metalness: 0.64 }),
@@ -8269,8 +8590,9 @@ else boot();
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
         laserGlass:new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
         cleanGlass:new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
-        cobotWhite:new THREE.MeshStandardMaterial({ color: 0xe9e6dd, roughness: 0.42, metalness: 0.08 }),
-        cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.35, metalness: 0.18 }),
+        cobotWhite:new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.36, metalness: 0.06 }),
+        cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.34, metalness: 0.18 }),
+        cobotLed:  new THREE.MeshStandardMaterial({ color: 0x4ca878, emissive: 0x3f9667, emissiveIntensity: 0.75, roughness: 0.24 }),
         granite:   new THREE.MeshStandardMaterial({ color: 0x2c3238, roughness: 0.22, metalness: 0.14 }),
         amrBody:   new THREE.MeshStandardMaterial({ color: 0xd8d4c9, roughness: 0.44, metalness: 0.16 }),
         amrLidar:  new THREE.MeshBasicMaterial({ color: 0x3f9c84, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
@@ -8304,13 +8626,31 @@ else boot();
         return mat;
     }
 
-    /* ---- Shared Unit Geometries + Generalized Static Primitive Merger (Box + Cylinder!) ---- */
+    /* ---- Shared Unit Geometries + Generalized Static Primitive Merger ---- */
+    /* Ultra-lean 8-sided beveled casting prism (28 tris vs 116 for ExtrudeGeometry -> 75% fewer tris!) */
+    function makeChamferUnitGeo() {
+        const g = new THREE.CylinderGeometry(0.60, 0.60, 1.0, 8, 1);
+        g.rotateY(Math.PI / 8);
+        /* Flatten octagonal cross-section cleanly into a chamfered square casting */
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            const x = p.getX(i), z = p.getZ(i);
+            p.setX(i, Math.max(-0.5, Math.min(0.5, x * 0.90)));
+            p.setZ(i, Math.max(-0.5, Math.min(0.5, z * 0.90)));
+        }
+        g.computeVertexNormals();
+        return g;
+    }
     const GEO = {
         box:      new THREE.BoxGeometry(1, 1, 1),
-        cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
-        cylLow:   new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+        chamfer:  makeChamferUnitGeo(),
+        cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+        cylLow:   new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
+        taper:    new THREE.CylinderGeometry(0.36, 0.5, 1, 10),
         sphere:   new THREE.SphereGeometry(0.5, 10, 8),
-        cone:     new THREE.ConeGeometry(0.5, 1, 12, 1, true),
+        dome:     new THREE.SphereGeometry(0.5, 10, 7),
+        torus:    new THREE.TorusGeometry(0.42, 0.09, 6, 14),
+        cone:     new THREE.ConeGeometry(0.5, 1, 10, 1, true),
         ring:     new THREE.RingGeometry(0.72, 0.84, 28),
         plane:    new THREE.PlaneGeometry(1, 1),
     };
@@ -8326,7 +8666,12 @@ else boot();
         const nMat = new THREE.Matrix3();
         for (let s = 0; s < specs.length; s++) {
             const sp = specs[s];
-            const src = sp.t === 'cyl' ? GEO.cyl : (sp.t === 'cylLow' ? GEO.cylLow : GEO.box);
+            const src = sp.t === 'cyl' ? GEO.cyl
+                : (sp.t === 'cylLow' ? GEO.cylLow
+                : (sp.t === 'chamfer' ? GEO.chamfer
+                : (sp.t === 'taper' ? GEO.taper
+                : (sp.t === 'dome' ? GEO.dome
+                : (sp.t === 'torus' ? GEO.torus : GEO.box)))));
             const basePos = src.attributes.position;
             const baseNorm = src.attributes.normal;
             const baseIdx = src.index;
@@ -8340,12 +8685,58 @@ else boot();
                 v3.fromBufferAttribute(baseNorm, i).applyMatrix3(nMat).normalize();
                 norm.push(v3.x, v3.y, v3.z);
             }
+            if (baseIdx) {
+                for (let i = 0; i < baseIdx.count; i++) idx.push(baseIdx.getX(i) + vOff);
+            } else {
+                for (let i = 0; i < basePos.count; i++) idx.push(vOff + i);
+            }
+            vOff += basePos.count;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+        g.setIndex(idx);
+        return g;
+    }
+
+    /* Build merged vector decal quads mapped into quadrants of our shared 512x512 decal atlas */
+    function mergeDecalQuads(quads) {
+        const pos = [], norm = [], uvs = [], idx = [];
+        let vOff = 0;
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eul = new THREE.Euler();
+        const v3 = new THREE.Vector3(), sc = new THREE.Vector3(), nMat = new THREE.Matrix3();
+        const uvMap = {
+            warn:  [0.01, 0.51, 0.49, 0.99],
+            axis2: [0.51, 0.74, 0.99, 0.96],
+            axis3: [0.51, 0.52, 0.99, 0.73],
+            id:    [0.01, 0.01, 0.49, 0.49],
+            zero:  [0.51, 0.01, 0.99, 0.49],
+        };
+        const basePos = GEO.plane.attributes.position;
+        const baseNorm = GEO.plane.attributes.normal;
+        const baseUv = GEO.plane.attributes.uv;
+        const baseIdx = GEO.plane.index;
+        for (let k = 0; k < quads.length; k++) {
+            const sp = quads[k];
+            const [u0, v0, u1, v1] = uvMap[sp.q] || uvMap.warn;
+            eul.set(sp.rx || 0, sp.ry || 0, sp.rz || 0);
+            q.setFromEuler(eul);
+            m4.compose(v3.set(sp.px || 0, sp.py || 0, sp.pz || 0), q, sc.set(sp.w, sp.h, 1));
+            nMat.getNormalMatrix(m4);
+            for (let i = 0; i < basePos.count; i++) {
+                v3.fromBufferAttribute(basePos, i).applyMatrix4(m4);
+                pos.push(v3.x, v3.y, v3.z);
+                v3.fromBufferAttribute(baseNorm, i).applyMatrix3(nMat).normalize();
+                norm.push(v3.x, v3.y, v3.z);
+                uvs.push(u0 + baseUv.getX(i) * (u1 - u0), v0 + baseUv.getY(i) * (v1 - v0));
+            }
             for (let i = 0; i < baseIdx.count; i++) idx.push(baseIdx.getX(i) + vOff);
             vOff += basePos.count;
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
         g.setIndex(idx);
         return g;
     }
@@ -8586,6 +8977,7 @@ else boot();
     /* Autonomous Mobile Robot (AMR / AGV) logistics fleet state */
     let amrFleet = [];
     let detailLodGroup = null;
+    let enclosureCapGroup = null;
     let infeedParts = [];
 
     /* Scratch objects (zero per-frame allocations) */
@@ -8742,124 +9134,569 @@ else boot();
         return { group: g, fxMesh, kerfMesh, heldMesh, tcp, kind };
     }
 
-    /* ---- Build One Articulated 6-Axis Fanuc / CRX Robot (Merged Links -> ~8 Draw Calls!) ---- */
+    /* ---- Build Authentic Published-Proportion Fanuc Robot Models with 2-Tier LOD ---- */
+    /* Shared helper: 8-bolt octagonal base anchor ring + machined ISO 9409 flange builder */
+    function addBoltRingSpecs(arr, r, y, count, sz) {
+        for (let b = 0; b < count; b++) {
+            const ang = (b / count) * Math.PI * 2 + Math.PI / count;
+            arr.push({ t: 'cylLow', sx: sz, sy: sz * 0.75, sz: sz, px: Math.cos(ang) * r, py: y, pz: Math.sin(ang) * r });
+        }
+    }
+
+    function buildIsoFlangeSpecs(radius, thickness) {
+        const specs = [
+            { t: 'cyl', sx: radius * 2, sy: thickness, sz: radius * 2, py: thickness * 0.5 },
+            { t: 'cyl', sx: radius * 1.15, sy: thickness * 1.35, sz: radius * 1.15, py: thickness * 0.65 },
+        ];
+        addBoltRingSpecs(specs, radius * 0.74, thickness + 0.005, 6, radius * 0.16);
+        /* ISO 9409 alignment dowel pin */
+        specs.push({ t: 'cylLow', sx: radius * 0.14, sy: 0.018, sz: radius * 0.14, px: radius * 0.74, py: thickness + 0.009 });
+        return specs;
+    }
+
     function buildFanuc3D(fam, prog, roomN, opts) {
         opts = opts || {};
+        const modelKey = opts.cobot ? 'CRX-10iA/L' : (fam.key || 'M-710iC/50');
+        const specFam = B.FANUC_FAMILIES[modelKey] || fam;
+        const isR2000 = modelKey === 'R-2000iC/210F';
+        const isM410  = modelKey === 'M-410iC/185';
+        const isM710  = modelKey === 'M-710iC/50';
+        const isP250  = modelKey === 'P-250iB/15';
+        const isLRM   = modelKey === 'LR Mate 200iD';
+        const isCRX   = modelKey === 'CRX-10iA/L';
+
         const root = new THREE.Group();
         root.rotation.y = opts.yaw != null ? opts.yaw : -Math.PI / 2;
         if (opts.inverted) root.rotation.x = Math.PI;
 
-        const d1 = Math.max(0.46, Math.min(0.72, (fam.dhMm.D1 || 650) / 1000)) * (opts.scale || 1);
-        const a1 = Math.max(0.12, Math.min(0.30, (fam.dhMm.A1 || 260) / 1000)) * (opts.scale || 1);
-        const a2 = Math.max(0.60, Math.min(1.08, (fam.dhMm.A2 || 880) / 1000)) * (opts.scale || 1);
-        const d4 = Math.max(0.54, Math.min(1.02, (fam.dhMm.D4 || 820) / 1000)) * (opts.scale || 1);
-        const d6 = Math.max(0.12, Math.min(0.22, (fam.dhMm.D6 || 180) / 1000)) * (opts.scale || 1);
-        const bulk = (fam.payloadMax >= 150 ? 1.10 : (fam.payloadMax <= 20 ? 0.78 : 0.94)) * (opts.scale || 1);
+        /* Published OEM DH dimensions mapped cleanly to consistent world scale (0.88 m per 1000 mm) */
+        const S = (opts.scale != null ? opts.scale : 1) * 0.88;
+        const dh = specFam.dhMm;
+        const riserH = (isLRM && !opts.inverted) ? 0.64 : 0; // Compact LR Mate sits on machined precision pedestal riser
+        const d1 = (dh.D1 / 1000) * S;
+        const a1 = (dh.A1 / 1000) * S;
+        const a2 = (dh.A2 / 1000) * S;
+        const a3 = (dh.A3 / 1000) * S;
+        const d4 = (dh.D4 / 1000) * S;
+        const d6 = (dh.D6 / 1000) * S;
+        const baseW = Math.max(0.24, ((specFam.baseMm || 560) / 1000) * S);
+        const bulk = isM410 ? 1.16 : (isR2000 ? 1.06 : (isM710 ? 0.86 : (isP250 ? 0.76 : (isCRX ? 0.62 : 0.46))));
 
-        const paintMat = opts.cobot ? MAT.cobotWhite : MAT.fanucRun;
-        const darkMat = opts.cobot ? MAT.cobotSage : MAT.slateDark;
+        const paintMat = isCRX ? MAT.cobotWhite : MAT.fanucRun;
+        const darkMat  = isCRX ? MAT.cobotSage : MAT.slateDark;
         const paintable = [];
-        const addMerged = (parent, specs, mat, isPaint) => {
+        const heroParts = [];
+        const midParts = [];
+
+        const tagPick = (obj) => {
+            obj.userData.roomN = roomN;
+            obj.userData.robotKey = modelKey;
+            obj.userData.isCompanion = !!opts.isCompanion;
+            return obj;
+        };
+        const addMerged = (parent, specs, mat, isPaint, isHero) => {
+            if (!specs || !specs.length) return null;
             const m = new THREE.Mesh(mergePrimGeos(specs), mat);
-            m.castShadow = true;
+            m.castShadow = !isHero;
             m.receiveShadow = true;
-            m.userData.roomN = roomN;
+            tagPick(m);
+            if (isHero) { m.visible = false; heroParts.push(m); }
             parent.add(m);
-            if (isPaint && !opts.cobot) paintable.push(m);
+            if (isPaint && !isCRX) paintable.push(m);
+            return m;
+        };
+        const addDecals = (parent, quads) => {
+            if (!quads || !quads.length) return null;
+            const m = new THREE.Mesh(mergeDecalQuads(quads), MAT.decalAtlas);
+            m.visible = false;
+            tagPick(m);
+            heroParts.push(m);
+            parent.add(m);
             return m;
         };
 
-        /* Baseplate, pedestal, optional 7th-axis RTU bogie carriage & rear junction box (1 merged mesh!) */
-        const baseSpecs = [
-            { sx: 0.72 * bulk, sy: 0.08, sz: 0.72 * bulk, py: 0.04 },
-            { t: 'cyl', sx: 0.50 * bulk, sy: d1 * 0.48, sz: 0.50 * bulk, py: 0.08 + d1 * 0.24 },
-            { sx: 0.16 * bulk, sy: 0.22, sz: 0.26 * bulk, px: -0.30 * bulk, py: 0.22 },
-        ];
-        if (opts.hasRtu) {
-            baseSpecs.push(
-                { sx: 0.92 * bulk, sy: 0.10, sz: 0.92 * bulk, py: -0.05 },
-                { sx: 0.18, sy: 0.12, sz: 0.98 * bulk, px: -0.34 * bulk, py: -0.09 },
-                { sx: 0.18, sy: 0.12, sz: 0.98 * bulk, px:  0.34 * bulk, py: -0.09 }
+        /* ---- 1. Baseplate, Anchor Bolts, Optional Riser / RTU Bogie, Base Grime Ring ---- */
+        const baseDark = [];
+        const baseAlumHero = [];
+        if (riserH > 0) {
+            /* Precision bolted pedestal riser for compact LR Mate 200iD so its 717 mm arm works at line height */
+            baseDark.push(
+                { t: 'chamfer', sx: 0.46, sy: 0.05, sz: 0.46, py: 0.025 },
+                { t: 'cyl', sx: 0.24, sy: riserH - 0.08, sz: 0.24, py: 0.05 + (riserH - 0.08) * 0.5 },
+                { t: 'chamfer', sx: 0.30, sy: 0.04, sz: 0.30, py: riserH - 0.02 }
+            );
+            addBoltRingSpecs(baseAlumHero, 0.20, 0.052, 6, 0.026);
+        }
+        if (isCRX) {
+            /* Clean machined circular cobot bench base */
+            baseDark.push({ t: 'cyl', sx: baseW * 1.15, sy: 0.055, sz: baseW * 1.15, py: riserH + 0.028 });
+            addBoltRingSpecs(baseAlumHero, baseW * 0.48, riserH + 0.058, 6, 0.018);
+        } else {
+            /* Chamfered heavy cast baseplate + cylindrical J1 base pedestal + rear Harting connector box */
+            baseDark.push(
+                { t: 'chamfer', sx: baseW, sy: 0.075, sz: baseW, py: riserH + 0.038 },
+                { t: 'taper', sx: baseW * 0.72, sy: d1 * 0.46, sz: baseW * 0.72, py: riserH + 0.07 + d1 * 0.23 },
+                { t: 'chamfer', sx: 0.16 * bulk, sy: 0.20 * bulk, sz: 0.26 * bulk, px: -baseW * 0.44, py: riserH + 0.18 * bulk }
+            );
+            addBoltRingSpecs(baseAlumHero, baseW * 0.44, riserH + 0.078, 8, Math.max(0.022, 0.034 * bulk));
+            /* Rear cable gland + pneumatic air manifold on hero LOD */
+            baseAlumHero.push(
+                { t: 'cylLow', sx: 0.045 * bulk, sy: 0.08 * bulk, sz: 0.045 * bulk, px: -baseW * 0.52, py: riserH + 0.15 * bulk, pz: -0.06 * bulk, rz: Math.PI / 2 },
+                { t: 'cylLow', sx: 0.045 * bulk, sy: 0.08 * bulk, sz: 0.045 * bulk, px: -baseW * 0.52, py: riserH + 0.15 * bulk, pz:  0.06 * bulk, rz: Math.PI / 2 }
             );
         }
-        addMerged(root, baseSpecs, MAT.slateDark, false);
+        if (opts.hasRtu) {
+            baseDark.push(
+                { t: 'chamfer', sx: Math.max(0.84, baseW * 1.24), sy: 0.10, sz: Math.max(0.84, baseW * 1.24), py: -0.05 },
+                { sx: 0.17, sy: 0.12, sz: Math.max(0.90, baseW * 1.32), px: -Math.max(0.32, baseW * 0.46), py: -0.09 },
+                { sx: 0.17, sy: 0.12, sz: Math.max(0.90, baseW * 1.32), px:  Math.max(0.32, baseW * 0.46), py: -0.09 }
+            );
+        }
+        if (isP250) {
+            /* ATEX Explosion-Proof Purge Control Box mounted on P-250iB base side */
+            baseDark.push(
+                { t: 'chamfer', sx: 0.24, sy: 0.30, sz: 0.16, px: -0.08, py: 0.24, pz: -baseW * 0.50 }
+            );
+            baseAlumHero.push(
+                { t: 'cyl', sx: 0.06, sy: 0.04, sz: 0.06, px: -0.08, py: 0.30, pz: -baseW * 0.59, rx: Math.PI / 2 },
+                { t: 'cylLow', sx: 0.022, sy: 0.34, sz: 0.022, px: 0.02, py: 0.38, pz: -baseW * 0.46 }
+            );
+        }
+        addMerged(root, baseDark, isCRX ? MAT.alumMach : MAT.slateDark, false, false);
+        addMerged(root, baseAlumHero, MAT.alumMach, false, true);
 
-        /* J1 Turntable Pivot */
+        /* Subtle wear & grime floor ring under floor-mounted bases (hero LOD) */
+        if (!opts.inverted && !isCRX) {
+            const grime = new THREE.Mesh(GEO.plane, MAT.baseGrime);
+            grime.rotation.x = -Math.PI / 2;
+            grime.position.y = 0.011;
+            const gSz = Math.max(0.75, baseW * 1.48);
+            grime.scale.set(gSz, gSz, 1);
+            grime.visible = false;
+            tagPick(grime);
+            heroParts.push(grime);
+            root.add(grime);
+        }
+        /* Technical ID Plate & J1 Zero-Mark Decal on Base Pedestal (Hero LOD) */
+        addDecals(root, [
+            { q: 'id',   px: 0, py: riserH + Math.max(0.16, d1 * 0.26), pz: baseW * 0.37, w: 0.15 * Math.max(0.75, bulk), h: 0.13 * Math.max(0.75, bulk) },
+            { q: 'zero', px: baseW * 0.37, py: riserH + Math.max(0.16, d1 * 0.26), pz: 0, ry: Math.PI / 2, w: 0.14 * Math.max(0.75, bulk), h: 0.12 * Math.max(0.75, bulk) },
+        ]);
+
+        /* ---- 2. J1 Turntable Pivot (Published D1 + A1 Forward Clevis Offset) ---- */
         const j1Pivot = new THREE.Group();
+        j1Pivot.position.y = riserH;
         root.add(j1Pivot);
-        addMerged(j1Pivot, [
-            { t: 'cyl', sx: 0.44 * bulk, sy: d1 * 0.42, sz: 0.44 * bulk, py: d1 * 0.72 },
-            { sx: 0.42 * bulk, sy: 0.28 * bulk, sz: 0.36 * bulk, px: a1 * 0.45, py: d1 - 0.06 },
-        ], paintMat, true);
-        addMerged(j1Pivot, [
-            { t: 'cyl', sx: 0.52 * bulk, sy: 0.06, sz: 0.52 * bulk, py: d1 * 0.50 },
-            { t: 'cylLow', sx: 0.11 * bulk, sy: 0.42 * bulk, sz: 0.11 * bulk, px: -0.22 * bulk, py: d1 + 0.02, pz: 0.18 * bulk, rz: -0.55 },
-            { t: 'cylLow', sx: 0.055 * bulk, sy: 0.28 * bulk, sz: 0.055 * bulk, px: -0.06 * bulk, py: d1 + 0.14, pz: 0.18 * bulk, rz: -0.55 },
-        ], darkMat, false);
 
-        /* J2 Shoulder Pivot */
+        const j1Paint = [], j1Dark = [], j1AlumHero = [], j1LedHero = [];
+        if (isCRX) {
+            /* Smooth rounded CRX J1 column & curved inline dome + crisp concentric sage LED ring */
+            j1Paint.push(
+                { t: 'cyl', sx: 0.165, sy: d1 * 0.85, sz: 0.165, py: d1 * 0.45 },
+                { t: 'dome', sx: 0.170, sy: 0.170, sz: 0.170, py: d1 * 0.94 }
+            );
+            j1Dark.push({ t: 'cyl', sx: 0.174, sy: 0.032, sz: 0.174, py: 0.072 });
+            j1LedHero.push({ t: 'cyl', sx: 0.180, sy: 0.016, sz: 0.180, py: 0.098 });
+        } else {
+            /* Machined J1 slew-ring bearing collar */
+            j1Dark.push({ t: 'cyl', sx: baseW * 0.74, sy: 0.055, sz: baseW * 0.74, py: d1 * 0.48 });
+            /* Sculpted chamfered J1 cast turret & forward A1 shoulder clevis cheeks */
+            j1Paint.push(
+                { t: 'cyl', sx: baseW * 0.62, sy: d1 * 0.38, sz: baseW * 0.62, py: d1 * 0.68 },
+                { t: 'chamfer', sx: Math.max(0.20, a1 + 0.20 * bulk), sy: 0.26 * bulk, sz: 0.30 * bulk, px: a1 * 0.38, py: d1 - 0.08 * bulk },
+                /* Dual chamfered clevis ears flanking J2 axis */
+                { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz: -0.14 * bulk },
+                { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz:  0.14 * bulk }
+            );
+            /* J1 vertical servo motor body + fan cover protruding from rear turret */
+            j1Dark.push(
+                { t: 'cyl', sx: 0.15 * bulk, sy: 0.24 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 },
+                { t: 'dome', sx: 0.15 * bulk, sy: 0.08 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.12 * bulk }
+            );
+            /* Hero J1 slew-ring bolts + motor fin collar + cable guide clamp */
+            addBoltRingSpecs(j1AlumHero, baseW * 0.33, d1 * 0.51, 8, Math.max(0.014, 0.022 * bulk));
+            j1AlumHero.push({ t: 'cyl', sx: 0.16 * bulk, sy: 0.03, sz: 0.16 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.05 * bulk });
+            if (isM410) {
+                /* M-410iC Signature Rear J3 Base Drive Motor + Cast Rear Counter-Bracket */
+                j1Paint.push({ t: 'chamfer', sx: 0.30, sy: 0.34, sz: 0.36, px: -0.22, py: d1 + 0.04 });
+                j1Dark.push({ t: 'cyl', sx: 0.24, sy: 0.44, sz: 0.24, px: -0.26, py: d1 + 0.06, rx: Math.PI / 2 });
+            }
+            if (isP250) {
+                /* P-250iB Sealed Cylindrical Explosion-Proof J1/J2 Shroud Dome */
+                j1Paint.push({ t: 'dome', sx: 0.34, sy: 0.30, sz: 0.34, px: -0.08, py: d1 + 0.04 });
+            }
+        }
+        addMerged(j1Pivot, j1Paint, paintMat, true, false);
+        addMerged(j1Pivot, j1Dark, darkMat, false, false);
+        addMerged(j1Pivot, j1AlumHero, MAT.alumMach, false, true);
+        if (j1LedHero.length) addMerged(j1Pivot, j1LedHero, MAT.cobotLed, false, true);
+
+        /* ---- 3. R-2000iC/210F Articulating J2 Nitrogen Gas-Spring Balancer Cylinder! ---- */
+        let balancer = null;
+        if (isR2000) {
+            const bBaseX = a1 - 0.38, bBaseY = d1 - 0.05, bZ = 0.245;
+            const cylPivot = new THREE.Group();
+            cylPivot.position.set(bBaseX, bBaseY, bZ);
+            j1Pivot.add(cylPivot);
+            /* Heavy ochre nitrogen cylinder barrel + gunmetal wiper seal + rear clevis mount */
+            addMerged(cylPivot, [
+                { t: 'cyl', sx: 0.155, sy: 0.44, sz: 0.155, px: 0.21, rz: -Math.PI / 2 },
+                { t: 'chamfer', sx: 0.09, sy: 0.15, sz: 0.15, px: 0.0 },
+            ], paintMat, true, false);
+            addMerged(cylPivot, [
+                { t: 'cyl', sx: 0.168, sy: 0.055, sz: 0.168, px: 0.43, rz: -Math.PI / 2 },
+                { t: 'cylLow', sx: 0.06, sy: 0.18, sz: 0.06, px: 0, rx: Math.PI / 2 },
+            ], MAT.slateDark, false, false);
+            /* Sliding chrome piston rod pointing back from J2 lug into the cylinder barrel */
+            const rodPivot = new THREE.Group();
+            rodPivot.position.set(bBaseX, bBaseY, bZ);
+            j1Pivot.add(rodPivot);
+            const rodMesh = new THREE.Mesh(GEO.cyl, MAT.chrome);
+            rodMesh.scale.set(0.056, 0.36, 0.056);
+            rodMesh.rotation.z = -Math.PI / 2;
+            rodMesh.position.x = 0.44;
+            rodMesh.castShadow = true;
+            tagPick(rodMesh);
+            rodPivot.add(rodMesh);
+            midParts.push(cylPivot, rodPivot);
+            balancer = { cylPivot, rodPivot, rodMesh, bBaseX, bBaseY, bZ, lugX: 0.05, lugY: 0.40, a1, d1 };
+        }
+
+        /* ---- 4. J2 Shoulder Pivot (Published A2 Lower Arm Casting + Motor Body + Dresspack) ---- */
         const j2Pivot = new THREE.Group();
         j2Pivot.position.set(a1, d1, 0);
         j1Pivot.add(j2Pivot);
-        addMerged(j2Pivot, [
-            { sx: 0.20 * bulk, sy: a2 * 0.96, sz: 0.18 * bulk, py: a2 * 0.48 },
-        ], paintMat, true);
-        addMerged(j2Pivot, [
-            { t: 'cyl', sx: 0.24 * bulk, sy: 0.44 * bulk, sz: 0.24 * bulk, rx: Math.PI / 2 },
-            { t: 'cyl', sx: 0.16 * bulk, sy: 0.48 * bulk, sz: 0.16 * bulk, rx: Math.PI / 2 },
-            { sx: 0.10 * bulk, sy: a2 * 0.62, sz: 0.20 * bulk, py: a2 * 0.48 },
-        ], darkMat, false);
 
-        /* J3 Elbow Pivot + Rear Servo Pack + Dress-Pack Conduit */
-        const j3Pivot = new THREE.Group();
-        j3Pivot.position.set(0, a2, 0);
-        j2Pivot.add(j3Pivot);
-        const j3Paint = [
-            { sx: 0.22 * bulk, sy: 0.24 * bulk, sz: 0.22 * bulk, py: 0.02 },
-            { t: 'cyl', sx: 0.16 * bulk, sy: d4 * 0.56, sz: 0.16 * bulk, py: d4 * 0.28 },
-        ];
-        const j3Dark = [
-            { t: 'cyl', sx: 0.21 * bulk, sy: 0.34 * bulk, sz: 0.21 * bulk, rx: Math.PI / 2 },
-            { sx: 0.16 * bulk, sy: 0.28 * bulk, sz: 0.18 * bulk, py: -0.18 * bulk },
-            { sx: 0.058, sy: d4 * 0.72, sz: 0.058, px: -0.13 * bulk, py: d4 * 0.36, pz: 0.06 },
-        ];
-        if (prog === 'WELD') {
-            j3Dark.push({ t: 'cyl', sx: 0.24, sy: 0.11, sz: 0.24, px: -0.14, py: -0.22, rx: Math.PI / 2 });
-            j3Paint.push({ t: 'cyl', sx: 0.13, sy: 0.13, sz: 0.13, px: -0.14, py: -0.22, rx: Math.PI / 2 });
+        const j2Paint = [], j2Dark = [], j2AlumHero = [], j2BellowsHero = [], j2LedHero = [];
+        if (isCRX) {
+            /* Smooth cylindrical cobot J2 tube with rounded shoulder & elbow domes + clean concentric sage LED collars */
+            j2Paint.push(
+                { t: 'dome', sx: 0.160, sy: 0.160, sz: 0.165, pz: 0.045 },
+                { t: 'cyl', sx: 0.122, sy: a2, sz: 0.122, py: a2 * 0.5, pz: 0.088 },
+                { t: 'dome', sx: 0.146, sy: 0.146, sz: 0.155, py: a2, pz: 0.088 }
+            );
+            j2Dark.push(
+                { t: 'cyl', sx: 0.156, sy: 0.032, sz: 0.156, pz: 0.025, rx: Math.PI / 2 },
+                { t: 'cyl', sx: 0.140, sy: 0.030, sz: 0.140, py: a2, pz: 0.055, rx: Math.PI / 2 }
+            );
+            j2LedHero.push(
+                { t: 'cyl', sx: 0.132, sy: 0.016, sz: 0.132, py: 0.085, pz: 0.088 },
+                { t: 'cyl', sx: 0.132, sy: 0.016, sz: 0.132, py: a2 - 0.085, pz: 0.088 }
+            );
+        } else if (isM410) {
+            /* M-410iC/185 Twin-Flange Box-Girder Lower Arm + Heavy Shoulder Reducer */
+            j2Paint.push(
+                { t: 'chamfer', sx: 0.22, sy: a2 * 0.96, sz: 0.19, py: a2 * 0.48 },
+                { t: 'chamfer', sx: 0.14, sy: a2 * 0.88, sz: 0.06, py: a2 * 0.48, pz: -0.12 },
+                { t: 'chamfer', sx: 0.14, sy: a2 * 0.88, sz: 0.06, py: a2 * 0.48, pz:  0.12 }
+            );
+            j2Dark.push(
+                { t: 'cyl', sx: 0.29, sy: 0.46, sz: 0.29, rx: Math.PI / 2 },
+                /* J2 side-mounted high-torque servo motor + cooling cover */
+                { t: 'cyl', sx: 0.19, sy: 0.30, sz: 0.19, pz: -0.34, rx: Math.PI / 2 },
+                { t: 'dome', sx: 0.19, sy: 0.09, sz: 0.19, pz: -0.49, rx: Math.PI / 2 }
+            );
+            j2AlumHero.push(
+                { t: 'cyl', sx: 0.25, sy: 0.04, sz: 0.25, pz: 0.24, rx: Math.PI / 2 },
+                { t: 'chamfer', sx: 0.26, sy: 0.06, sz: 0.24, py: a2 * 0.55 }
+            );
+        } else {
+            /* R-2000iC / M-710iC / P-250iB / LR Mate Cast Sculpted Lower Arm */
+            const armW = isP250 ? 0.14 : (isLRM ? 0.095 : 0.19 * bulk);
+            const armD = isP250 ? 0.13 : (isLRM ? 0.088 : 0.17 * bulk);
+            j2Paint.push(
+                { t: 'chamfer', sx: armW, sy: a2 * 0.96, sz: armD, py: a2 * 0.48 },
+                /* Sculpted cast shoulder boss & elbow boss flares */
+                { t: 'cyl', sx: armW * 1.38, sy: armD * 1.45, sz: armW * 1.38, rx: Math.PI / 2 },
+                { t: 'cyl', sx: armW * 1.18, sy: armD * 1.30, sz: armW * 1.18, py: a2, rx: Math.PI / 2 }
+            );
+            /* Recessed cast webbing rib + J2 servo motor housing protruding on -Z side */
+            j2Dark.push(
+                { sx: armW * 0.54, sy: a2 * 0.66, sz: armD * 1.08, py: a2 * 0.48 },
+                { t: 'cyl', sx: armW * 0.95, sy: 0.22 * bulk, sz: armW * 0.95, pz: -(armD * 0.78 + 0.10 * bulk), rx: Math.PI / 2 },
+                { t: 'dome', sx: armW * 0.95, sy: 0.07 * bulk, sz: armW * 0.95, pz: -(armD * 0.78 + 0.21 * bulk), rx: Math.PI / 2 }
+            );
+            /* Hero machined reducer flange + motor cooling rings + J2 cable clamp */
+            j2AlumHero.push(
+                { t: 'cyl', sx: armW * 1.18, sy: 0.032, sz: armW * 1.18, pz: armD * 0.75, rx: Math.PI / 2 },
+                { t: 'chamfer', sx: armW * 1.24, sy: 0.055 * bulk, sz: armD * 1.32, py: a2 * 0.38 },
+                { t: 'chamfer', sx: armW * 1.24, sy: 0.055 * bulk, sz: armD * 1.32, py: a2 * 0.72 }
+            );
+            if (isR2000) {
+                /* J2 Balancer Upper Lug Bracket on +Z side */
+                j2Dark.push({ t: 'chamfer', sx: 0.14, sy: 0.14, sz: 0.14, px: 0.05, py: 0.38, pz: 0.17 });
+                j2AlumHero.push({ t: 'cylLow', sx: 0.055, sy: 0.16, sz: 0.055, px: 0.05, py: 0.38, pz: 0.235, rx: Math.PI / 2 });
+            }
+            if (isP250) {
+                /* P-250iB Explosion-Proof Sealed Ribbed Rubber Bellows Collar at J2 Shoulder */
+                [-0.08, 0.08].forEach(bz => {
+                    j2BellowsHero.push({ t: 'torus', sx: 0.22, sy: 0.22, sz: 0.22, pz: bz });
+                });
+            }
         }
-        addMerged(j3Pivot, j3Paint, paintMat, true);
-        addMerged(j3Pivot, j3Dark, darkMat, false);
+        addMerged(j2Pivot, j2Paint, paintMat, true, false);
+        addMerged(j2Pivot, j2Dark, darkMat, false, false);
+        addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
+        addMerged(j2Pivot, j2BellowsHero, MAT.bellows, false, true);
+        if (j2LedHero.length) addMerged(j2Pivot, j2LedHero, MAT.cobotLed, false, true);
 
-        /* J4 Forearm Roll Pivot */
+        /* Vector Safety Warning + Axis-Direction Decals (+J2 / -J2) on Lower Arm (Hero LOD) */
+        if (!isCRX) {
+            const dw = isLRM ? 0.075 : 0.13 * bulk;
+            const dOff = (isP250 ? 0.070 : (isLRM ? 0.050 : 0.095 * bulk)) + 0.004;
+            addDecals(j2Pivot, [
+                { q: 'warn',  px: 0, py: a2 * 0.56, pz:  dOff, w: dw, h: dw },
+                { q: 'warn',  px: 0, py: a2 * 0.56, pz: -dOff, ry: Math.PI, w: dw, h: dw },
+                { q: 'axis2', px: 0, py: a2 * 0.22, pz:  dOff, w: dw * 1.25, h: dw * 0.52 },
+            ]);
+        }
+
+        /* Live Flexing Corrugated Black Cable Dresspack Conduit along J2 Arm (midLod: shown in close-up & desktop) */
+        let dressFlex = null;
+        if (!isCRX && !isP250) {
+            dressFlex = new THREE.Group();
+            const dR = isLRM ? 0.020 : 0.042 * bulk;
+            const dX = isLRM ? -0.068 : -0.132 * bulk;
+            const dZ = isLRM ? 0.042 : 0.095 * bulk;
+            const flexSpecs = [
+                { t: 'cylLow', sx: dR, sy: a2 * 0.36, sz: dR, px: dX - 0.025 * bulk, py: a2 * 0.16, pz: dZ, rz: -0.16 },
+                { t: 'cylLow', sx: dR, sy: a2 * 0.44, sz: dR, px: dX - 0.040 * bulk, py: a2 * 0.52, pz: dZ },
+                { t: 'cylLow', sx: dR, sy: a2 * 0.36, sz: dR, px: dX - 0.015 * bulk, py: a2 * 0.86, pz: dZ, rz: 0.18 },
+            ];
+            addMerged(dressFlex, flexSpecs, MAT.bellows, false, false);
+            j2Pivot.add(dressFlex);
+            midParts.push(dressFlex);
+        }
+
+        /* ---- 5. M-410iC/185 True 4-Axis Parallel-Link Mechanism (Merged Dual Stabilizer Truss + Bellcrank Rocker!) ---- */
+        let parallel = null;
+        if (isM410) {
+            const pRear = new THREE.Group();
+            pRear.position.set(-0.24, d1 + 0.06, 0);
+            j1Pivot.add(pRear);
+            addMerged(pRear, [
+                { t: 'cylLow', sx: 0.062, sy: a2, sz: 0.062, py: a2 * 0.5, pz: -0.18 },
+                { t: 'cylLow', sx: 0.062, sy: a2, sz: 0.062, py: a2 * 0.5, pz:  0.18 },
+                { t: 'cylLow', sx: 0.048, sy: 0.38, sz: 0.048, py: a2 * 0.52, rx: Math.PI / 2 },
+            ], MAT.steelDark, false, false);
+            /* Triangular cast elbow bellcrank rocker mounted at J2 top */
+            const rocker = new THREE.Group();
+            rocker.position.set(0, a2, 0);
+            j2Pivot.add(rocker);
+            addMerged(rocker, [
+                { t: 'chamfer', sx: 0.36, sy: 0.16, sz: 0.42, px: -0.14, py: 0.05 },
+            ], MAT.slateDark, false, false);
+            addMerged(rocker, [
+                { t: 'cylLow', sx: 0.07, sy: 0.48, sz: 0.07, px: -0.26, py: 0.06, rx: Math.PI / 2 },
+            ], MAT.alumMach, false, true);
+            midParts.push(pRear, rocker);
+            parallel = { pRear, rocker, a1, d1, a2 };
+        }
+
+        /* ---- 6. J3 Elbow Pivot (Published A3 Offset + Cast Housing + Rear Counterweight + Servo Pack) ---- */
+        const j3Pivot = new THREE.Group();
+        j3Pivot.position.set(0, a2, isCRX ? 0.085 : 0);
+        j2Pivot.add(j3Pivot);
+
+        const j3Paint = [], j3Dark = [], j3AlumHero = [], j3BellowsHero = [], j3LedHero = [];
+        if (isCRX) {
+            /* Smooth curved CRX forearm tube + rounded J4 inline wrist barrel + crisp cylindrical sage LED ring */
+            j3Paint.push(
+                { t: 'cyl', sx: 0.105, sy: d4 * 0.72, sz: 0.105, py: d4 * 0.36, pz: -0.055 },
+                { t: 'dome', sx: 0.122, sy: 0.122, sz: 0.122, py: 0, pz: -0.055 }
+            );
+            j3Dark.push({ t: 'cyl', sx: 0.114, sy: 0.028, sz: 0.114, py: d4 * 0.66, pz: -0.055 });
+            j3LedHero.push({ t: 'cyl', sx: 0.118, sy: 0.015, sz: 0.118, py: d4 * 0.695, pz: -0.055 });
+        } else if (isM410) {
+            /* M-410iC Horizontal Parallel-Link Upper Boom + Parallel Upper Tie-Rod */
+            j3Paint.push(
+                { t: 'chamfer', sx: 0.20, sy: 0.28, sz: 0.28, py: 0.04 },
+                { t: 'chamfer', sx: 0.15, sy: d4 * 0.96, sz: 0.14, py: d4 * 0.48 }
+            );
+            /* Upper parallel leveling tie-rod running parallel above the boom to keep J4 wrist vertical! */
+            j3Dark.push(
+                { t: 'cyl', sx: 0.25, sy: 0.40, sz: 0.25, rx: Math.PI / 2 },
+                { t: 'cylLow', sx: 0.052, sy: d4 * 0.94, sz: 0.052, px: -0.17, py: d4 * 0.48 },
+                { t: 'chamfer', sx: 0.20, sy: 0.08, sz: 0.18, px: -0.08, py: d4 * 0.04 },
+                { t: 'chamfer', sx: 0.20, sy: 0.08, sz: 0.18, px: -0.08, py: d4 * 0.94 }
+            );
+            j3AlumHero.push(
+                { t: 'cylLow', sx: 0.06, sy: 0.22, sz: 0.06, px: -0.17, py: 0.04, rx: Math.PI / 2 },
+                { t: 'cylLow', sx: 0.06, sy: 0.22, sz: 0.06, px: -0.17, py: d4 * 0.94, rx: Math.PI / 2 }
+            );
+        } else {
+            const j3OffX = -a3; // Fanuc OEM A3 radial forearm step above J3 axis!
+            const fRad = isP250 ? 0.115 : (isLRM ? 0.075 : 0.16 * bulk);
+            j3Paint.push(
+                /* Cast chamfered J3 elbow shoulder housing bridging J3 pivot to A3 forearm axis */
+                { t: 'chamfer', sx: Math.max(0.14 * bulk, a3 + 0.16 * bulk), sy: 0.24 * bulk, sz: 0.22 * bulk, px: j3OffX * 0.5, py: 0.02 },
+                /* Tapered cast forearm tube extending from J3 toward J4 roll collar */
+                { t: 'taper', sx: fRad * 1.15, sy: d4 * 0.54, sz: fRad * 1.15, px: j3OffX, py: d4 * 0.27 }
+            );
+            j3Dark.push(
+                { t: 'cyl', sx: 0.20 * bulk, sy: 0.34 * bulk, sz: 0.20 * bulk, rx: Math.PI / 2 },
+                /* Side J3 servo motor housing */
+                { t: 'cyl', sx: 0.14 * bulk, sy: 0.18 * bulk, sz: 0.14 * bulk, pz: 0.20 * bulk, rx: Math.PI / 2 }
+            );
+            if (isR2000) {
+                /* R-2000iC SIGNATURE: Heavy Cast J3 Rear Counterweight + Triple Rear-Mounted J3/J4/J5 Servo Motor Pack! */
+                j3Paint.push(
+                    { t: 'chamfer', sx: 0.26, sy: 0.24, sz: 0.28, px: j3OffX - 0.02, py: -0.22 },
+                    { t: 'chamfer', sx: 0.22, sy: 0.14, sz: 0.30, px: j3OffX - 0.05, py: -0.36 }
+                );
+                j3Dark.push(
+                    { t: 'cyl', sx: 0.115, sy: 0.24, sz: 0.115, px: j3OffX + 0.04, py: -0.34, pz: -0.09 },
+                    { t: 'cyl', sx: 0.115, sy: 0.24, sz: 0.115, px: j3OffX + 0.04, py: -0.34, pz:  0.09 },
+                    { t: 'cyl', sx: 0.125, sy: 0.26, sz: 0.125, px: j3OffX - 0.09, py: -0.35 }
+                );
+                /* Tightly seated corrugated dresspack conduit + dual machined saddle clamps along forearm */
+                j3Dark.push({ t: 'cylLow', sx: 0.048, sy: d4 * 0.50, sz: 0.048, px: j3OffX - 0.095, py: d4 * 0.27, pz: 0.045, rz: 0.03 });
+                j3AlumHero.push(
+                    { t: 'chamfer', sx: 0.11, sy: 0.045, sz: 0.15, px: j3OffX - 0.055, py: d4 * 0.15, pz: 0.03 },
+                    { t: 'chamfer', sx: 0.11, sy: 0.045, sz: 0.15, px: j3OffX - 0.055, py: d4 * 0.40, pz: 0.03 }
+                );
+                if (prog === 'WELD') {
+                    /* Rear-mounted weld wire-feed spool pack */
+                    j3Dark.push({ t: 'cyl', sx: 0.24, sy: 0.11, sz: 0.24, px: j3OffX - 0.14, py: -0.20, rx: Math.PI / 2 });
+                    j3Paint.push({ t: 'cyl', sx: 0.13, sy: 0.13, sz: 0.13, px: j3OffX - 0.14, py: -0.20, rx: Math.PI / 2 });
+                }
+            } else if (isM710) {
+                /* M-710iC SIGNATURE: Twin Inline Rear J4/J5 Servo Pack + Tightly Clamped Forearm Corrugated Dresspack */
+                j3Dark.push(
+                    { t: 'cyl', sx: 0.10, sy: 0.22, sz: 0.10, px: j3OffX, py: -0.22, pz: -0.065 },
+                    { t: 'cyl', sx: 0.10, sy: 0.22, sz: 0.10, px: j3OffX, py: -0.22, pz:  0.065 },
+                    { t: 'cylLow', sx: 0.036, sy: d4 * 0.46, sz: 0.036, px: j3OffX - 0.065, py: d4 * 0.25, pz: 0.035, rz: 0.04 }
+                );
+                j3AlumHero.push(
+                    { t: 'chamfer', sx: 0.085, sy: 0.035, sz: 0.11, px: j3OffX - 0.035, py: d4 * 0.16, pz: 0.02 },
+                    { t: 'chamfer', sx: 0.085, sy: 0.035, sz: 0.11, px: j3OffX - 0.035, py: d4 * 0.36, pz: 0.02 }
+                );
+            } else if (isP250) {
+                /* P-250iB SIGNATURE: Sealed Explosion-Proof Cylindrical Elbow Shroud + Rubber Bellows (Internal Hose Routing!) */
+                j3Paint.push({ t: 'dome', sx: 0.26, sy: 0.28, sz: 0.24, px: j3OffX, py: -0.14 });
+                j3BellowsHero.push(
+                    { t: 'torus', sx: 0.20, sy: 0.20, sz: 0.20, px: j3OffX, py: d4 * 0.50, rx: Math.PI / 2 },
+                    { t: 'torus', sx: 0.19, sy: 0.19, sz: 0.19, px: j3OffX, py: d4 * 0.53, rx: Math.PI / 2 }
+                );
+            } else if (isLRM) {
+                /* LR Mate 200iD: Sleek Rounded Compact Die-Cast Elbow Cap + Side Port Plate */
+                j3Paint.push({ t: 'dome', sx: 0.115, sy: 0.13, sz: 0.115, px: j3OffX, py: -0.06 });
+                j3AlumHero.push({ t: 'chamfer', sx: 0.06, sy: 0.08, sz: 0.03, px: j3OffX, py: d4 * 0.22, pz: 0.048 });
+            }
+            /* Vector +J3/-J3 Axis Direction Decal on J3 Housing (Hero LOD) */
+            addDecals(j3Pivot, [
+                { q: 'axis3', px: j3OffX * 0.5, py: 0.02, pz: 0.115 * bulk + 0.004, w: 0.14 * Math.max(0.6, bulk), h: 0.06 * Math.max(0.6, bulk) },
+            ]);
+        }
+        addMerged(j3Pivot, j3Paint, paintMat, true, false);
+        addMerged(j3Pivot, j3Dark, darkMat, false, false);
+        addMerged(j3Pivot, j3AlumHero, MAT.alumMach, false, true);
+        addMerged(j3Pivot, j3BellowsHero, MAT.bellows, false, true);
+        if (j3LedHero.length) addMerged(j3Pivot, j3LedHero, MAT.cobotLed, false, true);
+
+        /* ---- 7. J4 Forearm Roll Pivot ---- */
         const j4Pivot = new THREE.Group();
-        j4Pivot.position.set(0, d4 * 0.55, 0);
+        j4Pivot.position.set(isM410 || isCRX ? 0 : -a3, isM410 ? d4 * 0.96 : (isCRX ? d4 * 0.72 : d4 * 0.54), isCRX ? -0.055 : 0);
         j3Pivot.add(j4Pivot);
-        addMerged(j4Pivot, [
-            { t: 'cyl', sx: 0.13 * bulk, sy: d4 * 0.45, sz: 0.13 * bulk, py: d4 * 0.225 },
-        ], paintMat, true);
 
-        /* J5 Spherical Wrist Pivot */
+        const j4Paint = [], j4Dark = [], j4BellowsHero = [];
+        if (isCRX) {
+            /* CRX Sweeping S-Curve Offset J4/J5 Wrist Tube */
+            j4Paint.push(
+                { t: 'dome', sx: 0.105, sy: 0.105, sz: 0.105 },
+                { t: 'cyl', sx: 0.088, sy: d4 * 0.28, sz: 0.088, py: d4 * 0.14 }
+            );
+        } else if (isM410) {
+            /* M-410iC Self-Leveling Wrist Knuckle Housing */
+            j4Paint.push({ t: 'chamfer', sx: 0.18, sy: 0.16, sz: 0.18 });
+        } else if (isP250) {
+            /* P-250iB Slender Aluminum Paint Forearm + Hollow Wrist Lead-In */
+            j4Paint.push({ t: 'taper', sx: 0.115, sy: d4 * 0.46, sz: 0.115, py: d4 * 0.23 });
+            j4BellowsHero.push({ t: 'torus', sx: 0.14, sy: 0.14, sz: 0.14, py: d4 * 0.44, rx: Math.PI / 2 });
+        } else {
+            /* Hollow-Bore J4 Forearm Tube with Machined Collar */
+            const wRad = isLRM ? 0.062 : 0.132 * bulk;
+            j4Paint.push({ t: 'taper', sx: wRad, sy: d4 * 0.46, sz: wRad, py: d4 * 0.23 });
+            j4Dark.push({ t: 'cyl', sx: wRad * 1.16, sy: 0.036, sz: wRad * 1.16, py: 0.02 });
+            j4BellowsHero.push(
+                { t: 'torus', sx: wRad * 1.25, sy: wRad * 1.25, sz: wRad * 1.1, py: d4 * 0.44, rx: Math.PI / 2 },
+                { t: 'torus', sx: wRad * 1.18, sy: wRad * 1.18, sz: wRad * 1.1, py: d4 * 0.46, rx: Math.PI / 2 }
+            );
+        }
+        addMerged(j4Pivot, j4Paint, paintMat, true, false);
+        addMerged(j4Pivot, j4Dark, darkMat, false, false);
+        addMerged(j4Pivot, j4BellowsHero, MAT.bellows, false, true);
+
+        /* ---- 8. J5 Spherical / Hollow / Offset Paint / Parallel-Leveling Wrist Pivot ---- */
         const j5Pivot = new THREE.Group();
-        j5Pivot.position.set(0, d4 * 0.45, 0);
+        j5Pivot.position.set(0, isM410 ? 0 : (isCRX ? d4 * 0.28 : d4 * 0.46), 0);
         j4Pivot.add(j5Pivot);
-        addMerged(j5Pivot, [
-            { sx: 0.13 * bulk, sy: d6 * 0.86, sz: 0.13 * bulk, py: d6 * 0.43 },
-        ], darkMat, false);
 
-        /* J6 ISO Flange + Automatic Tool Changer (ATC) Master Plate */
+        const j5Paint = [], j5Dark = [], j5AlumHero = [], j5LedHero = [];
+        if (isCRX) {
+            /* Signature CRX Rounded Offset Cobot Wrist + Crisp Cylindrical Green LED Ring */
+            j5Paint.push(
+                { t: 'dome', sx: 0.100, sy: 0.100, sz: 0.100, pz: 0.035 },
+                { t: 'cyl', sx: 0.084, sy: d6 * 0.85, sz: 0.084, py: d6 * 0.42, pz: 0.035 }
+            );
+            j5Dark.push({ t: 'cyl', sx: 0.092, sy: 0.022, sz: 0.092, py: d6 * 0.74, pz: 0.035 });
+            j5LedHero.push({ t: 'cyl', sx: 0.096, sy: 0.014, sz: 0.096, py: d6 * 0.80, pz: 0.035 });
+        } else if (isP250) {
+            /* P-250iB Signature Bent 3-Roll Hollow Paint Wrist (offset curved hollow barrel!) */
+            j5Dark.push(
+                { t: 'cyl', sx: 0.105, sy: d6 * 0.55, sz: 0.105, px: 0.028, py: d6 * 0.28, rz: -0.26 },
+                { t: 'cyl', sx: 0.090, sy: d6 * 0.52, sz: 0.090, px: 0.032, py: d6 * 0.72, rz:  0.22 }
+            );
+            j5AlumHero.push(
+                { t: 'cyl', sx: 0.112, sy: 0.028, sz: 0.112, px: 0.042, py: d6 * 0.50, rz: -0.05 }
+            );
+        } else if (isM410) {
+            /* M-410iC Vertical Self-Leveling Hollow J4 Shaft */
+            j5Dark.push({ t: 'cyl', sx: 0.15, sy: d6 * 0.92, sz: 0.15, py: d6 * 0.46 });
+            j5AlumHero.push({ t: 'cyl', sx: 0.18, sy: 0.035, sz: 0.18, py: d6 * 0.20 });
+        } else {
+            /* Compact Hollow Wrist Yoke (R-2000iC / M-710iC / LR Mate) with Machined Side Caps */
+            const wSz = isLRM ? 0.068 : 0.135 * bulk;
+            j5Dark.push(
+                { t: 'chamfer', sx: wSz, sy: d6 * 0.84, sz: wSz * 1.12, py: d6 * 0.42 },
+                { t: 'cyl', sx: wSz * 1.05, sy: wSz * 1.38, sz: wSz * 1.05, rx: Math.PI / 2 }
+            );
+            j5AlumHero.push(
+                { t: 'cyl', sx: wSz * 0.72, sy: wSz * 1.44, sz: wSz * 0.72, rx: Math.PI / 2 }
+            );
+        }
+        addMerged(j5Pivot, j5Paint, paintMat, true, false);
+        addMerged(j5Pivot, j5Dark, darkMat, false, false);
+        addMerged(j5Pivot, j5AlumHero, MAT.alumMach, false, true);
+        if (j5LedHero.length) addMerged(j5Pivot, j5LedHero, MAT.cobotLed, false, true);
+
+        /* ---- 9. J6 Machined Aluminum ISO 9409 Adapter Flange + ATC Master Plate + EOAT ---- */
         const j6Pivot = new THREE.Group();
-        j6Pivot.position.set(0, d6, 0);
+        j6Pivot.position.set(0, d6, isCRX ? 0.035 : 0);
         j5Pivot.add(j6Pivot);
-        const atcMaster = new THREE.Mesh(EOAT_GEOS.atcPlate, MAT.steel);
+
+        /* Detailed Machined Aluminum ISO 9409 Flange (6-bolt ring + dowel pin in hero LOD; 1 merged ATC/flange base!) */
+        const flangeR = isR2000 || isM410 ? 0.088 : (isM710 ? 0.064 : (isP250 ? 0.050 : (isCRX ? 0.044 : 0.036)));
+        addMerged(j6Pivot, buildIsoFlangeSpecs(flangeR, 0.036), MAT.alumMach, false, true);
+
+        const atcMaster = new THREE.Mesh(EOAT_GEOS.atcPlate, MAT.alumMach);
+        atcMaster.position.y = 0.024;
+        atcMaster.scale.setScalar(isLRM || isCRX ? 0.72 : 1.0);
         atcMaster.castShadow = true;
+        tagPick(atcMaster);
         j6Pivot.add(atcMaster);
+        midParts.push(atcMaster);
 
         /* Primary EOAT + Optional Secondary ATC-Swappable EOAT */
         const toolA = buildEoatMesh(opts.toolA || 'jawGripper');
+        toolA.group.position.y = 0.034;
+        if (isLRM || isCRX) toolA.group.scale.setScalar(0.76);
         j6Pivot.add(toolA.group);
         let toolB = null;
         if (opts.toolB) {
             toolB = buildEoatMesh(opts.toolB);
+            toolB.group.position.y = 0.034;
+            if (isLRM || isCRX) toolB.group.scale.setScalar(0.76);
             toolB.group.visible = false;
             j6Pivot.add(toolB.group);
         }
@@ -8868,9 +9705,28 @@ else boot();
         tcpLocal.position.copy(toolA.tcp);
         j6Pivot.add(tcpLocal);
 
+        /* Direct Raycast Hitbox around this specific robot for Tap-to-Inspect Hero Mode */
+        const rHit = new THREE.Mesh(GEO.box, MAT.dcsClear);
+        const hHeight = riserH + d1 + a2 + d4 * 0.65;
+        const hWidth = Math.max(0.75, baseW * 1.8);
+        rHit.scale.set(hWidth, Math.max(1.2, hHeight), hWidth);
+        rHit.position.set(a1 * 0.5, Math.max(0.6, hHeight * 0.48), 0);
+        rHit.visible = false;
+        tagPick(rHit);
+        root.add(rHit);
+
+        /* Per-model unobstructed hero turntable framing (showcases signature mechanisms clearly!) */
+        const heroTheta = isCRX ? -0.56 : (isR2000 ? -0.46 : (isM410 ? 0.56 : (isP250 ? 0.22 : (isLRM ? -0.52 : 0.48))));
+        const heroPhi   = opts.inverted ? 1.24 : (isP250 ? 1.12 : (isM410 ? 1.12 : (isLRM ? 1.16 : 1.10)));
+        const heroRadius = isLRM ? 2.00 : (isCRX ? 2.30 : (isM710 ? 3.20 : (isP250 ? 4.20 : (isM410 ? 4.35 : 4.00))));
+
         return {
             root, j1Pivot, j2Pivot, j3Pivot, j4Pivot, j5Pivot, j6Pivot,
-            paintable, toolA, toolB, activeTool: 'A', tcpLocal, inverted: !!opts.inverted,
+            paintable, heroParts, midParts, balancer, parallel, dressFlex, rHit,
+            toolA, toolB, activeTool: 'A', tcpLocal, inverted: !!opts.inverted,
+            modelKey, fam: specFam, roomN, isCompanion: !!opts.isCompanion,
+            heroCenterY: opts.inverted ? -(d1 + a2 * 0.55) : (isCRX ? 0.68 : (riserH + d1 + a2 * 0.44)),
+            heroTheta, heroPhi, heroRadius,
         };
     }
 
@@ -8904,6 +9760,9 @@ else boot();
 
         /* Global static batcher collapses ALL 10 stations' heavy machinery into ~9 draw calls! */
         const sb = createStaticBatch();
+        const sbCap = createStaticBatch(); // Overhead canopies & front framing headers hidden cleanly during Hero Inspection!
+        enclosureCapGroup = new THREE.Group();
+        worldGroup.add(enclosureCapGroup);
         detailLodGroup = new THREE.Group();
         worldGroup.add(detailLodGroup);
 
@@ -9105,59 +9964,61 @@ else boot();
             } else if (spec.press) {
                 /* ST03 PRESS (Plasma Trimming + Hydroform Hemming): Open-Arch Press Frame + Fume Extraction Hood & Duct */
                 [-1.08, 1.08].forEach(dx => {
-                    sb.add('archSteel', { t: 'cyl', sx: 0.11, sy: 2.68, sz: 0.11, px: cx + dx, py: 1.34, pz: CONV_Z - 0.56 });
-                    sb.add('archSteel', { t: 'cyl', sx: 0.09, sy: 2.68, sz: 0.09, px: cx + dx, py: 1.34, pz: CONV_Z + 0.58 });
+                    sbCap.add('archSteel', { t: 'cyl', sx: 0.11, sy: 2.68, sz: 0.11, px: cx + dx, py: 1.34, pz: CONV_Z - 0.56 });
+                    sbCap.add('archSteel', { t: 'cyl', sx: 0.09, sy: 2.68, sz: 0.09, px: cx + dx, py: 1.34, pz: CONV_Z + 0.58 });
                 });
-                sb.add('archBeam',  { sx: 2.34, sy: 0.18, sz: 0.24, px: cx, py: 2.74, pz: CONV_Z - 0.56 });
-                sb.add('archBeam',  { sx: 2.34, sy: 0.14, sz: 0.16, px: cx, py: 2.74, pz: CONV_Z + 0.58 });
-                sb.add('fanucRun',  { sx: 1.85, sy: 0.06, sz: 0.05, px: cx, py: 2.74, pz: CONV_Z + 0.67 });
+                sbCap.add('archBeam',  { sx: 2.34, sy: 0.18, sz: 0.24, px: cx, py: 2.74, pz: CONV_Z - 0.56 });
+                sbCap.add('archBeam',  { sx: 2.34, sy: 0.14, sz: 0.16, px: cx, py: 2.74, pz: CONV_Z + 0.58 });
+                sbCap.add('fanucRun',  { sx: 1.85, sy: 0.06, sz: 0.05, px: cx, py: 2.74, pz: CONV_Z + 0.67 });
                 /* Overhead Ducted Plasma Fume Extraction Hood & Spiral Stack connecting to main exhaust trunk */
-                sb.add('steelDark', { sx: 1.65, sy: 0.20, sz: 1.12, px: cx, py: 3.16, pz: CONV_Z - 0.10 });
-                sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 1.55, sz: 0.22, px: cx, py: 3.92, pz: -0.55, rx: -0.55 });
-                sb.add('steel',     { t: 'cyl', sx: 0.22, sy: 2.45, sz: 0.22, px: cx, py: 4.55, pz: -1.75, rx: Math.PI / 2 });
+                sbCap.add('steelDark', { sx: 1.65, sy: 0.20, sz: 1.12, px: cx, py: 3.16, pz: CONV_Z - 0.10 });
+                sbCap.add('steel',     { t: 'cyl', sx: 0.22, sy: 1.55, sz: 0.22, px: cx, py: 3.92, pz: -0.55, rx: -0.55 });
+                sbCap.add('steel',     { t: 'cyl', sx: 0.22, sy: 2.45, sz: 0.22, px: cx, py: 4.55, pz: -1.75, rx: Math.PI / 2 });
             } else if (spec.laserBox) {
                 /* ST04 LASER: Architectural Cutaway Class-4 Laser-Safe Tinted Enclosure + Roof HEPA Chiller */
                 /* Side OD6+ dark-tinted laser safety glazing + low front splash shield leaving clear hero view into overhead 7th-axis gantry */
-                sb.add('laserGlass', { sx: 2.74, sy: 0.88, sz: 0.04, px: cx, py: 0.52, pz: 1.46 });
-                sb.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx - 1.40, py: 1.64, pz: -0.02 });
-                sb.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx + 1.40, py: 1.64, pz: -0.02 });
+                sbCap.add('laserGlass', { sx: 2.74, sy: 0.88, sz: 0.04, px: cx, py: 0.52, pz: 1.46 });
+                sbCap.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx - 1.40, py: 1.64, pz: -0.02 });
+                sbCap.add('laserGlass', { sx: 0.04, sy: 2.68, sz: 2.94, px: cx + 1.40, py: 1.64, pz: -0.02 });
                 /* Raised slim laser-safe header bar + amber Class-4 indicator strip + roof HEPA chiller */
-                sb.add('archBeam',   { sx: 2.92, sy: 0.18, sz: 0.12, px: cx, py: 3.46, pz: 1.48 });
-                sb.add('fanucRun',   { sx: 1.25, sy: 0.06, sz: 0.04, px: cx, py: 3.46, pz: 1.55 });
-                sb.add('cabinet',    { sx: 1.10, sy: 0.58, sz: 0.82, px: cx - 0.55, py: 3.74, pz: -0.95 });
-                sb.add('steel',      { t: 'cyl', sx: 0.22, sy: 1.85, sz: 0.22, px: cx - 0.55, py: 4.30, pz: -1.95, rx: Math.PI / 2 });
+                sbCap.add('archBeam',   { sx: 2.92, sy: 0.18, sz: 0.12, px: cx, py: 3.46, pz: 1.48 });
+                sbCap.add('fanucRun',   { sx: 1.25, sy: 0.06, sz: 0.04, px: cx, py: 3.46, pz: 1.55 });
+                sbCap.add('cabinet',    { sx: 1.10, sy: 0.58, sz: 0.82, px: cx - 0.55, py: 3.74, pz: -0.95 });
+                sbCap.add('steel',      { t: 'cyl', sx: 0.22, sy: 1.85, sz: 0.22, px: cx - 0.55, py: 4.30, pz: -1.95, rx: Math.PI / 2 });
             } else if (spec.framing) {
                 /* ST05 WELD: Dual-Arm Coordinated BIW Geo-Framing Cell + Companion Galvo Laser Robot + Weld Fume Hood */
                 /* Slim high-clearance geo-framing arch (unobstructed close-up view of both robots + BIW) */
                 [-1.18, 1.18].forEach(dx => {
-                    sb.add('archSteel', { sx: 0.12, sy: 2.38, sz: 0.14, px: cx + dx, py: 1.19, pz: CONV_Z + 0.68 });
-                    sb.add('fanucRun',  { sx: 0.22, sy: 0.09, sz: 0.22, px: cx + dx, py: 1.05, pz: CONV_Z + 0.56 });
+                    sbCap.add('archSteel', { sx: 0.12, sy: 2.38, sz: 0.14, px: cx + dx, py: 1.19, pz: CONV_Z + 0.68 });
+                    sbCap.add('fanucRun',  { sx: 0.22, sy: 0.09, sz: 0.22, px: cx + dx, py: 1.05, pz: CONV_Z + 0.56 });
                 });
-                sb.add('archBeam',  { sx: 2.48, sy: 0.12, sz: 0.14, px: cx, py: 2.38, pz: CONV_Z + 0.68 });
+                sbCap.add('archBeam',  { sx: 2.48, sy: 0.12, sz: 0.14, px: cx, py: 2.38, pz: CONV_Z + 0.68 });
                 /* Overhead Weld Fume Extraction Canopy & Exhaust Duct */
-                sb.add('steelDark', { sx: 2.35, sy: 0.24, sz: 1.45, px: cx, py: 3.38, pz: CONV_Z - 0.25 });
-                sb.add('steel',     { t: 'cyl', sx: 0.24, sy: 2.75, sz: 0.24, px: cx, py: 4.15, pz: -1.55, rx: 1.25 });
+                sbCap.add('steelDark', { sx: 2.35, sy: 0.24, sz: 1.45, px: cx, py: 3.38, pz: CONV_Z - 0.25 });
+                sbCap.add('steel',     { t: 'cyl', sx: 0.24, sy: 2.75, sz: 0.24, px: cx, py: 4.15, pz: -1.55, rx: 1.25 });
                 /* Companion Coordinated R-2000iC/210F carrying Galvo Remote-Laser Scanner Head! */
                 companion = buildFanuc3D(fam, 'LASER', st.rm.n, {
                     toolA: 'galvoLaser',
                     yaw: -Math.PI * 0.34,
                     scale: 0.90,
+                    isCompanion: true,
                 });
                 companion.root.position.set(cx - 1.12, 0, ROB_Z + 0.18);
                 worldGroup.add(companion.root);
             } else if (spec.sideFeed) {
-                /* ST06 ASSY: Side belt parts feeder conveyor + vibratory bowl feeder + Collaborative CRX Cobot on bench! */
+                /* ST06 ASSY: Side belt parts feeder conveyor + vibratory bowl feeder + Collaborative CRX-10iA/L Cobot on bench! */
                 sb.add('slateDark', { sx: 0.58, sy: 0.10, sz: 1.95, px: cx - 1.15, py: 0.72, pz: -2.85 });
                 sb.add('cable',     { sx: 0.46, sy: 0.04, sz: 1.90, px: cx - 1.15, py: 0.78, pz: -2.85 });
                 /* Vibratory fastener bowl feeder + mobile cobot pedestal bench */
                 sb.add('steel',     { t: 'cyl', sx: 0.44, sy: 0.22, sz: 0.44, px: cx - 1.15, py: 0.92, pz: -1.68 });
                 sb.add('cabinet',   { sx: 0.76, sy: 0.76, sz: 0.68, px: cx - 1.12, py: 0.38, pz: -0.95 });
-                /* White/Sage Collaborative CRX-style 6-Axis Cobot */
-                companion = buildFanuc3D(B.fanucFamilyFor('METRO'), 'ASSY', st.rm.n, {
+                /* Smooth White/Sage Collaborative FANUC CRX-10iA/L 6-Axis Cobot */
+                companion = buildFanuc3D(B.FANUC_FAMILIES['CRX-10iA/L'] || fam, 'ASSY', st.rm.n, {
                     toolA: 'nutrunner',
                     cobot: true,
                     yaw: -Math.PI * 0.35,
-                    scale: 0.72,
+                    scale: 0.88,
+                    isCompanion: true,
                 });
                 companion.root.position.set(cx - 1.12, 0.76, -0.95);
                 worldGroup.add(companion.root);
@@ -9168,10 +10029,10 @@ else boot();
                 worldGroup.add(trayP);
                 infeedParts.push({ mesh: trayP, x: cx - 1.15, z0: -3.70, z1: -2.05, speed: 0.55 });
             } else if (spec.booth) {
-                /* ST07 PAINT: Downdraft cleanroom spray/sealer canopy + tinted glazing + dual-drum adhesive pump manifold */
-                sb.add('cleanGlass', { sx: 2.86, sy: 2.25, sz: 0.04, px: cx, py: 1.56, pz: 1.48 });
-                sb.add('slateDark',  { sx: 2.94, sy: 0.32, sz: 2.75, px: cx, py: 2.85, pz: -0.05 });
-                sb.add('steel',      { t: 'cyl', sx: 0.24, sy: 1.95, sz: 0.24, px: cx, py: 3.92, pz: -1.45, rx: 1.05 });
+                /* ST07 PAINT: Raised architectural cutaway downdraft cleanroom canopy + dual-drum ATEX supply manifold */
+                sbCap.add('cleanGlass', { sx: 2.86, sy: 0.92, sz: 0.04, px: cx, py: 0.54, pz: 1.48 });
+                sbCap.add('slateDark',  { sx: 2.94, sy: 0.26, sz: 2.55, px: cx, py: 3.44, pz: -0.15 });
+                sbCap.add('steel',      { t: 'cyl', sx: 0.24, sy: 1.65, sz: 0.24, px: cx, py: 4.10, pz: -1.65, rx: 1.25 });
                 /* Dual pressurized adhesive/primer supply drums behind cell */
                 [-0.55, 0.05].forEach(dx => {
                     sb.add('steelDark', { t: 'cyl', sx: 0.44, sy: 0.88, sz: 0.44, px: cx + dx, py: 0.44, pz: -3.25 });
@@ -9188,9 +10049,10 @@ else boot();
                     toolA: 'visionScan',
                     inverted: true,
                     yaw: Math.PI / 2,
-                    scale: 0.86,
+                    scale: 0.94,
+                    isCompanion: true,
                 });
-                companion.root.position.set(cx + 0.55, 2.96, CONV_Z);
+                companion.root.position.set(cx + 0.55, 3.16, CONV_Z);
                 worldGroup.add(companion.root);
                 /* Floating Wireframe Digital-Twin CAD Hologram hovering over inspected BIW */
                 holoMesh = new THREE.Mesh(mergePrimGeos([
@@ -9231,6 +10093,10 @@ else boot();
                     sb.add('skuCoat',   { sx: 0.86, sy: 0.24, sz: 0.60, px: cx - 0.40, py: ry + 0.15, pz: -3.30 });
                 });
             }
+
+            /* Direct per-robot hitboxes registered FIRST so tapping a robot opens Hero Inspection Mode */
+            if (robot.rHit) pickTargets.push(robot.rHit);
+            if (companion && companion.rHit) pickTargets.push(companion.rHit);
 
             /* Invisible clean raycast hitbox covering cell footprint */
             const hitBox = new THREE.Mesh(GEO.box, MAT.dcsClear);
@@ -9349,6 +10215,7 @@ else boot();
 
         /* Flush all static merged machinery + instanced decals & rear guard panels */
         sb.flush(worldGroup, true);
+        sbCap.flush(enclosureCapGroup, true);
         aoInst.instanceMatrix.needsUpdate = true;
         rearPanelInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(aoInst, rearPanelInst);
@@ -9419,6 +10286,7 @@ else boot();
     }
 
     function setPreset(name) {
+        if (name !== 'inspect' && inspectTarget) exitRobotInspect(true);
         rig.preset = name;
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
@@ -9439,6 +10307,106 @@ else boot();
         }
     }
 
+    /* ---- Hero Robot Inspection Mode (Tight Turntable Orbit + OEM Spec Card + 6-Model Jump) ---- */
+    let inspectTarget = null; // { entry, rb, stnCode }
+
+    function populateSpecCard(entry, rb) {
+        if (!specCard || !rb) return;
+        const fam = rb.fam;
+        const stnCode = 'ST' + B.pad((entry ? entry.idx : 0) + 1, 2);
+        const prog = entry ? entry.prog : 'CELL';
+        if (rscEyebrow) rscEyebrow.textContent = stnCode + ' ' + prog + (rb.isCompanion ? ' · COMPANION' : '') + ' · HERO TURNTABLE · SAMPLE DATA';
+        if (rscModel) rscModel.textContent = fam.model + ' (' + fam.ctrl + ')';
+        if (rscPayload) rscPayload.textContent = fam.payloadMax + ' kg';
+        if (rscReach) rscReach.textContent = fam.reachMm.toLocaleString() + ' mm';
+        if (rscAxes) rscAxes.textContent = fam.axesLabel || (fam.axes + '-Axis');
+        if (rscRepeat) rscRepeat.textContent = '±' + fam.repeatMm.toFixed(2) + ' mm';
+        if (rscMass) rscMass.textContent = (fam.massKg || 500).toLocaleString() + ' kg';
+        if (rscFlange) rscFlange.textContent = fam.isoShort || 'ISO 9409';
+        if (rscSig) rscSig.innerHTML = '<b>Hardware:</b> ' + (fam.signature || '6-axis articulated industrial arm') + ' · <b>Flange:</b> ' + (fam.isoFlange || 'ISO 9409-1');
+        document.querySelectorAll('[data-inspect-model]').forEach(p => {
+            p.classList.toggle('is-on', p.dataset.inspectModel === rb.modelKey);
+        });
+    }
+
+    function enterRobotInspect(entry, rb) {
+        if (!entry || !rb) return;
+        inspectTarget = { entry, rb };
+        B.setInspectCell(entry.roomN, false);
+        rig.preset = 'inspect';
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('is-on'));
+        if (btnInspectRobot) { btnInspectRobot.classList.add('is-on'); btnInspectRobot.setAttribute('aria-pressed', 'true'); }
+        if (specCard) specCard.classList.add('is-open');
+        populateSpecCard(entry, rb);
+        /* Immediately populate live J1-J6 joint readout on first frame of Hero Inspect */
+        if (rscJoints) {
+            const deg = r => Math.round(r * 180 / Math.PI) + '°';
+            const vals = [
+                deg(rb.j1Pivot.rotation.y), deg(-rb.j2Pivot.rotation.z), deg(-rb.j3Pivot.rotation.z),
+                rb.fam.axes === 4 ? 'LINK' : deg(rb.j4Pivot.rotation.y),
+                rb.fam.axes === 4 ? '0°' : deg(-rb.j5Pivot.rotation.z),
+                deg(rb.j6Pivot.rotation.y),
+            ];
+            const bs = rscJoints.querySelectorAll('b');
+            for (let k = 0; k < 6 && k < bs.length; k++) bs[k].textContent = vals[k];
+        }
+        /* Frame tightly on this robot's exact world position using per-model unobstructed hero angle */
+        const wp = rb.root.position;
+        const cy = wp.y + (rb.heroCenterY || 1.15);
+        const jumpDist = rig.target.distanceTo(_v3.set(wp.x, Math.max(0.45, cy), wp.z));
+        rig.dTarget.set(wp.x, Math.max(0.45, cy), wp.z);
+        rig.dTheta = rb.heroTheta != null ? rb.heroTheta : 0.52;
+        rig.dPhi = rb.heroPhi != null ? rb.heroPhi : (rb.inverted ? 1.24 : 1.10);
+        rig.dRadius = rb.heroRadius * (isMobile() ? 1.12 : 1.0);
+        /* Snap cleanly when jumping across distant stations so turntable starts immediately centered on target robot */
+        if (jumpDist > 4.5) {
+            rig.target.copy(rig.dTarget);
+            rig.theta = rig.dTheta;
+            rig.phi = rig.dPhi;
+            rig.radius = rig.dRadius;
+            applyCameraImmediate();
+        }
+        rig.autoOrbit = true;
+        if (enclosureCapGroup) enclosureCapGroup.visible = false;
+        if (labelsHost) labelsHost.style.display = 'none';
+        if (btnOrbit3d) { btnOrbit3d.classList.add('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'true'); }
+    }
+
+    function exitRobotInspect(keepCam) {
+        inspectTarget = null;
+        if (enclosureCapGroup) enclosureCapGroup.visible = true;
+        if (labelsHost) labelsHost.style.display = '';
+        if (btnInspectRobot) { btnInspectRobot.classList.remove('is-on'); btnInspectRobot.setAttribute('aria-pressed', 'false'); }
+        if (specCard) specCard.classList.remove('is-open');
+        rig.autoOrbit = false;
+        if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
+        if (!keepCam) setPreset('overview');
+    }
+
+    function inspectRobotByModel(modelKey) {
+        /* Prefer hero showcase station for each of the 6 Fanuc robot models */
+        const prefProg = {
+            'R-2000iC/210F': 'PRESS',
+            'M-710iC/50':    'ASSY',
+            'M-410iC/185':   'ASRS',
+            'P-250iB/15':    'PAINT',
+            'LR Mate 200iD': 'METRO',
+            'CRX-10iA/L':    'ASSY',
+        };
+        const wantProg = prefProg[modelKey];
+        let matchEntry = null, matchRb = null;
+        for (let i = 0; i < stationEntries.length; i++) {
+            const e = stationEntries[i];
+            if (e.robot && e.robot.modelKey === modelKey) {
+                if (!matchRb || e.prog === wantProg) { matchEntry = e; matchRb = e.robot; if (e.prog === wantProg) break; }
+            }
+            if (e.companion && e.companion.modelKey === modelKey) {
+                if (!matchRb || e.prog === wantProg) { matchEntry = e; matchRb = e.companion; if (e.prog === wantProg) break; }
+            }
+        }
+        if (matchEntry && matchRb) enterRobotInspect(matchEntry, matchRb);
+    }
+
     function currentFocusEntry() {
         const ic = B.getInspectCell();
         if (ic != null) {
@@ -9456,6 +10424,7 @@ else boot();
     function flyToStation(roomN) {
         const entry = stationEntries.find(e => e.roomN === roomN);
         if (!entry) return;
+        if (inspectTarget) exitRobotInspect(true);
         rig.autoOrbit = false;
         if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
         rig.preset = 'closeup';
@@ -9542,9 +10511,15 @@ else boot();
             const hits = raycaster.intersectObjects(pickTargets, false);
             for (let k = 0; k < pickTargets.length; k++) pickTargets[k].visible = false;
             if (hits.length && hits[0].object.userData.roomN != null) {
-                const rn = hits[0].object.userData.roomN;
-                B.setInspectCell(rn, false);
-                flyToStation(rn);
+                const ud = hits[0].object.userData;
+                const ent = stationEntries.find(x => x.roomN === ud.roomN);
+                if (ent && ud.robotKey) {
+                    const rb = ud.isCompanion && ent.companion ? ent.companion : ent.robot;
+                    enterRobotInspect(ent, rb);
+                } else {
+                    B.setInspectCell(ud.roomN, false);
+                    flyToStation(ud.roomN);
+                }
             }
         }
     }
@@ -9553,7 +10528,7 @@ else boot();
     webglCanvas.addEventListener('wheel', e => {
         e.preventDefault();
         const factor = e.deltaY > 0 ? 1.10 : 0.91;
-        rig.dRadius = Math.max(3.2, Math.min(62, rig.dRadius * factor));
+        rig.dRadius = Math.max(1.6, Math.min(62, rig.dRadius * factor));
     }, { passive: false });
 
     /* ---- Resize & Visibility Handling ---- */
@@ -9605,6 +10580,70 @@ else boot();
             btnOrbit3d.setAttribute('aria-pressed', rig.autoOrbit ? 'true' : 'false');
         });
     }
+    if (btnInspectRobot) {
+        btnInspectRobot.addEventListener('click', () => {
+            if (inspectTarget) {
+                exitRobotInspect(false);
+            } else {
+                const ent = currentFocusEntry();
+                if (ent && ent.robot) enterRobotInspect(ent, ent.robot);
+            }
+        });
+    }
+    if (rscClose) rscClose.addEventListener('click', () => exitRobotInspect(false));
+    document.querySelectorAll('[data-inspect-model]').forEach(btn => {
+        btn.addEventListener('click', ev => {
+            ev.stopPropagation();
+            inspectRobotByModel(btn.dataset.inspectModel);
+        });
+    });
+
+    /* ---- Live Mechanical Realism Helpers (J2 Gas Balancer + M-410iC Parallel Link + Dresspack Flex + 2-Tier LOD) ---- */
+    function updateRobotMechanisms(rb) {
+        if (!rb) return;
+        const rz2 = rb.j2Pivot.rotation.z;
+        const rz3 = rb.j3Pivot.rotation.z;
+        /* 1. R-2000iC/210F J2 Nitrogen Gas-Spring Balancer Piston Stroke tracking J2 */
+        if (rb.balancer) {
+            const b = rb.balancer;
+            const c2 = Math.cos(rz2), s2 = Math.sin(rz2);
+            const lx = b.a1 + b.lugX * c2 - b.lugY * s2;
+            const ly = b.d1 + b.lugX * s2 + b.lugY * c2;
+            const dx = lx - b.bBaseX, dy = ly - b.bBaseY;
+            const dist = Math.max(0.26, Math.hypot(dx, dy));
+            const ang = Math.atan2(dy, dx);
+            b.cylPivot.rotation.z = ang;
+            b.rodPivot.rotation.z = ang;
+            const rodLen = Math.max(0.14, dist - 0.24);
+            b.rodMesh.scale.y = rodLen;
+            b.rodMesh.position.x = dist - rodLen * 0.5;
+        }
+        /* 2. M-410iC/185 4-Axis Parallel-Link Palletizer Linkage + Self-Leveling Vertical Wrist */
+        if (rb.parallel) {
+            const p = rb.parallel;
+            p.pRear.rotation.z = rz2;
+            p.rocker.rotation.z = -rz2 * 0.85;
+            rb.j4Pivot.rotation.y = 0;
+            rb.j5Pivot.rotation.z = -(rz2 + rz3) + Math.PI;
+        }
+        /* 3. Dynamic Cable Dresspack Flex tracking J2 & J3 pitch */
+        if (rb.dressFlex) {
+            rb.dressFlex.scale.x = 1 + Math.min(0.28, Math.abs(rz2) * 0.22 + Math.abs(rz3) * 0.10);
+            rb.dressFlex.rotation.z = -rz2 * 0.12;
+        }
+    }
+
+    function setHeroLod(rb, heroOn, midOn) {
+        if (!rb) return;
+        if (rb._heroOn !== heroOn) {
+            rb._heroOn = heroOn;
+            for (let k = 0; k < rb.heroParts.length; k++) rb.heroParts[k].visible = heroOn;
+        }
+        if (rb.midParts && rb._midOn !== midOn) {
+            rb._midOn = midOn;
+            for (let k = 0; k < rb.midParts.length; k++) rb.midParts[k].visible = midOn;
+        }
+    }
 
     /* ---- Frame Telemetry & Render Tick ---- */
     let fpsSmooth = 60, lastHudTick = 0, lastLabelTick = 0, lastBeltPos = -999, frameCount = 0;
@@ -9632,8 +10671,12 @@ else boot();
 
         const t0 = performance.now();
 
-        /* 1. Camera damping & auto-orbit */
-        if (rig.autoOrbit) rig.dTheta += dt * 0.18;
+        /* 1. Camera damping & auto-orbit (tracks inspected robot smoothly even on 7th-axis RTU) */
+        if (inspectTarget && inspectTarget.rb) {
+            const wp = inspectTarget.rb.root.position;
+            rig.dTarget.set(wp.x, Math.max(0.45, wp.y + (inspectTarget.rb.heroCenterY || 1.15)), wp.z);
+        }
+        if (rig.autoOrbit) rig.dTheta += dt * (inspectTarget ? 0.34 : 0.18);
         const damp = 1 - Math.exp(-8.5 * Math.max(0.001, dt));
         rig.theta += (rig.dTheta - rig.theta) * damp;
         rig.phi += (rig.dPhi - rig.phi) * damp;
@@ -9738,6 +10781,13 @@ else boot();
                 rb.j5Pivot.rotation.z = -tel.q[4];
                 rb.j6Pivot.rotation.y = tel.q[5];
             }
+            /* Update live mechanical realism (J2 gas balancer stroke, M-410iC parallel linkage, dresspack flex) */
+            updateRobotMechanisms(rb);
+            /* Strict 3-tier LOD: high-detail decals/bolts/bellows ONLY in close-up/inspect; mid details hidden at far mobile overview! */
+            const closeDist = Math.abs(ent.x - rig.target.x);
+            const showHero = (inspectTarget && inspectTarget.rb === rb) || (rig.radius <= 11.5 && closeDist < 5.5);
+            const showMid  = showHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+            setHeroLod(rb, showHero, showMid);
 
             /* Arm material state */
             const modeKey = tel.down ? 'fault' : (tel.dcsHold || tel.degraded || tel.mode === 'setup' ? 'derate' : (tel.mode === 'starve' ? 'idle' : 'run'));
@@ -9842,6 +10892,10 @@ else boot();
                     cp.toolA.fxMesh.visible = cpFx && cp.toolA.kind !== 'galvoLaser';
                     if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
+                updateRobotMechanisms(cp);
+                const showCpHero = (inspectTarget && inspectTarget.rb === cp) || (rig.radius <= 11.5 && closeDist < 5.5);
+                const showCpMid  = showCpHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+                setHeroLod(cp, showCpHero, showCpMid);
             }
 
             /* Live-Rotating 180° Rotary Index Turntable (ST02 ASRS), Digital-Twin Hologram (ST08 METRO) & EOL Plunge Gantry (ST09 TEST) */
@@ -10014,6 +11068,21 @@ else boot();
                 const roleTag = (fEnt && fEnt.spec && fEnt.spec.tag && !mobNow) ? (' · ' + fEnt.spec.tag) : (' · ' + focusSt.rel.prof.robot.replace('FANUC ', ''));
                 hudFocus.textContent = focusSt.rel.stnId + ' ' + focusSt.rm.program + roleTag;
             }
+            /* Update live J1-J6 joint telemetry on Hero Spec Card while inspecting */
+            if (inspectTarget && inspectTarget.rb && rscJoints) {
+                const ir = inspectTarget.rb;
+                const deg = r => Math.round(r * 180 / Math.PI) + '°';
+                const vals = [
+                    deg(ir.j1Pivot.rotation.y),
+                    deg(-ir.j2Pivot.rotation.z),
+                    deg(-ir.j3Pivot.rotation.z),
+                    ir.fam.axes === 4 ? 'LINK' : deg(ir.j4Pivot.rotation.y),
+                    ir.fam.axes === 4 ? '0°' : deg(-ir.j5Pivot.rotation.z),
+                    deg(ir.j6Pivot.rotation.y),
+                ];
+                const bs = rscJoints.querySelectorAll('b');
+                for (let k = 0; k < 6 && k < bs.length; k++) bs[k].textContent = vals[k];
+            }
         }
     }
 
@@ -10070,6 +11139,9 @@ else boot();
         setMode3D,
         setPreset,
         flyToStation,
+        inspectModel: inspectRobotByModel,
+        exitInspect: () => exitRobotInspect(false),
+        getInspectModel: () => (inspectTarget && inspectTarget.rb ? inspectTarget.rb.modelKey : null),
         renderFrame,
         exportPng,
         getStats: () => ({
@@ -10081,6 +11153,7 @@ else boot();
             tris: perfStats.tris,
             stations: stationEntries.length,
             preset: rig.preset,
+            inspectModel: inspectTarget && inspectTarget.rb ? inspectTarget.rb.modelKey : null,
         }),
     };
 

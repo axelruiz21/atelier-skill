@@ -40,30 +40,42 @@ tooling to swap before processing. When Jidoka is enabled, a defect
 pulls the Andon on that cell, pausing flow briefly to contain the root
 cause and cutting repeat scrap across the next six parts.
 
-Every station along the assembly line runs a Fanuc-style 6-axis
-articulated manipulator solved across five real Fanuc OEM spec families
-(`R-2000iC/210F`, `M-710iC/50`, `M-410iC/185`, `P-250iB/15`, and
-`LR Mate 200iD`) with per-family Denavit–Hartenberg dimensions
-(`D1/A1/A2/A3/D4/D6`), closed-form Pieper inverse kinematics, dual-branch
-spherical wrist selection with Damped Least-Squares (DLS) singularity
+Every station along the assembly line runs a Fanuc articulated
+manipulator solved across **six real Fanuc OEM spec families**
+(`R-2000iC/210F`, `M-710iC/50`, `M-410iC/185`, `P-250iB/15`,
+`LR Mate 200iD`, and the `CRX-10iA/L` collaborative cobot) using
+published OEM Denavit–Hartenberg dimensions (`D1/A1/A2/A3/D4/D6`),
+reach envelopes, base footprints, ISO 9409-1 adapter flanges, and
+per-joint speed (`wMax`) and acceleration (`aMax`) limits. Kinematics
+combine closed-form Pieper inverse kinematics, dual-branch spherical
+wrist selection with Damped Least-Squares (DLS) wrist singularity
 avoidance inside `|sin(q5)| < 0.14` (~8°), mechanical J4–J6 bevel-gear
-wrist coupling (`k45/k46/k56`), per-family joint soft-limit clamping,
-and SKU + EOAT payload/inertia dynamics coupled directly into cycle
-slew time (`Δt`), static gravity vs. dynamic inertial J2 torque (`Nm`),
-and RMS servo amplifier `I²t` thermal utilization. Adjacent overlapping
-cells enforce live **Fanuc Dual Check Safety (DCS) Space Check**
-interference interlocks (`Z01–Z09` boundaries on the Process Line and
-`DCS CPC` Cartesian plane in Plan X–Y). Mechanical CAD details include
-chamfered floor baseplates with anchor bolts, J1 slewing turntables with
-live yaw cursors, cast-ribbed J2 counterbalance housings with engraved
-mastering witness verniers, hydraulic counterbalance cylinders, sculpted
-cast upper arms, rear-mounted J3 elbow servo packs (and MIG wire-feed
-drive spools on `WELD`), brass dress-pack strain-relief glands,
-corrugated cable bundles with secondary sway, and process-specific end
-effectors (MIG torch with ballistic sparks, water-cooled brass fiber
-laser head, 3-port HVLP spray gun, Atlas Copco nutrunner with reaction
-bar and live OK/NOK halo, optical head, or 2-jaw gripper). Perimeter
-safety guarding, 3-lens stack-light towers, workholding fixtures, baked
+wrist coupling (`k45/k46/k56`), 4-axis parallel-link mechanical wrist
+leveling (`J5 = -(J2 + J3)`) on `M-410iC/185`, per-family joint
+soft-limit clamping, and SKU + EOAT payload/inertia dynamics coupled
+directly into cycle slew time (`Δt`), static gravity vs. dynamic
+inertial J2 torque (`Nm`), and RMS servo amplifier `I²t` thermal
+utilization. Adjacent overlapping cells enforce live **Fanuc Dual Check
+Safety (DCS) Space Check** interference interlocks (`Z01–Z09`
+boundaries on the Process Line and `DCS CPC` Cartesian plane in Plan
+X–Y). Mechanical CAD fidelity covers each family's signature hardware:
+
+- **`R-2000iC/210F`** (`210 kg`, `2,655 mm`, 6-axis, `1,090 kg`, `ISO 9409-1-160-6-M12`): chamfered 8-bolt heavy pedestal with floor oil/wear grime, live 2-pin articulating **J2 nitrogen gas-spring balancer cylinder & chrome piston rod** tracking J2 angle every frame, recessed-ribbed cast J2/J3 housings, rear J3 counterweight & triple J3/J4/J5 servo pack, clamped flexing cable dresspack, and hollow wrist with black rubber bellows.
+- **`M-710iC/50`** (`50 kg`, `2,050 mm`, 6-axis, `560 kg`, `ISO 9409-1-100-6-M8`): compact bolted base, slim cast J2/J3 housings, twin inline rear J4/J5 drive motors, dual-clamped flexing corrugated dresspack, and hollow wrist with rubber bellows.
+- **`M-410iC/185`** (`185 kg`, `3,143 mm`, 4-axis parallel-link palletizer, `1,600 kg`, `ISO 9409-1-160-6-M12`): wide 840 mm 8-bolt pedestal, rear J3 base drive servo, live animated dual parallel stabilizer truss, cast elbow bellcrank rocker, and upper leveling tie-rod holding the hollow J4 wrist vertical (`J4 LINK · J5 0°`).
+- **`P-250iB/15`** (`15 kg`, `2,800 mm`, 6-axis paint, `530 kg`, `ISO 9409-1-63-4-M6`): ATEX Class I Div 1 pressurized purge box, sealed rounded explosion-proof motor shrouds, pleated black rubber bellows at J2/J3/wrist, and signature bent 3-roll offset hollow paint wrist.
+- **`LR Mate 200iD`** (`7 kg`, `717 mm`, 6-axis compact, `25 kg`, `ISO 9409-1-31.5-4-M5`): true compact tabletop proportions on a bolted machined aluminum riser, rounded die-cast elbow dome, and internal air/Ethernet routing.
+- **`CRX-10iA/L`** (`10 kg`, `1,418 mm`, 6-axis cobot, `40 kg`, `ISO 9409-1-50-4-M6`): smooth pinch-free matte white cylindrical tubes, concentric sage-green collars with soft glowing LED status rings, rounded dome joints, and sweeping offset wrist.
+
+Shared material and detail craft includes a procedural studio PMREM
+environment map for subtle metallic specular response, procedural
+cast-iron micro-roughness variation on muted Fanuc ochre and gunmetal
+housings, machined aluminum ISO 9409 flanges and dresspack saddle
+clamps, black rubber bellows, faint pedestal base grime, and a shared
+512×512 vector decal atlas (ISO 7010 robot safety warning triangle,
+`+J2/-J2` & `+J3/-J3` axis-direction arrows, anodized spec ID plate,
+and `0° WITNESS` zero mark — zero branded logos). Perimeter safety
+guarding, 3-lens stack-light towers, workholding fixtures, baked
 skylight/gantry busway lighting, an ambient 5-ton overhead bridge crane
 trolley, and a GPU-tiled cylindrical steel roller conveyor ground the
 line.
@@ -150,26 +162,35 @@ DCS Space Check engine (`robotCellTelemetry().q`):
 
 Camera controls support damped mouse orbit/pan/zoom, Android touch
 1-finger orbit and 2-finger pinch-zoom/pan, preset views (`Overview`,
-`Isometric`, `Close-Up`, `Plan`, `Orbit`), smooth camera fly-to on
-station/robot selection, priority-sorted screen-space floating callouts
-with de-collision and dynamic edge clamping, and high-resolution
-`1960×1260` 3D PNG export (`line-3d_seed-NNNN.png`).
+`Isometric`, `Close-Up`, `Plan`, `Inspect`, `Orbit`), **Hero Robot
+Inspection Mode** (tap any robot directly, click `Inspect`, or jump
+between all 6 Fanuc families via quick-select pills to open an
+unobstructed hero turntable close-up with automatic booth-roof cutaway
+and live OEM spec card showing model, controller, payload, reach, axes,
+repeatability, mass, ISO 9409 flange, hardware signature, and live
+J1–J6 angles; docks cleanly below the 3D viewport on phones so the
+robot render stays 100% unobstructed), priority-sorted screen-space
+floating callouts with de-collision and dynamic edge clamping, and
+high-resolution `1960×1260` 3D PNG export (`line-3d_seed-NNNN.png`).
 
-For smooth mobile review on phones (benchmarked under both standard
-and **4× CPU-throttled** Android `412×915` DPR 2 viewports), the 3D
-scene collapses all 10 stations' static machinery into a handful of
-merged multi-primitive `BufferGeometry` batches (`mergePrimGeos`),
-merges robot link castings per axis (`~8` draw calls per articulated
-arm), batches repeated hardware and sparks into `InstancedMesh` pools,
-pre-merges BIW unibody geometry into 2 indexed meshes, culls fine
-detail (`detailLodGroup`) at far mobile zoom distances, caps pixel
-ratio (`1.5×` mobile / `2×` desktop), updates mobile shadow maps on a
-3-frame cadence, skips roller uploads when stopped, and pauses when
-scrolled out of view. The 2D canvas fallback likewise uses flat
-architectural cel-shading, baked offscreen backdrops (`bayBgCanvas`,
-`rzBgCanvas`, `xyBgCanvas`), GPU-tiled rollers, memoized static
-idle/fault IK poses, 10 Hz dirty-checked DOM gauge syncs, and
-background-tab pause.
+For smooth mobile review on phones (benchmarked on Android `412×915`
+DPR 2 at `2.96 ms` avg / `5.7 ms` p95 overview with `293` draw calls,
+`0.94–2.02 ms` avg / `4.7–6.1 ms` p95 in hero inspection across all 6
+models, and `5.09 ms` avg under **4× CPU throttling**), the 3D scene
+collapses all 10 stations' static machinery into a handful of merged
+multi-primitive `BufferGeometry` batches (`mergePrimGeos`), uses
+3-tier model LOD (hiding hero anchor bolts, vector decals, bellows
+rings, ISO flange bolt rings, and base grime at overview, and culling
+mid-detail flex/ATC parts on mobile overview while isolating and
+revealing full hero detail during Hero Inspection Mode), batches
+repeated hardware and sparks into `InstancedMesh` pools, pre-merges BIW
+unibody geometry into 2 indexed meshes, caps pixel ratio (`1.5×` mobile
+/ `2×` desktop), updates mobile shadow maps on a 3-frame cadence, skips
+roller uploads when stopped, and pauses when scrolled out of view. The
+2D canvas fallback likewise uses flat architectural cel-shading, baked
+offscreen backdrops (`bayBgCanvas`, `rzBgCanvas`, `xyBgCanvas`),
+GPU-tiled rollers, memoized static idle/fault IK poses, 10 Hz
+dirty-checked DOM gauge syncs, and background-tab pause.
 
 Demand sets the takt. The slowest live station is the constraint; a
 due safety or power failure, a crew repair, or an active Andon

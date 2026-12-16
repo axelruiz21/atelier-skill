@@ -173,19 +173,33 @@ robot render stays 100% unobstructed), priority-sorted screen-space
 floating callouts with de-collision and dynamic edge clamping, and
 high-resolution `1960×1260` 3D PNG export (`line-3d_seed-NNNN.png`).
 
-For smooth mobile review on phones (benchmarked on Android `412×915`
-DPR 2 at `2.96 ms` avg / `5.7 ms` p95 overview with `293` draw calls,
-`0.94–2.02 ms` avg / `4.7–6.1 ms` p95 in hero inspection across all 6
-models, and `5.09 ms` avg under **4× CPU throttling**), the 3D scene
-collapses all 10 stations' static machinery into a handful of merged
-multi-primitive `BufferGeometry` batches (`mergePrimGeos`), uses
-3-tier model LOD (hiding hero anchor bolts, vector decals, bellows
-rings, ISO flange bolt rings, and base grime at overview, and culling
-mid-detail flex/ATC parts on mobile overview while isolating and
-revealing full hero detail during Hero Inspection Mode), batches
-repeated hardware and sparks into `InstancedMesh` pools, pre-merges BIW
-unibody geometry into 2 indexed meshes, caps pixel ratio (`1.5×` mobile
-/ `2×` desktop), updates mobile shadow maps on a 3-frame cadence, skips
+Camera presets now include **Walk** (first-person aisle walkthrough
+with bob/sway) and **Cinema** (handheld dolly drift with depth of
+field). Desktop HQ post (`HQ` toggle) adds screen-space AO, sparse
+emissive bloom, and cinematic DoF on top of AgX tone mapping, soft
+PCF shadows, Exp2 atmospheric haze, and a cooler 5600K high-bay PMREM
+environment; mobile stays single-pass with baked floor AO/grime and
+quality-tier culls (no live shadows at far overview, process FX and
+floor-life props culled).
+
+Surfaces and process detail cover sealed epoxy concrete with expansion
+joints, tire marks, aisle wear and drain grates; brushed/galvanized
+steel and T-slot aluminum guarding; clearcoat Fanuc ochre with cast
+normals; αi-series motor/gearbox silhouettes; catenary dresspack sag;
+bellows compression; R-30iB cabinet doors/vents/fan grille and teach
+pendant cable; physics sparks with gravity/bounce; extraction smoke;
+cooling kerf glow; weld/plasma flash lights; fixture clamp actuation;
+spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
+(bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
+
+For smooth mobile review on phones (Phase 7 Android `412×915` DPR 2
+overview **`1.7 ms` avg / `7.4 ms` p95** with `303` draw calls; hero
+inspect `~1.9–7.4 ms` p95; **`5.27 ms` avg** under **4× CPU
+throttling**), the 3D scene collapses static machinery into merged
+`BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
+mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
+pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile
+shadow maps on a 3-frame cadence (disabled at far overview), skips
 roller uploads when stopped, and pauses when scrolled out of view. The
 2D canvas fallback likewise uses flat architectural cel-shading, baked
 offscreen backdrops (`bayBgCanvas`, `rzBgCanvas`, `xyBgCanvas`),

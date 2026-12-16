@@ -8989,7 +8989,7 @@ else boot();
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
         firstAid:  new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.42, metalness: 0.08 }),
-        toteSlate: new THREE.MeshStandardMaterial({ color: 0x505a65, roughness: 0.54, metalness: 0.16 }),
+        toteBin: new THREE.MeshStandardMaterial({ color: 0x505a65, roughness: 0.54, metalness: 0.16 }),
         skuA:      new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.30, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.70 }),
         skuB:      new THREE.MeshStandardMaterial({ color: 0x8994a1, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64 }),
         skuC:      new THREE.MeshStandardMaterial({ color: 0xdad4c6, roughness: 0.42, metalness: 0.38 }),
@@ -10409,10 +10409,10 @@ else boot();
             lifeBatch.add('slate',     { t: 'cylLow', sx: 0.04, sy: 0.92, sz: 0.04, px: px + (idx === 0 ? -0.48 : 0.48), py: 0.72, pz: pjZ, rz: idx === 0 ? 0.18 : -0.18 });
             const tx = px + (idx === 0 ? 0.05 : -0.05);
             lifeBatch.add('slateDark', { sx: 0.82, sy: 0.08, sz: 0.64, px: tx, py: 0.12, pz: pjZ });
-            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ - 0.15 });
-            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx + 0.19, py: 0.28, pz: pjZ - 0.15 });
-            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ + 0.15 });
-            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.53, pz: pjZ - 0.15 });
+            lifeBatch.add('toteBin', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ - 0.15 });
+            lifeBatch.add('toteBin', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx + 0.19, py: 0.28, pz: pjZ - 0.15 });
+            lifeBatch.add('toteBin', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ + 0.15 });
+            lifeBatch.add('toteBin', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.53, pz: pjZ - 0.15 });
         });
         lifeBatch.flush(detailLodGroup, false);
 

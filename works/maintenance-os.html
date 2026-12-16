@@ -300,6 +300,7 @@
         }
         .hud3d-grp::-webkit-scrollbar { display: none; }
         .hud3d-btn { font-size: 8.5px; padding: 5px 7px; min-height: 30px; white-space: nowrap; flex-shrink: 0; }
+        .hud3d-btn.d-only-btn { display: none; }
         .hud3d-top .hud3d-stat { display: none; }
         .hud3d-bot { bottom: 6px; left: 6px; right: 6px; gap: 4px; }
         .hud3d-hint { font-size: 8px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -978,8 +979,11 @@
                         <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
                         <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
                         <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
+                        <button type="button" class="hud3d-btn" data-cam="walk" title="First-person aisle walkthrough (WASD / drag look)">Walk</button>
+                        <button type="button" class="hud3d-btn" data-cam="cine" title="Cinematic handheld dolly with depth of field">Cinema</button>
                         <button type="button" class="hud3d-btn" id="btnInspectRobot" aria-pressed="false" title="Hero turntable inspection & OEM spec card">Inspect</button>
                         <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
+                        <button type="button" class="hud3d-btn d-only-btn is-on" id="btnHqFx" aria-pressed="true" title="Desktop HQ: SSAO, subtle emissive bloom & cinematic depth of field">HQ</button>
                     </div>
                     <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
                 </div>
@@ -8197,6 +8201,7 @@ else boot();
     const btnMode2d = document.getElementById('btnMode2d');
     const btnOrbit3d = document.getElementById('btnOrbit3d');
     const btnInspectRobot = document.getElementById('btnInspectRobot');
+    const btnHqFx = document.getElementById('btnHqFx');
     const specCard = document.getElementById('robotSpecCard');
     const rscEyebrow = document.getElementById('rscEyebrow');
     const rscModel = document.getElementById('rscModel');
@@ -8257,74 +8262,266 @@ else boot();
         return;
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.AgXToneMapping !== undefined ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+    /* Quality tier auto-detection: mobile uses lean baked AO & crisp shadows; desktop enables HQ SSAO + Bloom + DoF */
+    const USE_PHYS = !isMobile();
+    let hqEnabled = !isMobile();
+    if (btnHqFx) {
+        btnHqFx.classList.toggle('is-on', hqEnabled);
+        btnHqFx.setAttribute('aria-pressed', hqEnabled ? 'true' : 'false');
+    }
+
     const scene = new THREE.Scene();
-    const BG_COL = 0xefeae0;
+    const BG_COL = 0xede9e1;
     scene.background = new THREE.Color(BG_COL);
-    scene.fog = new THREE.Fog(BG_COL, 34, 92);
+    scene.fog = new THREE.FogExp2(BG_COL, 0.0105);
 
-    const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 160);
+    const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 150);
 
-    /* ---- Architectural Soft Skylight + Rim Lighting ---- */
-    const hemi = new THREE.HemisphereLight(0xfffdf8, 0xd4cdc0, 1.32);
+    /* ---- Physically Based High-Bay Factory Lighting (Cooler 5600K LED + Skylight Bounce + Soft PCF Shadows) ---- */
+    const hemi = new THREE.HemisphereLight(0xf3f7fc, 0xc7c1b5, 1.16);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff7ea, 1.48);
-    sun.position.set(16, 28, 18);
+    const sun = new THREE.DirectionalLight(0xfffaf0, 1.62);
+    sun.position.set(14, 28, 16);
     sun.castShadow = true;
     const shSize = isMobile() ? 1024 : 2048;
     sun.shadow.mapSize.set(shSize, shSize);
-    sun.shadow.camera.near = 4;
-    sun.shadow.camera.far = 84;
-    sun.shadow.camera.left = -28;
-    sun.shadow.camera.right = 28;
-    sun.shadow.camera.top = 15;
-    sun.shadow.camera.bottom = -15;
-    sun.shadow.bias = -0.00045;
-    sun.shadow.normalBias = 0.026;
+    sun.shadow.camera.near = 5;
+    sun.shadow.camera.far = 76;
+    sun.shadow.camera.left = -25;
+    sun.shadow.camera.right = 25;
+    sun.shadow.camera.top = 13;
+    sun.shadow.camera.bottom = -13;
+    sun.shadow.bias = -0.00038;
+    sun.shadow.normalBias = 0.022;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xdce6f0, 0.58);
-    rim.position.set(-18, 14, -15);
+    const rim = new THREE.DirectionalLight(0xc5d9ee, 0.72);
+    rim.position.set(-18, 15, -14);
     scene.add(rim);
 
-    /* Subtle Procedural Architectural Studio Environment Map (PMREM) for Realistic Machined Metal & Cast Paint */
+    /* Dynamic Weld & Plasma Arc Flicker PointLights casting live light onto robot arms, BIW steel & epoxy floor! */
+    const flashPlasma = new THREE.PointLight(0x88f2ff, 0, 7.2, 2.0);
+    const flashWeld   = new THREE.PointLight(0xffbd66, 0, 7.2, 2.0);
+    scene.add(flashPlasma, flashWeld);
+
+    /* High-Bay Factory PMREM Studio Environment Map (Linear 5600K LED High-Bay Strips + Skylight & Floor Bounce) */
     try {
         const pmrem = new THREE.PMREMGenerator(renderer);
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0xe6e0d5);
-        const skyPanel = new THREE.Mesh(
-            new THREE.PlaneGeometry(18, 18),
-            new THREE.MeshBasicMaterial({ color: 0xfffaf0, side: THREE.DoubleSide })
-        );
-        skyPanel.position.set(0, 7, 0); skyPanel.rotation.x = Math.PI / 2;
-        envScene.add(skyPanel);
+        envScene.background = new THREE.Color(0xdcd9d1);
+        /* Six linear 5600K LED high-bay light fixtures overhead for realistic specular streaks on clearcoat & brushed steel */
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff, side: THREE.DoubleSide });
+        for (let lx = -10; lx <= 10; lx += 4) {
+            const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 14), ledMat);
+            strip.position.set(lx, 7.2, 0);
+            strip.rotation.x = Math.PI / 2;
+            envScene.add(strip);
+        }
+        /* Warm clerestory skylight bounce band along front bay wall */
         const warmKey = new THREE.Mesh(
-            new THREE.PlaneGeometry(10, 6),
-            new THREE.MeshBasicMaterial({ color: 0xfff3dc, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(16, 4.5),
+            new THREE.MeshBasicMaterial({ color: 0xfff3de, side: THREE.DoubleSide })
         );
-        warmKey.position.set(7, 3.5, 6); warmKey.lookAt(0, 0, 0);
+        warmKey.position.set(4, 4.2, 9); warmKey.lookAt(0, 0, 0);
         envScene.add(warmKey);
+        /* Cool industrial daylight fill from north bay */
         const coolBounce = new THREE.Mesh(
-            new THREE.PlaneGeometry(12, 6),
-            new THREE.MeshBasicMaterial({ color: 0xcbd7e4, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(16, 5),
+            new THREE.MeshBasicMaterial({ color: 0xbfd1e4, side: THREE.DoubleSide })
         );
-        coolBounce.position.set(-7, 2.8, -5); coolBounce.lookAt(0, 0, 0);
+        coolBounce.position.set(-6, 3.2, -8); coolBounce.lookAt(0, 0, 0);
         envScene.add(coolBounce);
+        /* Sealed epoxy concrete floor bounce */
         const floorBounce = new THREE.Mesh(
-            new THREE.PlaneGeometry(20, 20),
-            new THREE.MeshBasicMaterial({ color: 0xbcb5a8, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xb6b0a4, side: THREE.DoubleSide })
         );
         floorBounce.position.set(0, -4, 0); floorBounce.rotation.x = -Math.PI / 2;
         envScene.add(floorBounce);
-        scene.environment = pmrem.fromScene(envScene, 0.032).texture;
-        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.52;
+        scene.environment = pmrem.fromScene(envScene, 0.028).texture;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.62;
         pmrem.dispose();
     } catch (_) {}
+
+    /* ---- Desktop-Only Custom WebGL2 Multi-Pass Post-Processing (Depth SSAO + Subtle Emissive Bloom + Cinematic DoF) ---- */
+    const postFx = (() => {
+        const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const quadGeo = new THREE.PlaneGeometry(2, 2);
+        let rtScene = null, rtBloomA = null, rtBloomB = null, pw = 0, ph = 0;
+
+        const bloomExtractMat = new THREE.ShaderMaterial({
+            uniforms: { tDiffuse: { value: null }, uThresh: { value: 0.92 } },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+            fragmentShader: `
+                uniform sampler2D tDiffuse; uniform float uThresh; varying vec2 vUv;
+                void main(){
+                    vec3 c = texture2D(tDiffuse, vUv).rgb;
+                    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+                    float k = smoothstep(uThresh, uThresh + 0.35, l);
+                    gl_FragColor = vec4(min(c * k, vec3(2.2)), 1.0);
+                }`,
+            depthTest: false, depthWrite: false, toneMapped: false,
+        });
+
+        const blurMat = new THREE.ShaderMaterial({
+            uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uRes: { value: new THREE.Vector2(1, 1) } },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+            fragmentShader: `
+                uniform sampler2D tDiffuse; uniform vec2 uDir; uniform vec2 uRes; varying vec2 vUv;
+                void main(){
+                    vec2 stepUv = uDir / uRes;
+                    vec3 s = texture2D(tDiffuse, vUv).rgb * 0.227027;
+                    s += (texture2D(tDiffuse, vUv + stepUv * 1.3846).rgb + texture2D(tDiffuse, vUv - stepUv * 1.3846).rgb) * 0.316216;
+                    s += (texture2D(tDiffuse, vUv + stepUv * 3.2308).rgb + texture2D(tDiffuse, vUv - stepUv * 3.2308).rgb) * 0.070270;
+                    gl_FragColor = vec4(s, 1.0);
+                }`,
+            depthTest: false, depthWrite: false, toneMapped: false,
+        });
+
+        const compMat = new THREE.ShaderMaterial({
+            uniforms: {
+                tDiffuse: { value: null },
+                tDepth:   { value: null },
+                tBloom:   { value: null },
+                uRes:     { value: new THREE.Vector2(1, 1) },
+                uNear:    { value: 0.15 },
+                uFar:     { value: 150.0 },
+                uAoAmt:   { value: 0.24 },
+                uBloomAmt:{ value: 0.24 },
+                uDofAmt:  { value: 0.0 },
+                uFocusZ:  { value: 7.5 },
+            },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+            fragmentShader: `
+                uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform sampler2D tBloom;
+                uniform vec2 uRes; uniform float uNear; uniform float uFar;
+                uniform float uAoAmt; uniform float uBloomAmt; uniform float uDofAmt; uniform float uFocusZ;
+                varying vec2 vUv;
+                float linDepth(vec2 uv){
+                    float z = texture2D(tDepth, clamp(uv, 0.001, 0.999)).x;
+                    float ndc = z * 2.0 - 1.0;
+                    return (2.0 * uNear * uFar) / max(0.0001, (uFar + uNear - ndc * (uFar - uNear)));
+                }
+                void main(){
+                    vec2 px = 1.0 / uRes;
+                    vec3 col = texture2D(tDiffuse, vUv).rgb;
+                    float d0 = linDepth(vUv);
+
+                    /* Optional Cinematic Depth of Field (CoC-weighted 8-tap disc blur) */
+                    if (uDofAmt > 0.01) {
+                        float coc = clamp(abs(d0 - uFocusZ) / max(3.5, uFocusZ * 0.65), 0.0, 1.0) * uDofAmt * 3.6;
+                        if (coc > 0.25) {
+                            vec3 acc = col * 0.20;
+                            float wsum = 0.20;
+                            for (int i = 0; i < 8; i++) {
+                                float ang = float(i) * 0.785398 + 0.3;
+                                vec2 off = vec2(cos(ang), sin(ang)) * px * coc;
+                                acc += texture2D(tDiffuse, clamp(vUv + off, 0.001, 0.999)).rgb * 0.10;
+                                wsum += 0.10;
+                            }
+                            col = acc / wsum;
+                        }
+                    }
+
+                    /* Screen-Space Ambient Occlusion (8-tap depth-horizon crease darkening, distance-faded) */
+                    float ao = 1.0;
+                    if (uAoAmt > 0.01 && d0 < 48.0) {
+                        float occ = 0.0;
+                        float rad = clamp(18.0 / max(1.8, d0), 2.0, 7.5);
+                        for (int i = 0; i < 8; i++) {
+                            float ang = float(i) * 0.785398 + fract(sin(dot(vUv * 400.0, vec2(12.9898,78.233))) * 43758.5453) * 0.6;
+                            vec2 off = vec2(cos(ang), sin(ang)) * px * rad;
+                            float ds = linDepth(vUv + off);
+                            float diff = d0 - ds;
+                            if (diff > 0.035 && diff < 1.15) {
+                                occ += smoothstep(0.035, 0.42, diff) * (1.0 - smoothstep(0.55, 1.15, diff));
+                            }
+                        }
+                        float distFade = 1.0 - smoothstep(26.0, 48.0, d0);
+                        ao = 1.0 - clamp((occ / 8.0) * uAoAmt * 1.85 * distFade, 0.0, 0.34);
+                    }
+
+                    vec3 bloom = texture2D(tBloom, vUv).rgb * uBloomAmt;
+                    float vig = 1.0 - uDofAmt * 0.14 * dot(vUv - 0.5, vUv - 0.5) * 2.2;
+                    gl_FragColor = vec4((col * ao + bloom) * vig, 1.0);
+                    #include <tonemapping_fragment>
+                    #include <colorspace_fragment>
+                }`,
+            depthTest: false, depthWrite: false, toneMapped: true,
+        });
+
+        const sExt = new THREE.Scene(); sExt.add(new THREE.Mesh(quadGeo, bloomExtractMat));
+        const sBlr = new THREE.Scene(); sBlr.add(new THREE.Mesh(quadGeo, blurMat));
+        const sCmp = new THREE.Scene(); sCmp.add(new THREE.Mesh(quadGeo, compMat));
+
+        function ensure(w, h) {
+            if (pw === w && ph === h && rtScene) return;
+            pw = w; ph = h;
+            if (rtScene) rtScene.dispose();
+            if (rtBloomA) rtBloomA.dispose();
+            if (rtBloomB) rtBloomB.dispose();
+            const isWebGL2 = renderer.capabilities.isWebGL2;
+            const rtType = isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType;
+            rtScene = new THREE.WebGLRenderTarget(w, h, {
+                minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+                type: rtType,
+            });
+            rtScene.depthTexture = new THREE.DepthTexture(w, h);
+            rtScene.depthTexture.type = THREE.UnsignedIntType;
+            const bw = Math.max(64, Math.floor(w * 0.5)), bh = Math.max(64, Math.floor(h * 0.5));
+            rtBloomA = new THREE.WebGLRenderTarget(bw, bh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: rtType });
+            rtBloomB = new THREE.WebGLRenderTarget(bw, bh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: rtType });
+            blurMat.uniforms.uRes.value.set(bw, bh);
+            compMat.uniforms.uRes.value.set(w, h);
+        }
+
+        let lastSceneCalls = 0, lastSceneTris = 0;
+        function render(sc, cam, dofAmt, focusZ) {
+            const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+            ensure(Math.max(1, sz.x), Math.max(1, sz.y));
+            renderer.setRenderTarget(rtScene);
+            renderer.render(sc, cam);
+            /* Capture scene-pass draw stats before post fullscreen quads overwrite renderer.info */
+            lastSceneCalls = renderer.info.render.calls;
+            lastSceneTris = renderer.info.render.triangles;
+
+            /* Half-res Emissive Bloom Extract + Separable Gaussian Blur */
+            bloomExtractMat.uniforms.tDiffuse.value = rtScene.texture;
+            renderer.setRenderTarget(rtBloomA);
+            renderer.render(sExt, quadCam);
+
+            blurMat.uniforms.tDiffuse.value = rtBloomA.texture;
+            blurMat.uniforms.uDir.value.set(1.4, 0);
+            renderer.setRenderTarget(rtBloomB);
+            renderer.render(sBlr, quadCam);
+
+            blurMat.uniforms.tDiffuse.value = rtBloomB.texture;
+            blurMat.uniforms.uDir.value.set(0, 1.4);
+            renderer.setRenderTarget(rtBloomA);
+            renderer.render(sBlr, quadCam);
+
+            /* Final Screen Composite with Depth SSAO + Bloom + Optional Cinematic DoF */
+            compMat.uniforms.tDiffuse.value = rtScene.texture;
+            compMat.uniforms.tDepth.value = rtScene.depthTexture;
+            compMat.uniforms.tBloom.value = rtBloomA.texture;
+            compMat.uniforms.uNear.value = cam.near;
+            compMat.uniforms.uFar.value = cam.far;
+            compMat.uniforms.uDofAmt.value = dofAmt || 0;
+            compMat.uniforms.uFocusZ.value = focusZ || 7.5;
+            renderer.setRenderTarget(null);
+            renderer.render(sCmp, quadCam);
+        }
+        return {
+            render,
+            getSceneStats: () => ({ calls: lastSceneCalls, tris: lastSceneTris }),
+        };
+    })();
 
     /* ---- Procedural Architectural & Industrial Surface Textures (Baked Once) ---- */
     function makeCastRoughnessMap() {
@@ -8453,32 +8650,197 @@ else boot();
         tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
         return tex;
     }
+    function makeCastNormalMap() {
+        const S = 128;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const g = c.getContext('2d');
+        const img = g.createImageData(S, S);
+        const h = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) {
+            for (let x = 0; x < S; x++) {
+                const n1 = Math.sin(x * 0.47 + y * 0.23) * Math.cos(y * 0.51 - x * 0.19);
+                const n2 = Math.sin((x * 13 + y * 29) * 0.37) * 0.45;
+                const n3 = (((x * 73 + y * 139) % 31) / 31 - 0.5) * 0.65;
+                h[y * S + x] = n1 * 0.35 + n2 * 0.30 + n3 * 0.35;
+            }
+        }
+        for (let y = 0; y < S; y++) {
+            for (let x = 0; x < S; x++) {
+                const dx = h[y * S + ((x + 1) & 127)] - h[y * S + ((x + 127) & 127)];
+                const dy = h[((y + 1) & 127) * S + x] - h[((y + 127) & 127) * S + x];
+                const idx = (y * S + x) * 4;
+                img.data[idx]     = Math.max(0, Math.min(255, Math.round(128 - dx * 44)));
+                img.data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 - dy * 44)));
+                img.data[idx + 2] = 248;
+                img.data[idx + 3] = 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+    }
+
+    function makeBrushedSteelTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#585858';
+        g.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y++) {
+            const v = 64 + ((y * 37) % 48);
+            g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+            g.fillRect(0, y, 128, 1);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 4);
+        return tex;
+    }
+
+    function makeGalvTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#b4bcc4';
+        g.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 160; i++) {
+            const x = (i * 47) % 128, y = (i * 83) % 128;
+            const w = 6 + (i % 10), h = 5 + ((i * 3) % 9);
+            const v = 162 + ((i * 19) % 44);
+            g.fillStyle = 'rgb(' + v + ',' + (v + 4) + ',' + (v + 9) + ')';
+            g.fillRect(x, y, w, h);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 2);
+        return tex;
+    }
+
+    function makeTslotTex() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#c5ccd4';
+        g.fillRect(0, 0, 64, 64);
+        /* Crisp dark center T-slot channel + chamfer edge highlight */
+        g.fillStyle = '#38404a';
+        g.fillRect(24, 0, 16, 64);
+        g.fillStyle = '#e0e6ec';
+        g.fillRect(21, 0, 3, 64);
+        g.fillRect(40, 0, 3, 64);
+        g.fillStyle = '#9aa3ae';
+        g.fillRect(0, 0, 4, 64);
+        g.fillRect(60, 0, 4, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    function makeSmokeTex() {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(48, 48, 4, 48, 48, 46);
+        gr.addColorStop(0, 'rgba(215,218,224,0.62)');
+        gr.addColorStop(0.45, 'rgba(195,200,208,0.28)');
+        gr.addColorStop(1, 'rgba(180,186,196,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 96, 96);
+        return new THREE.CanvasTexture(c);
+    }
+
     function makeFloorTexture() {
         const c = document.createElement('canvas');
         c.width = 1024; c.height = 512;
         const g = c.getContext('2d');
-        g.fillStyle = '#ebe6dc';
+        /* Sealed satin epoxy concrete base (restrained archival neutral) */
+        g.fillStyle = '#eae6dd';
         g.fillRect(0, 0, 1024, 512);
-        /* Subtle honed concrete aggregate noise */
+        /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
+        for (let i = 0; i < 48; i++) {
+            const cx = (i * 173) % 1024, cy = (i * 97) % 512, r = 36 + (i % 55);
+            const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
+            gr.addColorStop(0, i % 2 === 0 ? 'rgba(255,253,248,0.08)' : 'rgba(115,110,102,0.045)');
+            gr.addColorStop(1, 'rgba(234,230,221,0)');
+            g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+        }
         g.fillStyle = 'rgba(24,27,31,0.022)';
-        for (let i = 0; i < 650; i++) {
+        for (let i = 0; i < 750; i++) {
             const x = ((i * 197) % 1024), y = ((i * 353) % 512);
             g.fillRect(x, y, 2, 2);
         }
-        /* Architectural concrete slab expansion joints */
-        g.strokeStyle = 'rgba(130,124,112,0.28)';
+        /* Baked soft bay ambient occlusion along robot cell pad & conveyor pit */
+        const aoGrad = g.createLinearGradient(0, 170, 0, 360);
+        aoGrad.addColorStop(0, 'rgba(28,32,38,0)');
+        aoGrad.addColorStop(0.35, 'rgba(28,32,38,0.065)');
+        aoGrad.addColorStop(0.75, 'rgba(28,32,38,0.095)');
+        aoGrad.addColorStop(1, 'rgba(28,32,38,0)');
+        g.fillStyle = aoGrad;
+        g.fillRect(0, 170, 1024, 190);
+
+        /* Recessed darker honed concrete conveyor pit lane */
+        g.fillStyle = '#dcd7cc';
+        g.fillRect(0, 260, 1024, 86);
+        g.strokeStyle = 'rgba(72,78,86,0.34)'; g.lineWidth = 2;
+        g.strokeRect(0, 260, 1024, 86);
+
+        /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
+        g.strokeStyle = 'rgba(108,104,96,0.34)';
         g.lineWidth = 2;
         for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
         for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
-        /* Conveyor pit darker recessed concrete lane */
-        g.fillStyle = '#ded9ce';
-        g.fillRect(0, 260, 1024, 86);
-        /* Muted safety ochre walkway stripes */
-        g.fillStyle = '#c9a653';
-        g.fillRect(0, 86, 1024, 7);
-        g.fillRect(0, 424, 1024, 7);
-        /* Subtle robot zone hatch border */
-        g.strokeStyle = 'rgba(184,122,36,0.35)';
+        g.strokeStyle = 'rgba(255,253,248,0.35)'; g.lineWidth = 1;
+        for (let x = 2; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+
+        /* Subtle dark rubber forklift / AMR tire tracks along front logistics lane */
+        g.fillStyle = 'rgba(48,46,42,0.055)';
+        g.fillRect(0, 444, 1024, 10);
+        g.fillRect(0, 466, 1024, 10);
+        g.fillStyle = 'rgba(48,46,42,0.035)';
+        g.fillRect(0, 486, 1024, 8);
+        for (let tx = 14; tx < 1024; tx += 64) {
+            g.fillStyle = 'rgba(42,40,38,0.055)';
+            g.fillRect(tx, 443, 28, 3);
+            g.fillRect(tx + 18, 465, 32, 3);
+        }
+
+        /* Muted safety ochre walkway & AMR boundary stripes with realistic wear scuff marks */
+        g.fillStyle = '#c8a552';
+        g.fillRect(0, 86, 1024, 8);
+        g.fillRect(0, 420, 1024, 8);
+        g.fillRect(0, 498, 1024, 6);
+        /* Faint tire-crossing wear chips on aisle stripes */
+        g.fillStyle = '#eae6dd';
+        for (let w = 0; w < 65; w++) {
+            const wx = (w * 157 + 19) % 1020;
+            g.fillRect(wx, 420 + (w % 4), 4 + (w % 9), 3);
+            g.fillRect((wx + 310) % 1020, 86 + (w % 3), 3 + (w % 7), 3);
+        }
+
+        /* Recessed Cast-Iron Slotted Floor Drain Grates along front aisle edge */
+        for (let dx = 96; dx < 1024; dx += 256) {
+            g.fillStyle = '#474f58';
+            g.fillRect(dx - 24, 374, 48, 22);
+            g.strokeStyle = '#8b949e'; g.lineWidth = 2;
+            g.strokeRect(dx - 24, 374, 48, 22);
+            g.fillStyle = '#20252b';
+            for (let sl = -18; sl <= 18; sl += 6) g.fillRect(dx + sl - 1, 378, 3, 14);
+        }
+
+        /* Subtle painted floor logistics stencil in AMR lane */
+        g.fillStyle = 'rgba(78,84,92,0.32)';
+        g.font = '700 18px "Space Mono", monospace';
+        g.textAlign = 'center';
+        g.fillText('AMR LOGISTICS LANE  ·  KEEP CLEAR', 256, 460);
+        g.fillText('AMR LOGISTICS LANE  ·  KEEP CLEAR', 768, 460);
+
+        /* Subtle robot zone dashed boundary */
+        g.strokeStyle = 'rgba(184,122,36,0.34)';
         g.lineWidth = 3;
         g.setLineDash([12, 10]);
         g.beginPath(); g.moveTo(0, 160); g.lineTo(1024, 160); g.stroke();
@@ -8488,7 +8850,35 @@ else boot();
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.repeat.set(4, 1);
-        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+    }
+
+    function makeFloorRoughnessMap() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d');
+        /* Sealed satin epoxy sheen (~0.42 base roughness) */
+        g.fillStyle = '#6c6c6c';
+        g.fillRect(0, 0, 512, 256);
+        /* Subtle specular gloss pools from high-bay wear polishing */
+        for (let i = 0; i < 36; i++) {
+            const x = (i * 89) % 512, y = (i * 53) % 256, r = 24 + (i % 34);
+            const gr = g.createRadialGradient(x, y, 2, x, y, r);
+            gr.addColorStop(0, i % 2 === 0 ? 'rgba(72,72,72,0.5)' : 'rgba(138,138,138,0.4)');
+            gr.addColorStop(1, 'rgba(108,108,108,0)');
+            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        /* Rougher scuffed AMR tire lane & matte expansion joints */
+        g.fillStyle = '#b4b4b4';
+        g.fillRect(0, 220, 512, 20);
+        g.strokeStyle = '#dcdcdc'; g.lineWidth = 2;
+        for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+        for (let y = 0; y <= 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(4, 1);
         return tex;
     }
 
@@ -8547,60 +8937,97 @@ else boot();
 
     /* ---- Shared Architectural PBR Material Pool (Zero Per-Frame Material Allocation) ---- */
     const CAST_ROUGH_TEX = makeCastRoughnessMap();
+    const CAST_NORM_TEX  = makeCastNormalMap();
+    const BRUSH_STEEL_TEX = makeBrushedSteelTex();
+    const GALV_TEX       = makeGalvTex();
+    const TSLOT_TEX      = makeTslotTex();
+    const SMOKE_TEX      = makeSmokeTex();
+    const normScaleCast  = new THREE.Vector2(0.32, 0.32);
+
+    function makeFanucPaintMat(hex, rough, metal) {
+        if (USE_PHYS) {
+            return new THREE.MeshPhysicalMaterial({
+                color: hex, roughness: rough, roughnessMap: CAST_ROUGH_TEX,
+                normalMap: CAST_NORM_TEX, normalScale: normScaleCast,
+                metalness: metal, clearcoat: 0.46, clearcoatRoughness: 0.24,
+            });
+        }
+        return new THREE.MeshStandardMaterial({
+            color: hex, roughness: rough, roughnessMap: CAST_ROUGH_TEX,
+            normalMap: CAST_NORM_TEX, normalScale: normScaleCast, metalness: metal,
+        });
+    }
+
     const MAT = {
-        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.88, metalness: 0.04 }),
+        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.85, metalness: 0.08 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
         decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
-        archSteel: new THREE.MeshStandardMaterial({ color: 0x626b75, roughness: 0.48, metalness: 0.44 }),
-        archBeam:  new THREE.MeshStandardMaterial({ color: 0x4c545e, roughness: 0.46, metalness: 0.48 }),
-        slate:     new THREE.MeshStandardMaterial({ color: 0x49535e, roughness: 0.44, metalness: 0.50 }),
-        slateDark: new THREE.MeshStandardMaterial({ color: 0x313841, roughness: 0.50, roughnessMap: CAST_ROUGH_TEX, metalness: 0.44 }),
-        steel:     new THREE.MeshStandardMaterial({ color: 0xbcc5ce, roughness: 0.28, metalness: 0.68 }),
-        steelDark: new THREE.MeshStandardMaterial({ color: 0x858f9b, roughness: 0.36, metalness: 0.58 }),
-        alumMach:  new THREE.MeshStandardMaterial({ color: 0xd0d7df, roughness: 0.22, metalness: 0.84 }),
-        chrome:    new THREE.MeshStandardMaterial({ color: 0xe3e8ee, roughness: 0.12, metalness: 0.94 }),
-        bellows:   new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.84, roughnessMap: CAST_ROUGH_TEX, metalness: 0.06 }),
-        cabinet:   new THREE.MeshStandardMaterial({ color: 0xdedad0, roughness: 0.56, metalness: 0.10 }),
-        screen:    new THREE.MeshStandardMaterial({ color: 0x22303c, emissive: 0x1d4d66, emissiveIntensity: 0.62, roughness: 0.24 }),
-        fanucRun:  new THREE.MeshStandardMaterial({ color: 0xd2ab4c, roughness: 0.40, roughnessMap: CAST_ROUGH_TEX, metalness: 0.18 }),
-        fanucIdle: new THREE.MeshStandardMaterial({ color: 0xcab47a, roughness: 0.48, roughnessMap: CAST_ROUGH_TEX, metalness: 0.14 }),
-        fanucDer:  new THREE.MeshStandardMaterial({ color: 0xc5923d, roughness: 0.44, roughnessMap: CAST_ROUGH_TEX, metalness: 0.18 }),
-        fanucFlt:  new THREE.MeshStandardMaterial({ color: 0xb85f50, roughness: 0.46, roughnessMap: CAST_ROUGH_TEX, metalness: 0.16 }),
-        copper:    new THREE.MeshStandardMaterial({ color: 0xa4743c, roughness: 0.34, metalness: 0.70 }),
-        cable:     new THREE.MeshStandardMaterial({ color: 0x292f37, roughness: 0.78, roughnessMap: CAST_ROUGH_TEX, metalness: 0.10 }),
-        guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
-        hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.50, metalness: 0.14 }),
-        skuA:      new THREE.MeshStandardMaterial({ color: 0xc9d0d8, roughness: 0.32, metalness: 0.64 }),
-        skuB:      new THREE.MeshStandardMaterial({ color: 0x8a95a2, roughness: 0.36, metalness: 0.60 }),
-        skuC:      new THREE.MeshStandardMaterial({ color: 0xdcd6c8, roughness: 0.44, metalness: 0.36 }),
-        skuCoat:   new THREE.MeshStandardMaterial({ color: 0x718090, roughness: 0.24, metalness: 0.52 }),
+        archSteel: new THREE.MeshStandardMaterial({ color: 0x5d6670, roughness: 0.44, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.54 }),
+        archBeam:  new THREE.MeshStandardMaterial({ color: 0x48505a, roughness: 0.42, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.56 }),
+        slate:     new THREE.MeshStandardMaterial({ color: 0x46505b, roughness: 0.42, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.56 }),
+        slateDark: new THREE.MeshStandardMaterial({ color: 0x2f363f, roughness: 0.48, roughnessMap: CAST_ROUGH_TEX, normalMap: CAST_NORM_TEX, normalScale: normScaleCast, metalness: 0.48 }),
+        steel:     new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.28, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.78 }),
+        steelDark: new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
+        galv:      new THREE.MeshStandardMaterial({ map: GALV_TEX, roughness: 0.36, metalness: 0.72 }),
+        tslot:     new THREE.MeshStandardMaterial({ map: TSLOT_TEX, roughness: 0.30, metalness: 0.78 }),
+        alumMach:  new THREE.MeshStandardMaterial({ color: 0xd4dbe3, roughness: 0.22, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.86 }),
+        chrome:    new THREE.MeshStandardMaterial({ color: 0xe6ebf0, roughness: 0.10, metalness: 0.96 }),
+        bellows:   new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.86, roughnessMap: CAST_ROUGH_TEX, metalness: 0.05 }),
+        cabinet:   new THREE.MeshStandardMaterial({ color: 0xdcd8ce, roughness: 0.52, metalness: 0.14 }),
+        cabVent:   new THREE.MeshStandardMaterial({ color: 0x343b44, roughness: 0.62, metalness: 0.35 }),
+        screen:    new THREE.MeshStandardMaterial({ color: 0x1e2e3a, emissive: 0x226486, emissiveIntensity: 0.92, roughness: 0.20 }),
+        ledFixture:new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xeef5ff, emissiveIntensity: 1.55, roughness: 0.25 }),
+        fanucRun:  makeFanucPaintMat(0xd2ab4c, 0.38, 0.22),
+        fanucIdle: makeFanucPaintMat(0xcab47a, 0.46, 0.16),
+        fanucDer:  makeFanucPaintMat(0xc5923d, 0.42, 0.20),
+        fanucFlt:  makeFanucPaintMat(0xb85f50, 0.44, 0.18),
+        copper:    new THREE.MeshStandardMaterial({ color: 0xa8763e, roughness: 0.30, metalness: 0.78 }),
+        cable:     new THREE.MeshStandardMaterial({ color: 0x262c33, roughness: 0.78, roughnessMap: CAST_ROUGH_TEX, metalness: 0.10 }),
+        motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
+        guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
+        hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
+        safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
+        firstAid:  new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.42, metalness: 0.08 }),
+        toteSlate: new THREE.MeshStandardMaterial({ color: 0x505a65, roughness: 0.54, metalness: 0.16 }),
+        skuA:      new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.30, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.70 }),
+        skuB:      new THREE.MeshStandardMaterial({ color: 0x8994a1, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64 }),
+        skuC:      new THREE.MeshStandardMaterial({ color: 0xdad4c6, roughness: 0.42, metalness: 0.38 }),
+        skuCoat:   new THREE.MeshStandardMaterial({ color: 0x6e7e8e, roughness: 0.22, metalness: 0.56 }),
         lampOff:   new THREE.MeshStandardMaterial({ color: 0x525a63, roughness: 0.55, metalness: 0.18 }),
-        lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.45, roughness: 0.24 }),
-        lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.55, roughness: 0.24 }),
-        lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.75, roughness: 0.24 }),
-        arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffd27d, transparent: true, opacity: 0.94 }),
-        plasmaArc: new THREE.MeshBasicMaterial({ color: 0x92f4ff, transparent: true, opacity: 0.94 }),
-        plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xff9d47, transparent: true, opacity: 0.90 }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xffcf5a, transparent: true, opacity: 0.88 }),
-        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xf4a83a, transparent: true, opacity: 0.80 }),
+        lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.65, roughness: 0.22 }),
+        lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.75, roughness: 0.22 }),
+        lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.95, roughness: 0.22 }),
+        arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffe29c, transparent: true, opacity: 0.96 }),
+        plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.96 }),
+        plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffa84e, transparent: true, opacity: 0.94 }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xffd66b, transparent: true, opacity: 0.92 }),
+        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xf7b248, transparent: true, opacity: 0.86 }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
-        laserGlass:new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
-        cleanGlass:new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
-        cobotWhite:new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.36, metalness: 0.06 }),
-        cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.34, metalness: 0.18 }),
-        cobotLed:  new THREE.MeshStandardMaterial({ color: 0x4ca878, emissive: 0x3f9667, emissiveIntensity: 0.75, roughness: 0.24 }),
-        granite:   new THREE.MeshStandardMaterial({ color: 0x2c3238, roughness: 0.22, metalness: 0.14 }),
-        amrBody:   new THREE.MeshStandardMaterial({ color: 0xd8d4c9, roughness: 0.44, metalness: 0.16 }),
+        laserGlass:USE_PHYS
+            ? new THREE.MeshPhysicalMaterial({ color: 0x1e423a, roughness: 0.08, metalness: 0.10, clearcoat: 0.82, clearcoatRoughness: 0.08, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+            : new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.12, metalness: 0.26, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
+        cleanGlass:USE_PHYS
+            ? new THREE.MeshPhysicalMaterial({ color: 0x93a5b5, roughness: 0.07, metalness: 0.08, clearcoat: 0.85, clearcoatRoughness: 0.06, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+            : new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
+        cobotWhite:USE_PHYS
+            ? new THREE.MeshPhysicalMaterial({ color: 0xeeebe3, roughness: 0.32, metalness: 0.05, clearcoat: 0.52, clearcoatRoughness: 0.20 })
+            : new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.36, metalness: 0.06 }),
+        cobotSage: new THREE.MeshStandardMaterial({ color: 0x3b7a5a, roughness: 0.34, metalness: 0.20 }),
+        cobotLed:  new THREE.MeshStandardMaterial({ color: 0x4ca878, emissive: 0x3fa870, emissiveIntensity: 1.15, roughness: 0.22 }),
+        granite:   new THREE.MeshStandardMaterial({ color: 0x292f35, roughness: 0.18, metalness: 0.16 }),
+        amrBody:   new THREE.MeshStandardMaterial({ color: 0xd8d4c9, roughness: 0.42, metalness: 0.18 }),
         amrLidar:  new THREE.MeshBasicMaterial({ color: 0x3f9c84, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
         dcsClear:  new THREE.MeshBasicMaterial({ color: 0x525860, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
         dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }),
         focusRing: new THREE.MeshBasicMaterial({ color: 0x181b1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
         focusFlt:  new THREE.MeshBasicMaterial({ color: 0xa33226, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
-        spark:     new THREE.MeshBasicMaterial({ color: 0xffc85c }),
+        spark:     new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        smoke:     new THREE.MeshBasicMaterial({ map: SMOKE_TEX, transparent: true, opacity: 0.46, depthWrite: false, side: THREE.DoubleSide }),
+        kerfTrail: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.90 }),
     };
 
     /* Floor-painted station bay stencil texture generator (cached per station label) */
@@ -8644,6 +9071,7 @@ else boot();
     const GEO = {
         box:      new THREE.BoxGeometry(1, 1, 1),
         chamfer:  makeChamferUnitGeo(),
+        hexBolt:  new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
         cyl:      new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
         cylLow:   new THREE.CylinderGeometry(0.5, 0.5, 1, 7),
         taper:    new THREE.CylinderGeometry(0.36, 0.5, 1, 10),
@@ -8656,7 +9084,7 @@ else boot();
     };
 
     function mergePrimGeos(specs) {
-        const pos = [], norm = [], idx = [];
+        const pos = [], norm = [], uvs = [], idx = [];
         let vOff = 0;
         const m4 = new THREE.Matrix4();
         const q = new THREE.Quaternion();
@@ -8668,22 +9096,28 @@ else boot();
             const sp = specs[s];
             const src = sp.t === 'cyl' ? GEO.cyl
                 : (sp.t === 'cylLow' ? GEO.cylLow
+                : (sp.t === 'hexBolt' ? GEO.hexBolt
                 : (sp.t === 'chamfer' ? GEO.chamfer
                 : (sp.t === 'taper' ? GEO.taper
                 : (sp.t === 'dome' ? GEO.dome
-                : (sp.t === 'torus' ? GEO.torus : GEO.box)))));
+                : (sp.t === 'torus' ? GEO.torus : GEO.box))))));
             const basePos = src.attributes.position;
             const baseNorm = src.attributes.normal;
+            const baseUv = src.attributes.uv;
             const baseIdx = src.index;
             eul.set(sp.rx || 0, sp.ry || 0, sp.rz || 0);
             q.setFromEuler(eul);
             m4.compose(v3.set(sp.px || 0, sp.py || 0, sp.pz || 0), q, sc.set(sp.sx, sp.sy, sp.sz));
             nMat.getNormalMatrix(m4);
+            const uScale = Math.max(0.4, Math.min(4.0, Math.max(sp.sx, sp.sz)));
+            const vScale = Math.max(0.4, Math.min(4.0, sp.sy));
             for (let i = 0; i < basePos.count; i++) {
                 v3.fromBufferAttribute(basePos, i).applyMatrix4(m4);
                 pos.push(v3.x, v3.y, v3.z);
                 v3.fromBufferAttribute(baseNorm, i).applyMatrix3(nMat).normalize();
                 norm.push(v3.x, v3.y, v3.z);
+                if (baseUv) uvs.push(baseUv.getX(i) * uScale, baseUv.getY(i) * vScale);
+                else uvs.push(0, 0);
             }
             if (baseIdx) {
                 for (let i = 0; i < baseIdx.count; i++) idx.push(baseIdx.getX(i) + vOff);
@@ -8695,6 +9129,7 @@ else boot();
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
         g.setIndex(idx);
         return g;
     }
@@ -8967,18 +9402,78 @@ else boot();
     }
     for (let i = 0; i < MAX_PARTS; i++) partPool.push(buildSkilletPart());
 
-    /* Instanced ballistic weld & plasma sparks (1 draw call for entire line!) */
-    const MAX_SPARKS = 144;
+    /* ---- Physics-Driven Process Pools (Sparks w/ Gravity & Bounce, Extraction Smoke, Cooling Kerf Trail = 3 Draw Calls!) ---- */
+    const MAX_SPARKS = 160;
     const sparkInst = new THREE.InstancedMesh(GEO.box, MAT.spark, MAX_SPARKS);
     sparkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     sparkInst.frustumCulled = false;
+    const sparkPool = [];
+    const _cTmp = new THREE.Color();
+    for (let s = 0; s < MAX_SPARKS; s++) {
+        sparkPool.push({ alive: false, x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0.5, kind: 0 });
+        sparkInst.setColorAt(s, _cTmp.setHex(0xffd066));
+    }
+    sparkInst.instanceColor.setUsage(THREE.DynamicDrawUsage);
     scene.add(sparkInst);
+    let sparkCursor = 0;
 
-    /* Autonomous Mobile Robot (AMR / AGV) logistics fleet state */
+    function spawnSpark(x, y, z, vx, vy, vz, life, kind) {
+        const sp = sparkPool[sparkCursor];
+        sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
+        sp.alive = true; sp.x = x; sp.y = y; sp.z = z;
+        sp.vx = vx; sp.vy = vy; sp.vz = vz;
+        sp.age = 0; sp.life = life; sp.kind = kind; // 0=weld/laser amber, 1=plasma cyan-white
+    }
+
+    const MAX_SMOKE = 54;
+    const smokeInst = new THREE.InstancedMesh(GEO.plane, MAT.smoke, MAX_SMOKE);
+    smokeInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    smokeInst.frustumCulled = false;
+    const smokePool = [];
+    for (let s = 0; s < MAX_SMOKE; s++) {
+        smokePool.push({ alive: false, x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, hx: 0, hy: 3.3, hz: 0.5, age: 0, life: 1.6, sz: 0.25 });
+    }
+    scene.add(smokeInst);
+    let smokeCursor = 0;
+
+    function spawnSmoke(x, y, z, hx, hy, hz) {
+        const sm = smokePool[smokeCursor];
+        smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+        sm.alive = true; sm.x = x; sm.y = y; sm.z = z;
+        sm.vx = (Math.random() - 0.5) * 0.14;
+        sm.vy = 0.65 + Math.random() * 0.35;
+        sm.vz = (Math.random() - 0.5) * 0.14;
+        sm.hx = hx; sm.hy = hy; sm.hz = hz;
+        sm.age = 0; sm.life = 1.45 + Math.random() * 0.65;
+        sm.sz = 0.22 + Math.random() * 0.18;
+    }
+
+    const MAX_KERFS = 48;
+    const kerfTrailInst = new THREE.InstancedMesh(GEO.box, MAT.kerfTrail, MAX_KERFS);
+    kerfTrailInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    kerfTrailInst.frustumCulled = false;
+    const kerfPool = [];
+    for (let k = 0; k < MAX_KERFS; k++) {
+        kerfPool.push({ alive: false, x: 0, y: -10, z: 0, age: 0, life: 1.35, kind: 0 });
+        kerfTrailInst.setColorAt(k, _cTmp.setHex(0xffa442));
+    }
+    kerfTrailInst.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    scene.add(kerfTrailInst);
+    let kerfCursor = 0;
+
+    function spawnKerfGlow(x, y, z, kind) {
+        const kf = kerfPool[kerfCursor];
+        kerfCursor = (kerfCursor + 1) % MAX_KERFS;
+        kf.alive = true; kf.x = x; kf.y = y; kf.z = z;
+        kf.age = 0; kf.life = 1.25 + Math.random() * 0.45; kf.kind = kind;
+    }
+
+    /* Autonomous Mobile Robot (AMR / AGV) logistics fleet & overhead Andon scoreboard state */
     let amrFleet = [];
     let detailLodGroup = null;
     let enclosureCapGroup = null;
     let infeedParts = [];
+    let andonBoardTex = null, andonBoardCtx = null, lastAndonTick = -9;
 
     /* Scratch objects (zero per-frame allocations) */
     const _m4 = new THREE.Matrix4();
@@ -8993,7 +9488,7 @@ else boot();
     /* ---- Build Reusable Merged 3D EOAT Assembly + Process Effect Node ---- */
     function buildEoatMesh(kind) {
         const g = new THREE.Group();
-        let fxMesh = null, kerfMesh = null, heldMesh = null;
+        let fxMesh = null, kerfMesh = null, heldMesh = null, weldJaw = null;
         const tcp = new THREE.Vector3(0, 0.28, 0);
         const addM = (geo, mat) => {
             const m = new THREE.Mesh(geo, mat);
@@ -9056,9 +9551,14 @@ else boot();
         } else if (kind === 'servoSpot') {
             addM(EOAT_GEOS.servoSpot.frame, MAT.slate);
             addM(EOAT_GEOS.servoSpot.copper, MAT.copper);
+            /* Moving servo spot-weld upper copper electrode plunger (animates squeeze + dwell!) */
+            weldJaw = new THREE.Mesh(GEO.cylLow, MAT.copper);
+            weldJaw.scale.set(0.036, 0.14, 0.036);
+            weldJaw.position.set(0.16, 0.11, 0);
+            g.add(weldJaw);
             tcp.set(0.16, 0.18, 0);
             fxMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
-            fxMesh.scale.set(0.15, 0.15, 0.15);
+            fxMesh.scale.set(0.16, 0.16, 0.16);
             fxMesh.position.copy(tcp);
             fxMesh.visible = false;
             g.add(fxMesh);
@@ -9131,7 +9631,7 @@ else boot();
             heldMesh.visible = false;
             g.add(heldMesh);
         }
-        return { group: g, fxMesh, kerfMesh, heldMesh, tcp, kind };
+        return { group: g, fxMesh, kerfMesh, heldMesh, weldJaw, tcp, kind };
     }
 
     /* ---- Build Authentic Published-Proportion Fanuc Robot Models with 2-Tier LOD ---- */
@@ -9139,7 +9639,11 @@ else boot();
     function addBoltRingSpecs(arr, r, y, count, sz) {
         for (let b = 0; b < count; b++) {
             const ang = (b / count) * Math.PI * 2 + Math.PI / count;
-            arr.push({ t: 'cylLow', sx: sz, sy: sz * 0.75, sz: sz, px: Math.cos(ang) * r, py: y, pz: Math.sin(ang) * r });
+            /* Washer + authentic 6-sided hex bolt head */
+            arr.push(
+                { t: 'cylLow', sx: sz * 1.28, sy: sz * 0.22, sz: sz * 1.28, px: Math.cos(ang) * r, py: y - sz * 0.24, pz: Math.sin(ang) * r },
+                { t: 'hexBolt', sx: sz, sy: sz * 0.68, sz: sz, px: Math.cos(ang) * r, py: y, pz: Math.sin(ang) * r, ry: ang }
+            );
         }
     }
 
@@ -9187,6 +9691,7 @@ else boot();
         const paintable = [];
         const heroParts = [];
         const midParts = [];
+        const bellowsParts = [];
 
         const tagPick = (obj) => {
             obj.userData.roomN = roomN;
@@ -9308,14 +9813,20 @@ else boot();
                 { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz: -0.14 * bulk },
                 { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz:  0.14 * bulk }
             );
-            /* J1 vertical servo motor body + fan cover protruding from rear turret */
+            /* Fanuc αi-series J1 vertical servo motor body + square encoder cap + orange power/pulsecoder connectors */
             j1Dark.push(
-                { t: 'cyl', sx: 0.15 * bulk, sy: 0.24 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 },
-                { t: 'dome', sx: 0.15 * bulk, sy: 0.08 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.12 * bulk }
+                { t: 'chamfer', sx: 0.16 * bulk, sy: 0.24 * bulk, sz: 0.16 * bulk, px: -0.18 * bulk, py: d1 * 0.74 },
+                { sx: 0.15 * bulk, sy: 0.065 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.15 * bulk }
             );
-            /* Hero J1 slew-ring bolts + motor fin collar + cable guide clamp */
+            /* Hero J1 slew-ring hex bolts + motor mounting flange + Harting connectors */
             addBoltRingSpecs(j1AlumHero, baseW * 0.33, d1 * 0.51, 8, Math.max(0.014, 0.022 * bulk));
-            j1AlumHero.push({ t: 'cyl', sx: 0.16 * bulk, sy: 0.03, sz: 0.16 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.05 * bulk });
+            j1AlumHero.push(
+                { t: 'chamfer', sx: 0.19 * bulk, sy: 0.032, sz: 0.19 * bulk, px: -0.18 * bulk, py: d1 * 0.74 - 0.10 * bulk }
+            );
+            addMerged(j1Pivot, [
+                { sx: 0.048 * bulk, sy: 0.055 * bulk, sz: 0.042 * bulk, px: -0.27 * bulk, py: d1 * 0.78, pz: -0.04 * bulk },
+                { sx: 0.042 * bulk, sy: 0.048 * bulk, sz: 0.036 * bulk, px: -0.27 * bulk, py: d1 * 0.78, pz:  0.04 * bulk },
+            ], MAT.motorPlug, false, true);
             if (isM410) {
                 /* M-410iC Signature Rear J3 Base Drive Motor + Cast Rear Counter-Bracket */
                 j1Paint.push({ t: 'chamfer', sx: 0.30, sy: 0.34, sz: 0.36, px: -0.22, py: d1 + 0.04 });
@@ -9410,18 +9921,23 @@ else boot();
                 { t: 'cyl', sx: armW * 1.38, sy: armD * 1.45, sz: armW * 1.38, rx: Math.PI / 2 },
                 { t: 'cyl', sx: armW * 1.18, sy: armD * 1.30, sz: armW * 1.18, py: a2, rx: Math.PI / 2 }
             );
-            /* Recessed cast webbing rib + J2 servo motor housing protruding on -Z side */
+            /* Recessed cast webbing rib + Fanuc αi-series J2 servo motor housing + square encoder cap + RV gearbox flange */
             j2Dark.push(
                 { sx: armW * 0.54, sy: a2 * 0.66, sz: armD * 1.08, py: a2 * 0.48 },
-                { t: 'cyl', sx: armW * 0.95, sy: 0.22 * bulk, sz: armW * 0.95, pz: -(armD * 0.78 + 0.10 * bulk), rx: Math.PI / 2 },
-                { t: 'dome', sx: armW * 0.95, sy: 0.07 * bulk, sz: armW * 0.95, pz: -(armD * 0.78 + 0.21 * bulk), rx: Math.PI / 2 }
+                { t: 'chamfer', sx: armW * 0.96, sy: 0.24 * bulk, sz: armW * 0.96, pz: -(armD * 0.78 + 0.11 * bulk), rx: Math.PI / 2 },
+                { sx: armW * 0.88, sy: 0.07 * bulk, sz: armW * 0.88, pz: -(armD * 0.78 + 0.25 * bulk), rx: Math.PI / 2 }
             );
-            /* Hero machined reducer flange + motor cooling rings + J2 cable clamp */
+            /* Hero machined RV reducer flange + J2 motor Harting connectors + saddle clamps */
             j2AlumHero.push(
-                { t: 'cyl', sx: armW * 1.18, sy: 0.032, sz: armW * 1.18, pz: armD * 0.75, rx: Math.PI / 2 },
+                { t: 'cyl', sx: armW * 1.24, sy: 0.036, sz: armW * 1.24, pz: armD * 0.75, rx: Math.PI / 2 },
+                { t: 'cyl', sx: armW * 1.16, sy: 0.032, sz: armW * 1.16, pz: -(armD * 0.76), rx: Math.PI / 2 },
                 { t: 'chamfer', sx: armW * 1.24, sy: 0.055 * bulk, sz: armD * 1.32, py: a2 * 0.38 },
                 { t: 'chamfer', sx: armW * 1.24, sy: 0.055 * bulk, sz: armD * 1.32, py: a2 * 0.72 }
             );
+            addMerged(j2Pivot, [
+                { sx: 0.044 * bulk, sy: 0.055 * bulk, sz: 0.044 * bulk, py: armW * 0.56, pz: -(armD * 0.78 + 0.16 * bulk) },
+                { sx: 0.036 * bulk, sy: 0.045 * bulk, sz: 0.036 * bulk, px: -armW * 0.36, py: armW * 0.42, pz: -(armD * 0.78 + 0.18 * bulk) },
+            ], MAT.motorPlug, false, true);
             if (isR2000) {
                 /* J2 Balancer Upper Lug Bracket on +Z side */
                 j2Dark.push({ t: 'chamfer', sx: 0.14, sy: 0.14, sz: 0.14, px: 0.05, py: 0.38, pz: 0.17 });
@@ -9437,7 +9953,8 @@ else boot();
         addMerged(j2Pivot, j2Paint, paintMat, true, false);
         addMerged(j2Pivot, j2Dark, darkMat, false, false);
         addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
-        addMerged(j2Pivot, j2BellowsHero, MAT.bellows, false, true);
+        const j2BelM = addMerged(j2Pivot, j2BellowsHero, MAT.bellows, false, true);
+        if (j2BelM) bellowsParts.push({ mesh: j2BelM, axis: 2 });
         if (j2LedHero.length) addMerged(j2Pivot, j2LedHero, MAT.cobotLed, false, true);
 
         /* Vector Safety Warning + Axis-Direction Decals (+J2 / -J2) on Lower Arm (Hero LOD) */
@@ -9451,19 +9968,34 @@ else boot();
             ]);
         }
 
-        /* Live Flexing Corrugated Black Cable Dresspack Conduit along J2 Arm (midLod: shown in close-up & desktop) */
+        /* Live Multi-Segment Catenary Corrugated Cable Dresspack along J2 Arm with Real Sag, Bow & Twist! */
         let dressFlex = null;
         if (!isCRX && !isP250) {
             dressFlex = new THREE.Group();
-            const dR = isLRM ? 0.020 : 0.042 * bulk;
-            const dX = isLRM ? -0.068 : -0.132 * bulk;
-            const dZ = isLRM ? 0.042 : 0.095 * bulk;
-            const flexSpecs = [
-                { t: 'cylLow', sx: dR, sy: a2 * 0.36, sz: dR, px: dX - 0.025 * bulk, py: a2 * 0.16, pz: dZ, rz: -0.16 },
-                { t: 'cylLow', sx: dR, sy: a2 * 0.44, sz: dR, px: dX - 0.040 * bulk, py: a2 * 0.52, pz: dZ },
-                { t: 'cylLow', sx: dR, sy: a2 * 0.36, sz: dR, px: dX - 0.015 * bulk, py: a2 * 0.86, pz: dZ, rz: 0.18 },
-            ];
-            addMerged(dressFlex, flexSpecs, MAT.bellows, false, false);
+            const dR = isLRM ? 0.020 : 0.044 * bulk;
+            const dX = isLRM ? -0.068 : -0.135 * bulk;
+            const dZ = isLRM ? 0.042 : 0.098 * bulk;
+            const catSpecs = [];
+            const clampSpecs = [];
+            const segs = 6;
+            for (let s = 0; s < segs; s++) {
+                const t0 = s / segs, t1 = (s + 1) / segs, tm = (t0 + t1) * 0.5;
+                /* Smooth catenary arch sagging outward near mid-span and tucking into clamps at ends */
+                const sag0 = Math.sin(t0 * Math.PI) * 0.075 * bulk;
+                const sag1 = Math.sin(t1 * Math.PI) * 0.075 * bulk;
+                const y0 = t0 * a2 * 0.96 + 0.02, y1 = t1 * a2 * 0.96 + 0.02;
+                const x0 = dX - sag0, x1 = dX - sag1;
+                const dy = y1 - y0, dx = x1 - x0;
+                const len = Math.hypot(dx, dy) + 0.012;
+                const rz = -Math.atan2(dx, dy);
+                const twistZ = dZ + Math.sin(tm * Math.PI * 2) * 0.018 * bulk;
+                catSpecs.push({ t: 'cylLow', sx: dR, sy: len, sz: dR, px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ, rz });
+                if (s === 1 || s === 4) {
+                    clampSpecs.push({ t: 'chamfer', sx: dR * 1.8, sy: 0.032 * bulk, sz: dR * 1.8, px: x0, py: y0, pz: twistZ });
+                }
+            }
+            addMerged(dressFlex, catSpecs, MAT.bellows, false, false);
+            addMerged(dressFlex, clampSpecs, MAT.alumMach, false, true);
             j2Pivot.add(dressFlex);
             midParts.push(dressFlex);
         }
@@ -9535,9 +10067,13 @@ else boot();
             );
             j3Dark.push(
                 { t: 'cyl', sx: 0.20 * bulk, sy: 0.34 * bulk, sz: 0.20 * bulk, rx: Math.PI / 2 },
-                /* Side J3 servo motor housing */
-                { t: 'cyl', sx: 0.14 * bulk, sy: 0.18 * bulk, sz: 0.14 * bulk, pz: 0.20 * bulk, rx: Math.PI / 2 }
+                /* Fanuc αi-series Side J3 servo motor housing + square rear encoder cap */
+                { t: 'chamfer', sx: 0.145 * bulk, sy: 0.19 * bulk, sz: 0.145 * bulk, pz: 0.21 * bulk, rx: Math.PI / 2 },
+                { sx: 0.13 * bulk, sy: 0.055 * bulk, sz: 0.13 * bulk, pz: 0.32 * bulk, rx: Math.PI / 2 }
             );
+            addMerged(j3Pivot, [
+                { sx: 0.036 * bulk, sy: 0.044 * bulk, sz: 0.036 * bulk, py: 0.08 * bulk, pz: 0.24 * bulk },
+            ], MAT.motorPlug, false, true);
             if (isR2000) {
                 /* R-2000iC SIGNATURE: Heavy Cast J3 Rear Counterweight + Triple Rear-Mounted J3/J4/J5 Servo Motor Pack! */
                 j3Paint.push(
@@ -9591,7 +10127,8 @@ else boot();
         addMerged(j3Pivot, j3Paint, paintMat, true, false);
         addMerged(j3Pivot, j3Dark, darkMat, false, false);
         addMerged(j3Pivot, j3AlumHero, MAT.alumMach, false, true);
-        addMerged(j3Pivot, j3BellowsHero, MAT.bellows, false, true);
+        const j3BelM = addMerged(j3Pivot, j3BellowsHero, MAT.bellows, false, true);
+        if (j3BelM) bellowsParts.push({ mesh: j3BelM, axis: 3 });
         if (j3LedHero.length) addMerged(j3Pivot, j3LedHero, MAT.cobotLed, false, true);
 
         /* ---- 7. J4 Forearm Roll Pivot ---- */
@@ -9625,7 +10162,8 @@ else boot();
         }
         addMerged(j4Pivot, j4Paint, paintMat, true, false);
         addMerged(j4Pivot, j4Dark, darkMat, false, false);
-        addMerged(j4Pivot, j4BellowsHero, MAT.bellows, false, true);
+        const j4BelM = addMerged(j4Pivot, j4BellowsHero, MAT.bellows, false, true);
+        if (j4BelM) bellowsParts.push({ mesh: j4BelM, axis: 5 });
 
         /* ---- 8. J5 Spherical / Hollow / Offset Paint / Parallel-Leveling Wrist Pivot ---- */
         const j5Pivot = new THREE.Group();
@@ -9722,7 +10260,7 @@ else boot();
 
         return {
             root, j1Pivot, j2Pivot, j3Pivot, j4Pivot, j5Pivot, j6Pivot,
-            paintable, heroParts, midParts, balancer, parallel, dressFlex, rHit,
+            paintable, heroParts, midParts, bellowsParts, balancer, parallel, dressFlex, rHit,
             toolA, toolB, activeTool: 'A', tcpLocal, inverted: !!opts.inverted,
             modelKey, fam: specFam, roomN, isCompanion: !!opts.isCompanion,
             heroCenterY: opts.inverted ? -(d1 + a2 * 0.55) : (isCRX ? 0.68 : (riserH + d1 + a2 * 0.44)),
@@ -9799,20 +10337,84 @@ else boot();
         rollerInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(rollerInst);
 
-        /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns, Cantilevered Trusses, Busway & 5T Crane */
+        /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns, Cantilevered Trusses, LED High-Bay Luminaires, Galvanized Cable Tray & Spiral Exhaust Trunk */
         const bayCount = Math.ceil(n / 2) + 1;
         for (let b = 0; b < bayCount; b++) {
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
             sb.add('archSteel', { sx: 0.24, sy: 6.2, sz: 0.24, px: bx, py: 3.1, pz: -5.0 });
             sb.add('archBeam',  { sx: 0.16, sy: 0.22, sz: 7.8, px: bx, py: 6.08, pz: -1.2 });
             sb.add('archSteel', { sx: 0.12, sy: 1.45, sz: 0.12, px: bx, py: 5.42, pz: -4.32, rx: 0.72 });
+            /* High-Bay Linear 5600K LED Luminaire Fixtures suspended cleanly under roof trusses */
+            [-2.4, 1.2].forEach(lz => {
+                sb.add('slateDark',  { sx: 1.35, sy: 0.08, sz: 0.24, px: bx, py: 5.92, pz: lz });
+                sb.add('ledFixture', { sx: 1.24, sy: 0.03, sz: 0.18, px: bx, py: 5.87, pz: lz });
+            });
+            /* Bay Column Label Plaque (BAY A1..A6) */
+            const colMat = getFloorStencilMat('BAY A' + (b + 1));
+            const colSign = new THREE.Mesh(GEO.plane, colMat);
+            colSign.scale.set(0.56, 0.22, 1);
+            colSign.position.set(bx, 3.65, -4.87);
+            worldGroup.add(colSign);
+            /* Wall-Mounted Fire Extinguishers on alternating structural columns */
+            if (b % 2 === 0) {
+                sb.add('safetyRed', { t: 'cyl', sx: 0.14, sy: 0.44, sz: 0.14, px: bx, py: 1.28, pz: -4.80 });
+                sb.add('alumMach',  { t: 'cylLow', sx: 0.06, sy: 0.08, sz: 0.06, px: bx, py: 1.54, pz: -4.80 });
+                sb.add('cable',     { sx: 0.03, sy: 0.26, sz: 0.03, px: bx + 0.09, py: 1.38, pz: -4.80 });
+            }
+            /* Clean First-Aid Wall Station on central column */
+            if (b === Math.floor(bayCount / 2)) {
+                sb.add('firstAid',  { sx: 0.36, sy: 0.44, sz: 0.16, px: bx, py: 1.48, pz: -4.80 });
+                sb.add('cobotSage', { sx: 0.16, sy: 0.05, sz: 0.02, px: bx, py: 1.52, pz: -4.71 });
+                sb.add('cobotSage', { sx: 0.05, sy: 0.16, sz: 0.02, px: bx, py: 1.52, pz: -4.71 });
+            }
         }
         [-4.55, 2.25].forEach(rz => {
             sb.add('archBeam', { sx: totalLen + 4, sy: 0.18, sz: 0.14, py: 5.28, pz: rz });
         });
-        /* Continuous Overhead Cable Tray & Main Exhaust Header Trunk */
-        sb.add('steelDark', { sx: totalLen + 1.5, sy: 0.08, sz: 0.34, py: 2.95, pz: CAB_Z + 0.35 });
-        sb.add('steel',     { t: 'cyl', sx: 0.34, sy: totalLen + 2.0, sz: 0.34, py: 4.55, pz: -2.95, rz: Math.PI / 2 });
+        /* Continuous Galvanized Overhead Cable Tray (with side rails) & Galvanized Spiral Exhaust Trunk */
+        sb.add('galv', { sx: totalLen + 1.5, sy: 0.06, sz: 0.36, py: 2.95, pz: CAB_Z + 0.35 });
+        sb.add('galv', { sx: totalLen + 1.5, sy: 0.09, sz: 0.03, py: 2.99, pz: CAB_Z + 0.18 });
+        sb.add('galv', { sx: totalLen + 1.5, sy: 0.09, sz: 0.03, py: 2.99, pz: CAB_Z + 0.52 });
+        sb.add('galv', { t: 'cyl', sx: 0.34, sy: totalLen + 2.0, sz: 0.34, py: 4.55, pz: -2.95, rz: Math.PI / 2 });
+
+        /* Suspended Overhead Line Andon Scoreboard (live 1Hz canvas texture) */
+        if (!andonBoardTex) {
+            const ac = document.createElement('canvas');
+            ac.width = 512; ac.height = 128;
+            andonBoardCtx = ac.getContext('2d');
+            andonBoardTex = new THREE.CanvasTexture(ac);
+            andonBoardTex.colorSpace = THREE.SRGBColorSpace;
+        }
+        sb.add('slateDark', { sx: 3.12, sy: 0.84, sz: 0.14, px: 0, py: 4.58, pz: 1.85 });
+        sb.add('archSteel', { sx: 0.06, sy: 0.72, sz: 0.06, px: -1.35, py: 5.34, pz: 1.85 });
+        sb.add('archSteel', { sx: 0.06, sy: 0.72, sz: 0.06, px:  1.35, py: 5.34, pz: 1.85 });
+        const andonFace = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({ map: andonBoardTex }));
+        andonFace.scale.set(2.96, 0.72, 1);
+        andonFace.position.set(0, 4.58, 1.93);
+        worldGroup.add(andonFace);
+
+        /* Factory Floor Life (detail LOD — culled on far mobile overview): bollards, pallet jacks, totes */
+        const lifeBatch = createStaticBatch();
+        for (let b = 0; b <= n; b += 2) {
+            const bx = -lineHalfSpan + b * CELL_PITCH;
+            lifeBatch.add('fanucRun',  { t: 'cyl', sx: 0.13, sy: 0.88, sz: 0.13, px: bx, py: 0.46, pz: 2.02 });
+            lifeBatch.add('slateDark', { t: 'cyl', sx: 0.21, sy: 0.04, sz: 0.21, px: bx, py: 0.02, pz: 2.02 });
+            lifeBatch.add('slateDark', { t: 'dome', sx: 0.13, sy: 0.06, sz: 0.13, px: bx, py: 0.90, pz: 2.02 });
+        }
+        [-lineHalfSpan - 1.05, lineHalfSpan + 0.95].forEach((px, idx) => {
+            const pjZ = 1.92;
+            lifeBatch.add('fanucRun',  { sx: 0.96, sy: 0.06, sz: 0.15, px: px, py: 0.07, pz: pjZ - 0.18 });
+            lifeBatch.add('fanucRun',  { sx: 0.96, sy: 0.06, sz: 0.15, px: px, py: 0.07, pz: pjZ + 0.18 });
+            lifeBatch.add('slateDark', { sx: 0.24, sy: 0.28, sz: 0.44, px: px + (idx === 0 ? -0.44 : 0.44), py: 0.18, pz: pjZ });
+            lifeBatch.add('slate',     { t: 'cylLow', sx: 0.04, sy: 0.92, sz: 0.04, px: px + (idx === 0 ? -0.48 : 0.48), py: 0.72, pz: pjZ, rz: idx === 0 ? 0.18 : -0.18 });
+            const tx = px + (idx === 0 ? 0.05 : -0.05);
+            lifeBatch.add('slateDark', { sx: 0.82, sy: 0.08, sz: 0.64, px: tx, py: 0.12, pz: pjZ });
+            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ - 0.15 });
+            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx + 0.19, py: 0.28, pz: pjZ - 0.15 });
+            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.28, pz: pjZ + 0.15 });
+            lifeBatch.add('toteSlate', { sx: 0.36, sy: 0.24, sz: 0.28, px: tx - 0.19, py: 0.53, pz: pjZ - 0.15 });
+        });
+        lifeBatch.flush(detailLodGroup, false);
 
         /* 5-Ton Overhead Bridge Crane */
         craneGroup = new THREE.Group();
@@ -9833,8 +10435,10 @@ else boot();
 
         for (let i = 0; i <= n; i++) {
             const px = -lineHalfSpan + i * CELL_PITCH;
+            /* Anodized Aluminum Extrusion Guard Posts with T-Slots */
             [-2.15, -0.25, 1.72].forEach(pz => {
-                sb.add('slateDark', { sx: 0.065, sy: 1.92, sz: 0.065, px, py: 0.96, pz });
+                sb.add('tslot',     { sx: 0.068, sy: 1.92, sz: 0.068, px, py: 0.96, pz });
+                sb.add('slateDark', { sx: 0.13,  sy: 0.03, sz: 0.13,  px, py: 0.015, pz });
             });
             [CONV_Z - 0.58, CONV_Z + 0.58].forEach(lz => {
                 _m4.compose(_v3.set(px, 0.88, lz), _q.identity(), _s.set(0.075, 1.76, 0.075));
@@ -10114,27 +10718,50 @@ else boot();
             focusRing.visible = false;
             worldGroup.add(focusRing);
 
-            /* Workholding Fixture / Clamping Jig straddling the conveyor (merged into static batch!) */
+            /* Workholding Fixture + Actuating Pneumatic Clamping Arms straddling the conveyor */
             [-0.58, 0.58].forEach(jz => {
-                sb.add('slate',    { sx: 0.14, sy: 0.86, sz: 0.10, px: cx, py: 0.43, pz: CONV_Z + jz });
-                sb.add('fanucRun', { sx: 0.24, sy: 0.08, sz: 0.16, px: cx, py: 0.88, pz: CONV_Z + jz * 0.85 });
+                sb.add('slate', { sx: 0.14, sy: 0.82, sz: 0.10, px: cx, py: 0.41, pz: CONV_Z + jz });
             });
+            const clampL = new THREE.Mesh(GEO.box, MAT.fanucRun);
+            clampL.scale.set(0.22, 0.075, 0.18);
+            clampL.position.set(cx, 0.88, CONV_Z - 0.50);
+            const clampR = new THREE.Mesh(GEO.box, MAT.fanucRun);
+            clampR.scale.set(0.22, 0.075, 0.18);
+            clampR.position.set(cx, 0.88, CONV_Z + 0.50);
+            detailLodGroup.add(clampL, clampR);
 
-            /* Fanuc R-30iB Plus Controller Cabinet + Umbilical Drop + iPendant Stand (merged!) */
+            /* Detailed Fanuc R-30iB Plus Controller Cabinet (Doors, Vents, Fan Grille, Rotary Disconnect + Coiled Teach Pendant Cable!) */
             const cabX = cx - 0.85;
             sb.add('cabinet',   { sx: 0.76, sy: 1.48, sz: 0.56, px: cabX, py: 0.74, pz: CAB_Z });
             sb.add('slateDark', { sx: 0.78, sy: 0.12, sz: 0.58, px: cabX, py: 0.06, pz: CAB_Z });
-            sb.add('fanucFlt',  { sx: 0.08, sy: 0.08, sz: 0.04, px: cabX + 0.22, py: 1.15, pz: CAB_Z + 0.29 });
+            /* Double-door center seam + handle + rotary main disconnect switch */
+            sb.add('slateDark', { sx: 0.016, sy: 1.32, sz: 0.016, px: cabX, py: 0.78, pz: CAB_Z + 0.285 });
+            sb.add('slateDark', { sx: 0.035, sy: 0.14, sz: 0.035, px: cabX - 0.06, py: 0.92, pz: CAB_Z + 0.295 });
+            sb.add('fanucFlt',  { sx: 0.09,  sy: 0.09, sz: 0.04,  px: cabX + 0.22, py: 1.15, pz: CAB_Z + 0.29 });
+            sb.add('slateDark', { sx: 0.03,  sy: 0.06, sz: 0.05,  px: cabX + 0.22, py: 1.15, pz: CAB_Z + 0.315 });
+            /* Louvered upper & lower cabinet cooling vents + side exhaust fan grille */
+            [0.34, 0.40, 0.46, 1.32, 1.37].forEach(vy => {
+                sb.add('cabVent', { sx: 0.26, sy: 0.022, sz: 0.016, px: cabX - 0.19, py: vy, pz: CAB_Z + 0.284 });
+                sb.add('cabVent', { sx: 0.26, sy: 0.022, sz: 0.016, px: cabX + 0.19, py: vy, pz: CAB_Z + 0.284 });
+            });
+            sb.add('cabVent',   { t: 'cyl', sx: 0.24, sy: 0.03, sz: 0.24, px: cabX + 0.385, py: 1.18, pz: CAB_Z, rz: Math.PI / 2 });
+            sb.add('steelDark', { t: 'torus', sx: 0.24, sy: 0.24, sz: 0.24, px: cabX + 0.39, py: 1.18, pz: CAB_Z, ry: Math.PI / 2 });
+            /* Overhead umbilical drop + Fanuc iPendant stand with coiled teach-pendant cable draped from cabinet! */
             sb.add('cable',     { t: 'cylLow', sx: 0.06, sy: 1.52, sz: 0.06, px: cabX, py: 2.22, pz: CAB_Z + 0.28 });
             sb.add('steelDark', { t: 'cylLow', sx: 0.045, sy: 1.18, sz: 0.045, px: cabX + 0.62, py: 0.59, pz: CAB_Z + 0.20 });
-            sb.add('slateDark', { sx: 0.24, sy: 0.18, sz: 0.035, px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.24, rx: -0.45 });
-            sb.add('screen',    { sx: 0.19, sy: 0.13, sz: 0.04,  px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.245, rx: -0.45 });
+            sb.add('slateDark', { sx: 0.26, sy: 0.20, sz: 0.04, px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.24, rx: -0.45 });
+            sb.add('screen',    { sx: 0.20, sy: 0.13, sz: 0.045, px: cabX + 0.62, py: 1.20, pz: CAB_Z + 0.245, rx: -0.45 });
+            sb.add('fanucFlt',  { t: 'cylLow', sx: 0.036, sy: 0.03, sz: 0.036, px: cabX + 0.72, py: 1.26, pz: CAB_Z + 0.28, rx: 1.1 });
+            /* Draped catenary teach pendant cable from cabinet right port to iPendant base */
+            sb.add('cable', { t: 'cylLow', sx: 0.024, sy: 0.32, sz: 0.024, px: cabX + 0.42, py: 0.94, pz: CAB_Z + 0.27, rz:  0.65 });
+            sb.add('cable', { t: 'cylLow', sx: 0.024, sy: 0.26, sz: 0.024, px: cabX + 0.52, py: 0.86, pz: CAB_Z + 0.27, rz:  Math.PI / 2 });
+            sb.add('cable', { t: 'cylLow', sx: 0.024, sy: 0.32, sz: 0.024, px: cabX + 0.60, py: 0.98, pz: CAB_Z + 0.25, rz: -0.45 });
 
-            /* Rear Perimeter Wire-Mesh Guarding Panel, Gate Interlock & Front Safety Rail */
+            /* Rear Perimeter Wire-Mesh Guarding Panel, Gate Interlock & Front T-Slot Extrusion Rail */
             _m4.compose(_v3.set(cx, 0.96, -2.15), _q.identity(), _s.set(CELL_PITCH - 0.14, 1.72, 1));
             rearPanelInst.setMatrixAt(i, _m4);
             sb.add('fanucRun', { sx: 0.06, sy: 0.26, sz: 0.06, px: cx + 0.72, py: 1.04, pz: -2.10 });
-            sb.add('slate',    { sx: CELL_PITCH - 0.12, sy: 0.045, sz: 0.045, px: cx, py: 1.05, pz: 1.72 });
+            sb.add('tslot',    { sx: CELL_PITCH - 0.12, sy: 0.05, sz: 0.05, px: cx, py: 1.05, pz: 1.72 });
 
             /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
@@ -10200,6 +10827,8 @@ else boot();
                 eolHead,
                 worldBeam,
                 worldKerf,
+                clampL,
+                clampR,
                 atcPocketA,
                 atcPocketB,
                 focusRing,
@@ -10273,6 +10902,9 @@ else boot();
         dTarget: new THREE.Vector3(0, 1.25, -0.35),
         autoOrbit: false,
         preset: 'overview',
+        walkFrac: 0.14,
+        walkT: 0,
+        cineT: 0,
     };
 
     function applyCameraImmediate() {
@@ -10288,6 +10920,9 @@ else boot();
     function setPreset(name) {
         if (name !== 'inspect' && inspectTarget) exitRobotInspect(true);
         rig.preset = name;
+        rig.walkT = 0;
+        rig.cineT = 0;
+        if (name !== 'walk' && name !== 'cine' && labelsHost && !inspectTarget) labelsHost.style.display = '';
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
@@ -10304,6 +10939,16 @@ else boot();
             const tx = st ? st.x : 0;
             rig.dTarget.set(tx, 1.32, -0.20);
             rig.dTheta = 0.40; rig.dPhi = 1.08; rig.dRadius = isMobile() ? 6.5 : 5.50;
+        } else if (name === 'walk') {
+            rig.autoOrbit = false;
+            if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
+            rig.walkFrac = 0.14;
+            if (labelsHost) labelsHost.style.display = 'none';
+        } else if (name === 'cine') {
+            rig.autoOrbit = false;
+            if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
+            rig.cineT = 0;
+            if (labelsHost) labelsHost.style.display = 'none';
         }
     }
 
@@ -10580,6 +11225,13 @@ else boot();
             btnOrbit3d.setAttribute('aria-pressed', rig.autoOrbit ? 'true' : 'false');
         });
     }
+    if (btnHqFx) {
+        btnHqFx.addEventListener('click', () => {
+            hqEnabled = !hqEnabled;
+            btnHqFx.classList.toggle('is-on', hqEnabled);
+            btnHqFx.setAttribute('aria-pressed', hqEnabled ? 'true' : 'false');
+        });
+    }
     if (btnInspectRobot) {
         btnInspectRobot.addEventListener('click', () => {
             if (inspectTarget) {
@@ -10626,10 +11278,23 @@ else boot();
             rb.j4Pivot.rotation.y = 0;
             rb.j5Pivot.rotation.z = -(rz2 + rz3) + Math.PI;
         }
-        /* 3. Dynamic Cable Dresspack Flex tracking J2 & J3 pitch */
+        /* 3. Dynamic Catenary Cable Dresspack Sag, Bow & Twist tracking J2, J3 & J4 */
         if (rb.dressFlex) {
-            rb.dressFlex.scale.x = 1 + Math.min(0.28, Math.abs(rz2) * 0.22 + Math.abs(rz3) * 0.10);
-            rb.dressFlex.rotation.z = -rz2 * 0.12;
+            const rz4 = rb.j4Pivot ? rb.j4Pivot.rotation.y : 0;
+            rb.dressFlex.scale.x = 1 + Math.min(0.32, Math.abs(rz2) * 0.24 + Math.abs(rz3) * 0.11);
+            rb.dressFlex.scale.z = 1 + Math.sin(rz2 * 1.4) * 0.08;
+            rb.dressFlex.rotation.z = -rz2 * 0.14;
+            rb.dressFlex.rotation.y = Math.max(-0.22, Math.min(0.22, rz4 * 0.14));
+        }
+        /* 4. Live Rubber Bellows Accordion Compression tracking Joint Flex */
+        if (rb.bellowsParts && rb.bellowsParts.length) {
+            for (let b = 0; b < rb.bellowsParts.length; b++) {
+                const bp = rb.bellowsParts[b];
+                if (!bp.mesh.visible) continue;
+                const ang = bp.axis === 2 ? rz2 : (bp.axis === 3 ? rz3 : (rb.j5Pivot ? rb.j5Pivot.rotation.z : 0));
+                const comp = Math.max(0.76, Math.min(1.18, 1.0 - Math.sin(ang) * 0.18));
+                bp.mesh.scale.set(1 + (1 - comp) * 0.22, comp, 1 + (1 - comp) * 0.22);
+            }
         }
     }
 
@@ -10671,22 +11336,66 @@ else boot();
 
         const t0 = performance.now();
 
-        /* 1. Camera damping & auto-orbit (tracks inspected robot smoothly even on 7th-axis RTU) */
-        if (inspectTarget && inspectTarget.rb) {
-            const wp = inspectTarget.rb.root.position;
-            rig.dTarget.set(wp.x, Math.max(0.45, wp.y + (inspectTarget.rb.heroCenterY || 1.15)), wp.z);
+        /* 1. Camera damping, First-Person Aisle Walkthrough, Cinematic Handheld Dolly & Hero Turntable */
+        const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+        if (rig.preset === 'walk') {
+            rig.walkFrac = ((rig.walkFrac || 0) + clampedDt * 0.042) % 1;
+            const wx = -lineHalfSpan + 1.4 + rig.walkFrac * (lineHalfSpan * 2 - 2.8);
+            const bobY = 1.66 + Math.sin(rig.walkFrac * Math.PI * 36) * 0.022;
+            const swayZ = 2.48 + Math.cos(rig.walkFrac * Math.PI * 18) * 0.035;
+            camera.position.set(wx, bobY, swayZ);
+            camera.lookAt(wx + 3.4, 1.42 + Math.sin(rig.walkFrac * Math.PI * 6) * 0.08, -0.35);
+            rig.target.set(wx + 2.6, 1.35, -0.25);
+            rig.radius = 4.6;
+        } else if (rig.preset === 'cine') {
+            rig.cineT = (rig.cineT || 0) + clampedDt;
+            const ct = rig.cineT;
+            const panX = Math.sin(ct * 0.22) * (lineHalfSpan * 0.48);
+            /* Gentle handheld camera micro-drift */
+            const driftX = Math.sin(ct * 1.13) * 0.065 + Math.cos(ct * 2.17) * 0.025;
+            const driftY = Math.cos(ct * 0.91) * 0.045 + Math.sin(ct * 1.83) * 0.020;
+            const driftZ = Math.sin(ct * 0.77) * 0.050;
+            camera.position.set(panX + 3.6 + driftX, 2.55 + driftY, 5.15 + driftZ);
+            rig.target.set(panX - 0.35 + driftX * 0.4, 1.28 + driftY * 0.3, -0.35);
+            camera.lookAt(rig.target);
+            rig.radius = camera.position.distanceTo(rig.target);
+        } else {
+            if (inspectTarget && inspectTarget.rb) {
+                const wp = inspectTarget.rb.root.position;
+                rig.dTarget.set(wp.x, Math.max(0.45, wp.y + (inspectTarget.rb.heroCenterY || 1.15)), wp.z);
+            }
+            if (rig.autoOrbit) rig.dTheta += dt * (inspectTarget ? 0.34 : 0.18);
+            const damp = 1 - Math.exp(-8.5 * clampedDt);
+            rig.theta += (rig.dTheta - rig.theta) * damp;
+            rig.phi += (rig.dPhi - rig.phi) * damp;
+            rig.radius += (rig.dRadius - rig.radius) * damp;
+            rig.target.lerp(rig.dTarget, damp);
+            applyCameraImmediate();
         }
-        if (rig.autoOrbit) rig.dTheta += dt * (inspectTarget ? 0.34 : 0.18);
-        const damp = 1 - Math.exp(-8.5 * Math.max(0.001, dt));
-        rig.theta += (rig.dTheta - rig.theta) * damp;
-        rig.phi += (rig.dPhi - rig.phi) * damp;
-        rig.radius += (rig.dRadius - rig.radius) * damp;
-        rig.target.lerp(rig.dTarget, damp);
-        applyCameraImmediate();
 
-        /* 2. Animate Overhead 5-Ton Bridge Crane & Conveyor Rollers (skip roller upload when stopped!) */
+        /* 2. Animate Overhead 5-Ton Bridge Crane, Live Andon Board & Conveyor Rollers */
         if (craneGroup) {
             craneGroup.position.x = Math.sin(L.sim * 0.08 + B.getParams().seed * 0.13) * (lineHalfSpan * 0.72);
+        }
+        if (andonBoardCtx && andonBoardTex && (L.sim - lastAndonTick > 0.95 || L.sim < lastAndonTick)) {
+            lastAndonTick = L.sim;
+            const g = andonBoardCtx;
+            g.fillStyle = '#181c21';
+            g.fillRect(0, 0, 512, 128);
+            g.strokeStyle = '#48525e'; g.lineWidth = 4; g.strokeRect(4, 4, 504, 120);
+            g.fillStyle = '#d4ad4e';
+            g.font = '700 22px "Space Mono", monospace';
+            g.fillText('ATELIER LINE 01  ·  SAMPLE PLANT DATA', 22, 36);
+            const oeeP = Math.round((mtr.oee || 0.74) * 100);
+            const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
+            const anyFlt = gates.some(s => s.down);
+            g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
+            g.font = '700 34px "Space Mono", monospace';
+            g.fillText(anyFlt ? 'ANDON HOLD' : 'LINE RUN', 22, 86);
+            g.fillStyle = '#eef2f6';
+            g.font = '700 28px "Space Mono", monospace';
+            g.fillText('OEE ' + oeeP + '%   JPH ' + jph + '   TAKT ' + (mtr.takt || 14.7).toFixed(1) + 's', 22, 116);
+            andonBoardTex.needsUpdate = true;
         }
         if (rollerInst && rollerMatrices.length && Math.abs(L.beltPos - lastBeltPos) > 0.0005) {
             lastBeltPos = L.beltPos;
@@ -10701,27 +11410,33 @@ else boot();
             rollerInst.instanceMatrix.needsUpdate = true;
         }
 
-        /* 2b. Animate Autonomous Mobile Robots (AMRs) & Side Infeed Part Feeders */
+        /* 2b. Animate Autonomous Mobile Robots (AMRs) with Smooth S-Curve Accel/Braking & Chassis Pitch-Dip */
         for (let a = 0; a < amrFleet.length; a++) {
             const amr = amrFleet[a];
             const cyc = ((L.sim * amr.speed + amr.phase) % 2);
-            const tPos = cyc <= 1 ? cyc : (2 - cyc);
+            const raw = cyc <= 1 ? cyc : (2 - cyc);
+            /* Dwell 8% at each dock end + smooth quintic S-curve accel/decel */
+            const u = Math.max(0, Math.min(1, (raw - 0.08) / 0.84));
+            const tPos = u * u * u * (u * (u * 6 - 15) + 10);
+            const accel = (u > 0.01 && u < 0.99) ? (60 * u * (1 - u) * (1 - 2 * u)) : 0;
             const heading = cyc <= 1 ? 0 : Math.PI;
             amr.group.position.set(-lineHalfSpan + 1.6 + tPos * (lineHalfSpan * 2 - 3.2), 0, amr.z);
             amr.group.rotation.y = heading;
+            amr.group.rotation.z = Math.max(-0.025, Math.min(0.025, -accel * 0.004));
         }
         for (let f = 0; f < infeedParts.length; f++) {
             const ip = infeedParts[f];
             const frac = (L.sim * ip.speed + f * 0.37) % 1;
             ip.mesh.position.z = ip.z0 + (ip.z1 - ip.z0) * frac;
         }
-        if (detailLodGroup) detailLodGroup.visible = !(isMobile() && rig.radius > 29);
+        if (detailLodGroup) detailLodGroup.visible = !(isMobile() && rig.radius > 24);
 
-        /* 3. Update All 6-Axis (+ 7th-Axis RTU / Dual-Arm / ATC) Robots, Turntables, Digital-Twin Hologram & Sparks */
+        /* 3. Update All 6-Axis (+ 7th-Axis RTU / Dual-Arm / ATC) Robots, Clamps, Physics Sparks, Extraction Smoke & Dynamic Arc Lights */
         const focusSt = B.activeRobotStation(gates, mtr);
         const focusRoom = focusSt ? focusSt.rm.n : -1;
-        let sparkIdx = 0;
         let partIdx = 0;
+        let plasmaLit = false, weldLit = false;
+        const allowDynLights = !isMobile() || rig.radius < 14;
 
         for (let i = 0; i < stationEntries.length; i++) {
             const ent = stationEntries[i];
@@ -10775,18 +11490,27 @@ else boot();
                 rb.j6Pivot.rotation.y = tel.q[5];
             } else {
                 rb.j1Pivot.rotation.y = tel.q[0];
-                rb.j2Pivot.rotation.z = -tel.q[1];
-                rb.j3Pivot.rotation.z = -tel.q[2];
+                /* Subtle damped servo arrival settle/overshoot micro-ring at waypoint stops */
+                const settle = (!tel.down && !tel.dcsHold && tel.working) ? Math.sin(L.sim * 18 + i * 2.3) * 0.006 : 0;
+                rb.j2Pivot.rotation.z = -tel.q[1] + settle;
+                rb.j3Pivot.rotation.z = -tel.q[2] - settle * 0.8;
                 rb.j4Pivot.rotation.y = tel.q[3];
                 rb.j5Pivot.rotation.z = -tel.q[4];
                 rb.j6Pivot.rotation.y = tel.q[5];
             }
-            /* Update live mechanical realism (J2 gas balancer stroke, M-410iC parallel linkage, dresspack flex) */
-            updateRobotMechanisms(rb);
-            /* Strict 3-tier LOD: high-detail decals/bolts/bellows ONLY in close-up/inspect; mid details hidden at far mobile overview! */
+            /* Actuating pneumatic fixture clamps swing shut on BIW when seated and release when indexing */
+            if (ent.clampL && ent.clampR) {
+                const clamped = !!(m && m.busy && !tel.holding);
+                const tgtAng = clamped ? 0.0 : 0.72;
+                ent.clampL.rotation.x += (tgtAng - ent.clampL.rotation.x) * Math.min(1, clampedDt * 9);
+                ent.clampR.rotation.x += (-tgtAng - ent.clampR.rotation.x) * Math.min(1, clampedDt * 9);
+            }
+            /* Strict 3-tier LOD + skip expensive mechanism solves on far mobile overview */
             const closeDist = Math.abs(ent.x - rig.target.x);
             const showHero = (inspectTarget && inspectTarget.rb === rb) || (rig.radius <= 11.5 && closeDist < 5.5);
             const showMid  = showHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+            const farMobile = isMobile() && rig.radius > 22 && !showHero;
+            if (!farMobile) updateRobotMechanisms(rb);
             setHeroLod(rb, showHero, showMid);
 
             /* Arm material state */
@@ -10823,13 +11547,18 @@ else boot();
                 actTool.fxMesh.visible = fxActive && !(ent.worldBeam && (actTool.kind === 'plasma' || actTool.kind === 'fiberLaser' || actTool.kind === 'galvoLaser'));
                 if (actTool.kerfMesh) actTool.kerfMesh.visible = false;
                 if (fxActive && actTool.kind === 'servoSpot') {
-                    const flk = 0.8 + 0.42 * Math.sin(L.sim * 46 + i * 2.1);
+                    /* Realistic spot-weld gun squeeze, dwell & pulsed arc flicker */
+                    const sqPh = (L.sim * 2.2 + i) % 1;
+                    const squeezed = sqPh > 0.22 && sqPh < 0.76;
+                    if (actTool.weldJaw) actTool.weldJaw.position.y = squeezed ? 0.145 : 0.095;
+                    const flk = squeezed ? (0.85 + 0.48 * Math.sin(L.sim * 58 + i * 2.1)) : 0.0;
+                    actTool.fxMesh.visible = squeezed;
                     actTool.fxMesh.scale.set(0.16 * flk, 0.16 * flk, 0.16 * flk);
                 } else if (fxActive && actTool.kind === 'nutrunner') {
                     actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
                 }
             }
-            /* World-Space Volumetric Laser/Plasma/Galvo Beam hitting the exact moving cut/weld kerf on the BIW chassis! */
+            /* World-Space Volumetric Laser/Plasma/Galvo Beam + Physics Sparks, Rising Extraction Smoke, Cooling Kerf & Dynamic Flash! */
             if (ent.worldBeam && ent.worldKerf) {
                 const beamSrc = (ent.prog === 'WELD' && ent.companion && rb.activeTool === 'A') ? ent.companion : rb;
                 const beamActive = fxActive && (ent.prog === 'LASER' || (ent.prog === 'PRESS' && actTool.kind === 'plasma') || ent.prog === 'WELD');
@@ -10843,26 +11572,40 @@ else boot();
                     _v3b.set(kx, ky, kz);
                     _v3c.subVectors(_v3b, _v3);
                     const dist = Math.max(0.1, _v3c.length());
-                    const flk = 0.85 + 0.32 * Math.sin(L.sim * 52 + i * 1.7);
+                    const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
                     const rad = (ent.prog === 'PRESS' ? 0.032 : 0.020) * flk;
                     ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
                     ent.worldBeam.scale.set(rad, dist, rad);
                     ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c.normalize());
                     ent.worldKerf.position.copy(_v3b);
-                    ent.worldKerf.scale.set(0.14 * flk, 0.06 * flk, 0.14 * flk);
+                    ent.worldKerf.scale.set(0.15 * flk, 0.065 * flk, 0.15 * flk);
 
-                    /* Cascading ballistic plasma/laser/weld sparks originating right at the molten BIW kerf! */
-                    const burst = ent.prog === 'PRESS' ? 12 : 9;
-                    for (let sIdx = 0; sIdx < burst && sparkIdx < MAX_SPARKS; sIdx++) {
-                        const ph = ((L.sim * 4.4 + sIdx * 0.12 + i * 0.31) % 1);
-                        const ang = sIdx * 2.399 + i * 1.1;
-                        const spd = 0.48 + (sIdx % 3) * 0.24;
-                        const sx = kx + Math.cos(ang) * spd * ph;
-                        const sz = kz + Math.sin(ang) * spd * ph;
-                        const sy = Math.max(CONV_Y + 0.04, ky + 0.34 * ph - 1.55 * ph * ph);
-                        const szS = (1 - ph) * 0.046;
-                        _m4.compose(_v3c.set(sx, sy, sz), _q.identity(), _s.set(szS, szS, szS * 2.4));
-                        sparkInst.setMatrixAt(sparkIdx++, _m4);
+                    /* Dynamic flickering arc point lights bouncing off nearby robot, BIW steel & epoxy floor! */
+                    if (allowDynLights && ent.prog === 'PRESS' && !plasmaLit) {
+                        plasmaLit = true;
+                        flashPlasma.position.set(kx, ky + 0.18, kz);
+                        flashPlasma.intensity = 2.6 + 1.6 * Math.abs(Math.sin(L.sim * 47));
+                    } else if (allowDynLights && ent.prog === 'WELD' && !weldLit) {
+                        weldLit = true;
+                        flashWeld.position.set(kx, ky + 0.18, kz);
+                        flashWeld.intensity = 2.8 + 1.8 * Math.abs(Math.sin(L.sim * 61));
+                    }
+
+                    /* Emit physics-driven sparks / kerf / smoke — throttle hard in far mobile overview */
+                    const farOverview = isMobile() && rig.radius > 18;
+                    const midOverview = rig.radius > 22;
+                    const sKind = ent.prog === 'PRESS' ? 1 : 0;
+                    if (!farOverview) {
+                        const emitN = midOverview ? 1 : (ent.prog === 'PRESS' ? 3 : 2);
+                        for (let e = 0; e < emitN; e++) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const spd = 1.1 + Math.random() * 2.4;
+                            spawnSpark(kx, ky + 0.04, kz, Math.cos(ang) * spd, 1.4 + Math.random() * 2.6, Math.sin(ang) * spd, 0.42 + Math.random() * 0.42, sKind);
+                        }
+                        if (frameCount % (midOverview ? 4 : 2) === 0) spawnKerfGlow(kx, ky + 0.01, kz, sKind);
+                        if (!midOverview && frameCount % 3 === (i % 3)) {
+                            spawnSmoke(kx, ky + 0.12, kz, ent.x, ent.prog === 'LASER' ? 3.35 : 3.15, CONV_Z - 0.15);
+                        }
                     }
                 }
             }
@@ -10892,9 +11635,9 @@ else boot();
                     cp.toolA.fxMesh.visible = cpFx && cp.toolA.kind !== 'galvoLaser';
                     if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
-                updateRobotMechanisms(cp);
                 const showCpHero = (inspectTarget && inspectTarget.rb === cp) || (rig.radius <= 11.5 && closeDist < 5.5);
                 const showCpMid  = showCpHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+                if (!(isMobile() && rig.radius > 22 && !showCpHero)) updateRobotMechanisms(cp);
                 setHeroLod(cp, showCpHero, showCpMid);
             }
 
@@ -10968,10 +11711,113 @@ else boot();
         }
         for (let k = partIdx; k < MAX_PARTS; k++) partPool[k].visible = false;
 
-        /* Hide unused spark instances */
-        _m4.makeScale(0, 0, 0);
-        for (let s = sparkIdx; s < MAX_SPARKS; s++) sparkInst.setMatrixAt(s, _m4);
+        /* 4b. Physics Sparks (gravity + floor bounce), Extraction Smoke & Cooling Kerf Trails */
+        if (!plasmaLit) flashPlasma.intensity = 0;
+        if (!weldLit) flashWeld.intensity = 0;
+        const floorY = 0.04;
+        const leanFx = isMobile() && rig.radius > 20;
+        smokeInst.visible = !leanFx;
+        kerfTrailInst.visible = !leanFx;
+        sparkInst.visible = !(leanFx && rig.radius > 26);
+        /* On lean mobile overview, skip heavy smoke/kerf/spark simulation uploads */
+        if (leanFx) {
+            for (let s = 0; s < MAX_SMOKE; s++) smokePool[s].alive = false;
+            for (let k = 0; k < MAX_KERFS; k++) kerfPool[k].alive = false;
+            if (!sparkInst.visible) {
+                for (let s = 0; s < MAX_SPARKS; s++) sparkPool[s].alive = false;
+            }
+        }
+        if (sparkInst.visible) {
+        for (let s = 0; s < MAX_SPARKS; s++) {
+            const sp = sparkPool[s];
+            if (!sp.alive) {
+                _m4.makeScale(0, 0, 0);
+                sparkInst.setMatrixAt(s, _m4);
+                continue;
+            }
+            sp.age += clampedDt;
+            if (sp.age >= sp.life) {
+                sp.alive = false;
+                _m4.makeScale(0, 0, 0);
+                sparkInst.setMatrixAt(s, _m4);
+                continue;
+            }
+            sp.vy -= 9.8 * clampedDt;
+            sp.x += sp.vx * clampedDt;
+            sp.y += sp.vy * clampedDt;
+            sp.z += sp.vz * clampedDt;
+            if (sp.y < floorY) {
+                sp.y = floorY;
+                sp.vy *= -0.28;
+                sp.vx *= 0.62;
+                sp.vz *= 0.62;
+                if (Math.abs(sp.vy) < 0.35) sp.vy = 0;
+            }
+            const lifeFrac = 1 - sp.age / sp.life;
+            const szS = (0.018 + lifeFrac * 0.034);
+            _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q.identity(), _s.set(szS, szS, szS * 2.2));
+            sparkInst.setMatrixAt(s, _m4);
+            if (sp.kind === 1) _cTmp.setRGB(0.55 + 0.45 * lifeFrac, 0.92, 1.0);
+            else _cTmp.setRGB(1.0, 0.55 + 0.35 * lifeFrac, 0.18 + 0.25 * lifeFrac);
+            sparkInst.setColorAt(s, _cTmp);
+        }
         sparkInst.instanceMatrix.needsUpdate = true;
+        if (sparkInst.instanceColor) sparkInst.instanceColor.needsUpdate = true;
+        }
+
+        if (!leanFx) for (let s = 0; s < MAX_SMOKE; s++) {
+            const sm = smokePool[s];
+            if (!sm.alive) {
+                _m4.makeScale(0, 0, 0);
+                smokeInst.setMatrixAt(s, _m4);
+                continue;
+            }
+            sm.age += clampedDt;
+            if (sm.age >= sm.life) {
+                sm.alive = false;
+                _m4.makeScale(0, 0, 0);
+                smokeInst.setMatrixAt(s, _m4);
+                continue;
+            }
+            const pull = Math.min(1, sm.age / Math.max(0.2, sm.life * 0.65));
+            sm.x += (sm.vx + (sm.hx - sm.x) * 0.55 * pull) * clampedDt;
+            sm.y += (sm.vy + (sm.hy - sm.y) * 0.85 * pull) * clampedDt;
+            sm.z += (sm.vz + (sm.hz - sm.z) * 0.55 * pull) * clampedDt;
+            const lifeFrac = 1 - sm.age / sm.life;
+            const sc = sm.sz * (0.7 + (1 - lifeFrac) * 1.6);
+            _m4.compose(_v3.set(sm.x, sm.y, sm.z), camera.quaternion, _s.set(sc, sc, 1));
+            smokeInst.setMatrixAt(s, _m4);
+        }
+        if (!leanFx) smokeInst.instanceMatrix.needsUpdate = true;
+
+        if (!leanFx) for (let k = 0; k < MAX_KERFS; k++) {
+            const kf = kerfPool[k];
+            if (!kf.alive) {
+                _m4.makeScale(0, 0, 0);
+                kerfTrailInst.setMatrixAt(k, _m4);
+                continue;
+            }
+            kf.age += clampedDt;
+            if (kf.age >= kf.life) {
+                kf.alive = false;
+                _m4.makeScale(0, 0, 0);
+                kerfTrailInst.setMatrixAt(k, _m4);
+                continue;
+            }
+            const lifeFrac = 1 - kf.age / kf.life;
+            const cool = Math.pow(lifeFrac, 1.6);
+            const sx = 0.10 + cool * 0.08;
+            const sy = 0.02 + cool * 0.03;
+            _m4.compose(_v3.set(kf.x, kf.y, kf.z), _q.identity(), _s.set(sx, sy, sx));
+            kerfTrailInst.setMatrixAt(k, _m4);
+            if (kf.kind === 1) _cTmp.setRGB(0.45 + 0.5 * cool, 0.75 + 0.2 * cool, 0.95);
+            else _cTmp.setRGB(1.0, 0.35 + 0.45 * cool, 0.08 + 0.12 * cool);
+            kerfTrailInst.setColorAt(k, _cTmp);
+        }
+        if (!leanFx) {
+            kerfTrailInst.instanceMatrix.needsUpdate = true;
+            if (kerfTrailInst.instanceColor) kerfTrailInst.instanceColor.needsUpdate = true;
+        }
 
         /* 5. Live DCS Space Check Interference Planes */
         const activeDcs = new Set((L.activeDcsZones || []).map(z => z.idx));
@@ -10979,11 +11825,26 @@ else boot();
             dcsPlanes[d].mesh.material = activeDcs.has(dcsPlanes[d].idx) ? MAT.dcsHold : MAT.dcsClear;
         }
 
-        /* 6. Render WebGL Frame (mobile updates shadow map every 3rd frame to cut shadow GPU pass by 66%) */
+        /* 6. Render WebGL Frame — desktop HQ post (SSAO+Bloom+DoF); mobile stays single-pass with baked AO */
         const mobNow = isMobile();
-        renderer.shadowMap.autoUpdate = !mobNow;
-        if (mobNow && (frameCount % 3 === 1)) renderer.shadowMap.needsUpdate = true;
-        renderer.render(scene, camera);
+        /* Far mobile overview: disable live shadow maps (baked floor AO + contact discs carry the read) */
+        if (mobNow && rig.radius > 20) {
+            sun.castShadow = false;
+            renderer.shadowMap.enabled = false;
+        } else {
+            sun.castShadow = true;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.autoUpdate = !mobNow;
+            if (mobNow && (frameCount % 3 === 1)) renderer.shadowMap.needsUpdate = true;
+        }
+        const useHq = !mobNow && hqEnabled && USE_PHYS;
+        if (useHq) {
+            const dofAmt = (rig.preset === 'cine' || rig.preset === 'inspect') ? (rig.preset === 'cine' ? 0.55 : 0.32) : 0.0;
+            const focusZ = Math.max(2.2, Math.min(28, rig.radius * 0.92));
+            postFx.render(scene, camera, dofAmt, focusZ);
+        } else {
+            renderer.render(scene, camera);
+        }
         const drawMs = performance.now() - t0;
         perfStats.draws++;
         /* Ignore first 3 WebGL shader-compile warmup frames in steady-state frame timing */
@@ -10996,8 +11857,14 @@ else boot();
                 perfStats.p95DrawMs = srt[Math.min(srt.length - 1, Math.floor(srt.length * 0.95))] || drawMs;
             }
         }
-        perfStats.calls = renderer.info.render.calls;
-        perfStats.tris = renderer.info.render.triangles;
+        if (useHq && postFx.getSceneStats) {
+            const ss = postFx.getSceneStats();
+            perfStats.calls = ss.calls;
+            perfStats.tris = ss.tris;
+        } else {
+            perfStats.calls = renderer.info.render.calls;
+            perfStats.tris = renderer.info.render.triangles;
+        }
         if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
 
         /* 7. Project Floating 3D→2D Station Callouts with Priority De-Collision & Dynamic Edge Clamping */

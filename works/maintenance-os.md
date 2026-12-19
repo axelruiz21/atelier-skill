@@ -185,7 +185,12 @@ emissive fixtures only, lowers fill so the key and contact shadows
 read, lets the satin epoxy roughness map show, deepens Fanuc ochre,
 closes the cutaway with a rear insulated bay wall, and scales the
 laser/weld beams to the cylinder's real radius so close-ups show a
-readable process instead of pale blobs.
+readable process instead of pale blobs. A later realism pass adds
+cast panel breaks, bolt circles and edge wear on the Fanuc ochre;
+thicker dresspacks with sag, twist and clamp shadows; deeper epoxy,
+joints, tire marks and pedestal contact shadows; laser/weld beams
+and kerf glow that light nearby steel; and stamped blanks, weld
+spatter, plus a carried part that stays in the gripper.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -198,8 +203,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`1.99 ms` avg / `6.8 ms` p95** with `303` draw calls after the look
-pass; hero inspect p95 `7.3 ms`), the 3D scene collapses static machinery into merged
+**`3.05 ms` avg / `7.7 ms` p95** with `313` draw calls after the
+realism pass; close-up p95 `7.7 ms`), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

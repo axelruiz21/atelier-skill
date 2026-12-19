@@ -190,7 +190,13 @@ cast panel breaks, bolt circles and edge wear on the Fanuc ochre;
 thicker dresspacks with sag, twist and clamp shadows; deeper epoxy,
 joints, tire marks and pedestal contact shadows; laser/weld beams
 and kerf glow that light nearby steel; and stamped blanks, weld
-spatter, plus a carried part that stays in the gripper.
+spatter, plus a carried part that stays in the gripper. A bay pass
+then frames the cells in T-slot extrusion with polycarbonate and worn
+gate latches, cuts door seams and vents into the R-30iB cabinets with
+a hanging pendant cable and a lit teach screen, pools the high-bay
+light over darker aisles with haze between the far stations, adds
+dwell, clamp squeeze, servo settle and a small wrist overshoot, and
+drops the overview camera into a lower aisle view.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -203,8 +209,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`2.77 ms` avg / `6.2 ms` p95** with `309` draw calls after the
-realism pass; close-up p95 `8.0 ms`), the 3D scene collapses static machinery into merged
+**`1.81 ms` avg / `6.7 ms` p95** with `253` draw calls after the
+bay pass; close-up p95 `7.3 ms`), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

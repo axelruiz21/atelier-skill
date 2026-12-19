@@ -11300,8 +11300,10 @@ else boot();
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
-            rig.dTarget.set(0, 1.20, -0.35);
-            rig.dTheta = 0.20; rig.dPhi = 1.04; rig.dRadius = Math.min(54, span * (isMobile() ? 1.14 : 0.85));
+            /* Lower aisle overview: near robots read larger, far stations fall into haze */
+            rig.dTarget.set(isMobile() ? -2.4 : -1.1, 1.02, 0.72);
+            rig.dTheta = 0.06; rig.dPhi = isMobile() ? 1.36 : 1.41;
+            rig.dRadius = isMobile() ? 25.5 : Math.min(22, span * 0.52);
         } else if (name === 'iso') {
             rig.dTarget.set(0, 1.10, -0.30);
             rig.dTheta = 0.56; rig.dPhi = 0.94; rig.dRadius = Math.min(48, span * (isMobile() ? 0.96 : 0.72));
@@ -11865,20 +11867,41 @@ else boot();
                 rb.j6Pivot.rotation.y = tel.q[5];
             } else {
                 rb.j1Pivot.rotation.y = tel.q[0];
-                /* Subtle damped servo arrival settle/overshoot micro-ring at waypoint stops */
-                const settle = (!tel.down && !tel.dcsHold && tel.working) ? Math.sin(L.sim * 18 + i * 2.3) * 0.006 : 0;
-                rb.j2Pivot.rotation.z = -tel.q[1] + settle;
-                rb.j3Pivot.rotation.z = -tel.q[2] - settle * 0.8;
-                rb.j4Pivot.rotation.y = tel.q[3];
-                rb.j5Pivot.rotation.z = -tel.q[4];
-                rb.j6Pivot.rotation.y = tel.q[5];
+                /* Dwell on grasp/place, then a short servo settle with wrist overshoot */
+                if (!rb._qHold) rb._qHold = tel.q.slice();
+                const phaseKey = (tel.phase || '') + ':' + (tel.holding ? 1 : 0) + ':' + (tel.working ? 1 : 0);
+                if (rb._phaseKey !== phaseKey) {
+                    rb._phaseKey = phaseKey;
+                    rb._dwellUntil = L.sim + (tel.holding || tel.working ? 0.16 : 0.08);
+                    rb._settleUntil = L.sim + 0.42;
+                }
+                const dwelling = !tel.down && !tel.dcsHold && L.sim < (rb._dwellUntil || 0);
+                const qUse = dwelling ? rb._qHold : tel.q;
+                if (!dwelling) {
+                    for (let qi = 0; qi < 6; qi++) rb._qHold[qi] = tel.q[qi];
+                }
+                let wristRing = 0;
+                if (!tel.down && !tel.dcsHold && L.sim < (rb._settleUntil || 0)) {
+                    const age = 0.42 - ((rb._settleUntil || 0) - L.sim);
+                    wristRing = Math.sin(age * 26) * Math.exp(-age * 7.5) * 0.048;
+                }
+                rb.j1Pivot.rotation.y = qUse[0];
+                rb.j2Pivot.rotation.z = -qUse[1];
+                rb.j3Pivot.rotation.z = -qUse[2];
+                rb.j4Pivot.rotation.y = qUse[3];
+                rb.j5Pivot.rotation.z = -qUse[4] + wristRing;
+                rb.j6Pivot.rotation.y = qUse[5] - wristRing * 0.72;
             }
-            /* Actuating pneumatic fixture clamps swing shut on BIW when seated and release when indexing */
+            /* Actuating pneumatic fixture clamps swing shut, squeeze past seat, then settle */
             if (ent.clampL && ent.clampR) {
                 const clamped = !!(m && m.busy && !tel.holding);
-                const tgtAng = clamped ? 0.0 : 0.72;
-                ent.clampL.rotation.x += (tgtAng - ent.clampL.rotation.x) * Math.min(1, clampedDt * 9);
-                ent.clampR.rotation.x += (-tgtAng - ent.clampR.rotation.x) * Math.min(1, clampedDt * 9);
+                if (clamped && !ent._wasClamped) ent._squeezeUntil = L.sim + 0.22;
+                ent._wasClamped = clamped;
+                const squeezing = clamped && L.sim < (ent._squeezeUntil || 0);
+                const squeezeU = squeezing ? Math.max(0, (ent._squeezeUntil - L.sim) / 0.22) : 0;
+                const tgtAng = clamped ? (-0.07 * Math.sin(squeezeU * Math.PI)) : 0.72;
+                ent.clampL.rotation.x += (tgtAng - ent.clampL.rotation.x) * Math.min(1, clampedDt * 11);
+                ent.clampR.rotation.x += (-tgtAng - ent.clampR.rotation.x) * Math.min(1, clampedDt * 11);
             }
             /* Strict 3-tier LOD + skip expensive mechanism solves on far mobile overview */
             const closeDist = Math.abs(ent.x - rig.target.x);

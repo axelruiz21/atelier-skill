@@ -8790,14 +8790,14 @@ else boot();
         c.width = 1024; c.height = 512;
         const g = c.getContext('2d');
         /* Sealed satin epoxy concrete base (restrained archival neutral) */
-        g.fillStyle = '#b9b2a4';
+        g.fillStyle = '#a39c8e';
         g.fillRect(0, 0, 1024, 512);
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
         for (let i = 0; i < 48; i++) {
             const cx = (i * 173) % 1024, cy = (i * 97) % 512, r = 36 + (i % 55);
             const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
             gr.addColorStop(0, i % 2 === 0 ? 'rgba(255,253,248,0.08)' : 'rgba(115,110,102,0.045)');
-            gr.addColorStop(1, 'rgba(185,178,164,0)');
+            gr.addColorStop(1, 'rgba(163,156,142,0)');
             g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
         }
         g.fillStyle = 'rgba(24,27,31,0.045)';
@@ -8815,25 +8815,25 @@ else boot();
         g.fillRect(0, 170, 1024, 190);
 
         /* Recessed darker honed concrete conveyor pit lane */
-        g.fillStyle = '#a9a295';
+        g.fillStyle = '#918a7c';
         g.fillRect(0, 260, 1024, 86);
         g.strokeStyle = 'rgba(52,56,62,0.52)'; g.lineWidth = 3;
         g.strokeRect(0, 260, 1024, 86);
 
         /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
-        g.strokeStyle = 'rgba(48,44,38,0.72)';
-        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(36,32,28,0.82)';
+        g.lineWidth = 4;
         for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
         for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
         g.strokeStyle = 'rgba(232,226,214,0.42)'; g.lineWidth = 1;
         for (let x = 2; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
 
         /* Subtle dark rubber forklift / AMR tire tracks along front logistics lane */
-        g.fillStyle = 'rgba(36,34,30,0.16)';
-        g.fillRect(0, 444, 1024, 12);
-        g.fillRect(0, 466, 1024, 12);
-        g.fillStyle = 'rgba(36,34,30,0.10)';
-        g.fillRect(0, 486, 1024, 9);
+        g.fillStyle = 'rgba(28,26,22,0.24)';
+        g.fillRect(0, 444, 1024, 14);
+        g.fillRect(0, 466, 1024, 14);
+        g.fillStyle = 'rgba(28,26,22,0.16)';
+        g.fillRect(0, 486, 1024, 10);
         for (let tx = 14; tx < 1024; tx += 64) {
             g.fillStyle = 'rgba(28,26,24,0.18)';
             g.fillRect(tx, 443, 30, 4);
@@ -8846,7 +8846,7 @@ else boot();
         g.fillRect(0, 420, 1024, 8);
         g.fillRect(0, 498, 1024, 6);
         /* Faint tire-crossing wear chips on aisle stripes */
-        g.fillStyle = '#b9b2a4';
+        g.fillStyle = '#a39c8e';
         for (let w = 0; w < 65; w++) {
             const wx = (w * 157 + 19) % 1020;
             g.fillRect(wx, 420 + (w % 4), 4 + (w % 9), 3);
@@ -8938,9 +8938,9 @@ else boot();
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(64, 64, 10, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(12,14,17,0.72)');
-        gr.addColorStop(0.48, 'rgba(12,14,17,0.32)');
-        gr.addColorStop(1, 'rgba(12,14,17,0)');
+        gr.addColorStop(0, 'rgba(8,10,12,0.82)');
+        gr.addColorStop(0.46, 'rgba(8,10,12,0.40)');
+        gr.addColorStop(1, 'rgba(8,10,12,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
@@ -9034,10 +9034,10 @@ else boot();
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.96 }),
         plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
         laserBeam: new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }),
-        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffd978, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }),
+        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffd978, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }),
         galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
-        galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }),
-        plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }),
+        galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false }),
+        plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
@@ -9256,12 +9256,12 @@ else boot();
         { t: 'cylLow', sx: 0.14, sy: 0.018, sz: 0.14, px: -0.12, py: 0.048, pz: 0.02 },
         { t: 'cylLow', sx: 0.11, sy: 0.016, sz: 0.11, px:  0.16, py: 0.046, pz: -0.04 },
         /* Weld spatter beads along rails and joints after the framing cell */
-        { t: 'dome', sx: 0.028, sy: 0.016, sz: 0.028, px: -0.22, py: 0.112, pz: -0.27 },
-        { t: 'dome', sx: 0.022, sy: 0.014, sz: 0.022, px:  0.08, py: 0.112, pz: -0.27 },
-        { t: 'dome', sx: 0.026, sy: 0.015, sz: 0.026, px:  0.26, py: 0.112, pz:  0.27 },
-        { t: 'dome', sx: 0.020, sy: 0.012, sz: 0.020, px: -0.33, py: 0.158, pz:  0.10 },
-        { t: 'dome', sx: 0.024, sy: 0.014, sz: 0.024, px:  0.33, py: 0.158, pz: -0.12 },
-        { t: 'dome', sx: 0.018, sy: 0.012, sz: 0.018, px:  0.04, py: 0.128, pz:  0.06 },
+        { t: 'dome', sx: 0.046, sy: 0.026, sz: 0.046, px: -0.22, py: 0.118, pz: -0.27 },
+        { t: 'dome', sx: 0.038, sy: 0.022, sz: 0.038, px:  0.08, py: 0.118, pz: -0.27 },
+        { t: 'dome', sx: 0.042, sy: 0.024, sz: 0.042, px:  0.26, py: 0.118, pz:  0.27 },
+        { t: 'dome', sx: 0.034, sy: 0.020, sz: 0.034, px: -0.33, py: 0.164, pz:  0.10 },
+        { t: 'dome', sx: 0.040, sy: 0.022, sz: 0.040, px:  0.33, py: 0.164, pz: -0.12 },
+        { t: 'dome', sx: 0.032, sy: 0.018, sz: 0.032, px:  0.04, py: 0.134, pz:  0.06 },
         { sx: 0.034, sy: 0.010, sz: 0.018, px: -0.10, py: 0.108, pz: -0.26 },
         { sx: 0.022, sy: 0.010, sz: 0.016, px:  0.18, py: 0.108, pz:  0.26 },
     ]);
@@ -9428,7 +9428,7 @@ else boot();
     scene.add(floorMesh);
 
     /* Subtle distant backdrop floor apron */
-    const apronMat = new THREE.MeshStandardMaterial({ color: 0xb4ad9f, roughness: 0.90, metalness: 0.0 });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0x9c9587, roughness: 0.90, metalness: 0.0 });
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), apronMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.01;
@@ -9840,7 +9840,7 @@ else boot();
             /* Always-visible anchor bolt washers + cast panel break so the pedestal is not a smooth drum */
             addBoltRingSpecs(baseDark, baseW * 0.44, riserH + 0.076, 8, Math.max(0.016, 0.024 * bulk));
             baseDark.push(
-                { t: 'cyl', sx: baseW * 0.70, sy: 0.012, sz: baseW * 0.70, py: riserH + 0.07 + d1 * 0.18 },
+                { t: 'cyl', sx: baseW * 0.70, sy: 0.022, sz: baseW * 0.70, py: riserH + 0.07 + d1 * 0.18 },
                 { sx: 0.018 * bulk, sy: 0.036 * bulk, sz: 0.014 * bulk, px: baseW * 0.34, py: riserH + 0.07 + d1 * 0.22, pz: baseW * 0.18 },
                 { sx: 0.016 * bulk, sy: 0.028 * bulk, sz: 0.014 * bulk, px: -baseW * 0.30, py: riserH + 0.07 + d1 * 0.30, pz: -baseW * 0.16 }
             );
@@ -9915,8 +9915,8 @@ else boot();
             );
             /* Cast panel break, slew-ring bolts, and chipped ochre edges */
             j1Dark.push(
-                { t: 'cyl', sx: baseW * 0.64, sy: 0.012, sz: baseW * 0.64, py: d1 * 0.58 },
-                { t: 'chamfer', sx: Math.max(0.16, a1 + 0.14 * bulk), sy: 0.018, sz: 0.26 * bulk, px: a1 * 0.38, py: d1 - 0.08 * bulk },
+                { t: 'cyl', sx: baseW * 0.64, sy: 0.022, sz: baseW * 0.64, py: d1 * 0.58 },
+                { t: 'chamfer', sx: Math.max(0.16, a1 + 0.14 * bulk), sy: 0.028, sz: 0.26 * bulk, px: a1 * 0.38, py: d1 - 0.08 * bulk },
                 { sx: 0.014 * bulk, sy: 0.032 * bulk, sz: 0.012 * bulk, px: baseW * 0.30, py: d1 * 0.72, pz: 0.04 * bulk },
                 { sx: 0.012 * bulk, sy: 0.026 * bulk, sz: 0.012 * bulk, px: -baseW * 0.22, py: d1 * 0.80, pz: -0.06 * bulk }
             );
@@ -10039,9 +10039,9 @@ else boot();
             );
             /* Panel breaks, side bolt circles, and edge wear on the ochre lower-arm casting */
             j2Dark.push(
-                { sx: armW * 1.02, sy: 0.012, sz: armD * 1.05, py: a2 * 0.28 },
-                { sx: armW * 1.02, sy: 0.012, sz: armD * 1.05, py: a2 * 0.70 },
-                { sx: 0.010, sy: a2 * 0.68, sz: armD * 1.06, px: armW * 0.50, py: a2 * 0.48 },
+                { sx: armW * 1.04, sy: 0.022, sz: armD * 1.08, py: a2 * 0.28 },
+                { sx: armW * 1.04, sy: 0.022, sz: armD * 1.08, py: a2 * 0.70 },
+                { sx: 0.018, sy: a2 * 0.68, sz: armD * 1.08, px: armW * 0.50, py: a2 * 0.48 },
                 { sx: 0.014 * bulk, sy: 0.036 * bulk, sz: 0.012 * bulk, px: armW * 0.50, py: a2 * 0.16, pz: armD * 0.50 },
                 { sx: 0.012 * bulk, sy: 0.030 * bulk, sz: 0.012 * bulk, px: -armW * 0.50, py: a2 * 0.82, pz: -armD * 0.48 }
             );
@@ -10098,7 +10098,7 @@ else boot();
         let dressFlex = null;
         if (!isCRX && !isP250) {
             dressFlex = new THREE.Group();
-            const dR = isLRM ? 0.028 : 0.062 * bulk;
+            const dR = isLRM ? 0.052 : 0.118 * bulk;
             const dX = isLRM ? -0.072 : -0.142 * bulk;
             const dZ = isLRM ? 0.046 : 0.104 * bulk;
             const catSpecs = [];
@@ -10126,7 +10126,6 @@ else boot();
             addMerged(dressFlex, catSpecs, MAT.bellows, false, false);
             addMerged(dressFlex, clampSpecs, MAT.alumMach, false, false);
             j2Pivot.add(dressFlex);
-            midParts.push(dressFlex);
         }
 
         /* ---- 5. M-410iC/185 True 4-Axis Parallel-Link Mechanism (Merged Dual Stabilizer Truss + Bellcrank Rocker!) ---- */
@@ -10201,8 +10200,8 @@ else boot();
             );
             j3Dark.push(
                 { t: 'chamfer', sx: Math.max(0.12 * bulk, a3 + 0.12 * bulk), sy: 0.014, sz: 0.20 * bulk, px: j3OffX * 0.5, py: 0.02 },
-                { t: 'cyl', sx: fRad * 1.18, sy: 0.012, sz: fRad * 1.18, px: j3OffX, py: d4 * 0.18 },
-                { t: 'cyl', sx: fRad * 1.12, sy: 0.012, sz: fRad * 1.12, px: j3OffX, py: d4 * 0.40 },
+                { t: 'cyl', sx: fRad * 1.20, sy: 0.022, sz: fRad * 1.20, px: j3OffX, py: d4 * 0.18 },
+                { t: 'cyl', sx: fRad * 1.14, sy: 0.022, sz: fRad * 1.14, px: j3OffX, py: d4 * 0.40 },
                 { sx: 0.012 * bulk, sy: 0.028 * bulk, sz: 0.012 * bulk, px: j3OffX + fRad * 0.52, py: d4 * 0.32, pz: fRad * 0.42 }
             );
             addFaceBoltRingSpecs(j3Dark, fRad * 0.62, j3OffX * 0.2, 0.02, 0.12 * bulk, 6, Math.max(0.009, 0.013 * bulk));
@@ -10238,7 +10237,7 @@ else boot();
                         const len = Math.hypot(x1 - x0, y1 - y0) + 0.012;
                         const twistZ = 0.045 + Math.sin(tm * Math.PI * 2) * 0.022;
                         j3Dark.push({
-                            t: 'cylLow', sx: 0.060, sy: len, sz: 0.056,
+                            t: 'cylLow', sx: 0.112, sy: len, sz: 0.104,
                             px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
                             rz: -Math.atan2(x1 - x0, y1 - y0),
                         });
@@ -10276,7 +10275,7 @@ else boot();
                         const len = Math.hypot(x1 - x0, y1 - y0) + 0.010;
                         const twistZ = 0.035 + Math.sin(tm * Math.PI * 2) * 0.018;
                         j3Dark.push({
-                            t: 'cylLow', sx: 0.046, sy: len, sz: 0.042,
+                            t: 'cylLow', sx: 0.086, sy: len, sz: 0.078,
                             px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
                             rz: -Math.atan2(x1 - x0, y1 - y0),
                         });
@@ -10644,7 +10643,7 @@ else boot();
 
             /* Contact shadows under robot, controller cabinet, and jig */
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(2.15, 2.15, 1));
+            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(2.35, 2.35, 1));
             aoInst.setMatrixAt(aoi++, _m4);
             _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.52, 1.28, 1));
             aoInst.setMatrixAt(aoi++, _m4);
@@ -11797,7 +11796,7 @@ else boot();
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
                     /* Cylinder geo radius is 0.5, so scale is diameter-like */
-                    const worldR = (ent.prog === 'PRESS' ? 0.086 : (ent.prog === 'LASER' ? 0.072 : 0.066)) * flk;
+                    const worldR = (ent.prog === 'PRESS' ? 0.098 : (ent.prog === 'LASER' ? 0.088 : 0.080)) * flk;
                     const beamScale = worldR * 2;
                     ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
                     ent.worldBeam.scale.set(beamScale, dist, beamScale);

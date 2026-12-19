@@ -8263,7 +8263,7 @@ else boot();
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping !== undefined ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 0.94;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -8276,17 +8276,17 @@ else boot();
     }
 
     const scene = new THREE.Scene();
-    const BG_COL = 0xede9e1;
+    const BG_COL = 0xe4dfd6;
     scene.background = new THREE.Color(BG_COL);
-    scene.fog = new THREE.FogExp2(BG_COL, 0.0105);
+    scene.fog = new THREE.FogExp2(BG_COL, 0.0086);
 
     const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 150);
 
     /* ---- Physically Based High-Bay Factory Lighting (Cooler 5600K LED + Skylight Bounce + Soft PCF Shadows) ---- */
-    const hemi = new THREE.HemisphereLight(0xf3f7fc, 0xc7c1b5, 1.16);
+    const hemi = new THREE.HemisphereLight(0xeef3f8, 0xb4aea3, 0.74);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfffaf0, 1.62);
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.05);
     sun.position.set(14, 28, 16);
     sun.castShadow = true;
     const shSize = isMobile() ? 1024 : 2048;
@@ -8297,11 +8297,11 @@ else boot();
     sun.shadow.camera.right = 25;
     sun.shadow.camera.top = 13;
     sun.shadow.camera.bottom = -13;
-    sun.shadow.bias = -0.00038;
-    sun.shadow.normalBias = 0.022;
+    sun.shadow.bias = -0.00028;
+    sun.shadow.normalBias = 0.014;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xc5d9ee, 0.72);
+    const rim = new THREE.DirectionalLight(0xc5d9ee, 0.42);
     rim.position.set(-18, 15, -14);
     scene.add(rim);
 
@@ -8345,7 +8345,7 @@ else boot();
         floorBounce.position.set(0, -4, 0); floorBounce.rotation.x = -Math.PI / 2;
         envScene.add(floorBounce);
         scene.environment = pmrem.fromScene(envScene, 0.028).texture;
-        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.62;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.48;
         pmrem.dispose();
     } catch (_) {}
 
@@ -8760,14 +8760,14 @@ else boot();
         c.width = 1024; c.height = 512;
         const g = c.getContext('2d');
         /* Sealed satin epoxy concrete base (restrained archival neutral) */
-        g.fillStyle = '#eae6dd';
+        g.fillStyle = '#d5cfc3';
         g.fillRect(0, 0, 1024, 512);
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
         for (let i = 0; i < 48; i++) {
             const cx = (i * 173) % 1024, cy = (i * 97) % 512, r = 36 + (i % 55);
             const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
             gr.addColorStop(0, i % 2 === 0 ? 'rgba(255,253,248,0.08)' : 'rgba(115,110,102,0.045)');
-            gr.addColorStop(1, 'rgba(234,230,221,0)');
+            gr.addColorStop(1, 'rgba(213,207,195,0)');
             g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
         }
         g.fillStyle = 'rgba(24,27,31,0.022)';
@@ -8785,13 +8785,13 @@ else boot();
         g.fillRect(0, 170, 1024, 190);
 
         /* Recessed darker honed concrete conveyor pit lane */
-        g.fillStyle = '#dcd7cc';
+        g.fillStyle = '#c8c2b6';
         g.fillRect(0, 260, 1024, 86);
         g.strokeStyle = 'rgba(72,78,86,0.34)'; g.lineWidth = 2;
         g.strokeRect(0, 260, 1024, 86);
 
         /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
-        g.strokeStyle = 'rgba(108,104,96,0.34)';
+        g.strokeStyle = 'rgba(78,74,68,0.48)';
         g.lineWidth = 2;
         for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
         for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
@@ -8816,7 +8816,7 @@ else boot();
         g.fillRect(0, 420, 1024, 8);
         g.fillRect(0, 498, 1024, 6);
         /* Faint tire-crossing wear chips on aisle stripes */
-        g.fillStyle = '#eae6dd';
+        g.fillStyle = '#d5cfc3';
         for (let w = 0; w < 65; w++) {
             const wx = (w * 157 + 19) % 1020;
             g.fillRect(wx, 420 + (w % 4), 4 + (w % 9), 3);
@@ -8908,9 +8908,9 @@ else boot();
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(64, 64, 10, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(24,27,31,0.34)');
-        gr.addColorStop(0.55, 'rgba(24,27,31,0.14)');
-        gr.addColorStop(1, 'rgba(24,27,31,0)');
+        gr.addColorStop(0, 'rgba(18,21,25,0.54)');
+        gr.addColorStop(0.52, 'rgba(18,21,25,0.22)');
+        gr.addColorStop(1, 'rgba(18,21,25,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
@@ -8950,7 +8950,7 @@ else boot();
             return new THREE.MeshPhysicalMaterial({
                 color: hex, roughness: rough, roughnessMap: CAST_ROUGH_TEX,
                 normalMap: CAST_NORM_TEX, normalScale: normScaleCast,
-                metalness: metal, clearcoat: 0.46, clearcoatRoughness: 0.24,
+                metalness: metal, clearcoat: 0.58, clearcoatRoughness: 0.18,
             });
         }
         return new THREE.MeshStandardMaterial({
@@ -8960,7 +8960,7 @@ else boot();
     }
 
     const MAT = {
-        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.85, metalness: 0.08 }),
+        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.46, metalness: 0.07 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
         decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
@@ -8979,10 +8979,10 @@ else boot();
         cabVent:   new THREE.MeshStandardMaterial({ color: 0x343b44, roughness: 0.62, metalness: 0.35 }),
         screen:    new THREE.MeshStandardMaterial({ color: 0x1e2e3a, emissive: 0x226486, emissiveIntensity: 0.92, roughness: 0.20 }),
         ledFixture:new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xeef5ff, emissiveIntensity: 1.55, roughness: 0.25 }),
-        fanucRun:  makeFanucPaintMat(0xd2ab4c, 0.38, 0.22),
-        fanucIdle: makeFanucPaintMat(0xcab47a, 0.46, 0.16),
-        fanucDer:  makeFanucPaintMat(0xc5923d, 0.42, 0.20),
-        fanucFlt:  makeFanucPaintMat(0xb85f50, 0.44, 0.18),
+        fanucRun:  makeFanucPaintMat(0xc9a03c, 0.30, 0.24),
+        fanucIdle: makeFanucPaintMat(0xc4ad72, 0.38, 0.18),
+        fanucDer:  makeFanucPaintMat(0xbe8a32, 0.34, 0.22),
+        fanucFlt:  makeFanucPaintMat(0xb05648, 0.36, 0.20),
         copper:    new THREE.MeshStandardMaterial({ color: 0xa8763e, roughness: 0.30, metalness: 0.78 }),
         cable:     new THREE.MeshStandardMaterial({ color: 0x262c33, roughness: 0.78, roughnessMap: CAST_ROUGH_TEX, metalness: 0.10 }),
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
@@ -9357,7 +9357,7 @@ else boot();
     scene.add(floorMesh);
 
     /* Subtle distant backdrop floor apron */
-    const apronMat = new THREE.MeshStandardMaterial({ color: 0xe7e2d6, roughness: 0.94, metalness: 0.0 });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0xcfc9bc, roughness: 0.92, metalness: 0.0 });
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), apronMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.01;
@@ -10460,11 +10460,11 @@ else boot();
 
             /* Contact shadows under robot, controller cabinet, and jig */
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.65, 1.65, 1));
+            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.92, 1.92, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.25, 1.05, 1));
+            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.42, 1.18, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.40, 1.20, 1));
+            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.58, 1.32, 1));
             aoInst.setMatrixAt(aoi++, _m4);
 
             /* ---- Primary Articulated 6-Axis (+ Optional 7th-Axis) Fanuc Robot ---- */

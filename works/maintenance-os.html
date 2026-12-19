@@ -8312,7 +8312,9 @@ else boot();
     const flashPlasma = new THREE.PointLight(0x88f2ff, 0, 10.4, 1.7);
     const flashWeld   = new THREE.PointLight(0xffbd66, 0, 10.4, 1.7);
     const flashLaser  = new THREE.PointLight(0xffe7a0, 0, 10.8, 1.65);
-    scene.add(flashPlasma, flashWeld, flashLaser);
+    const flashPaint  = new THREE.PointLight(0xd5dde4, 0, 9.0, 1.7);
+    const flashMetro  = new THREE.PointLight(0x7eb4d4, 0, 8.6, 1.7);
+    scene.add(flashPlasma, flashWeld, flashLaser, flashPaint, flashMetro);
 
     /* High-Bay Factory PMREM Studio Environment Map (Linear 5600K LED High-Bay Strips + Skylight & Floor Bounce) */
     try {
@@ -9145,6 +9147,11 @@ else boot();
         galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false }),
         plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
+        cellWeld:  new THREE.MeshBasicMaterial({ color: 0xffb56a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }),
+        cellLaser: new THREE.MeshBasicMaterial({ color: 0xffe3a0, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
+        cellCut:   new THREE.MeshBasicMaterial({ color: 0x8eecf6, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
+        cellPaint: new THREE.MeshBasicMaterial({ color: 0xd7dee4, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }),
+        cellMetro: new THREE.MeshBasicMaterial({ color: 0x86c0de, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
@@ -11210,7 +11217,32 @@ else boot();
             labelsHost.appendChild(lbl);
 
             /* World-Space Volumetric Laser/Plasma/Galvo Beam & Molten Cut Kerf Spot on BIW Chassis */
-            let worldBeam = null, worldHalo = null, worldKerf = null;
+            let worldBeam = null, worldHalo = null, worldKerf = null, cellGlow = null;
+            if (prog === 'WELD') {
+                cellGlow = new THREE.Mesh(GEO.sphere, MAT.cellWeld);
+                cellGlow.position.set(cx, 1.28, CONV_Z);
+                cellGlow.scale.set(0.78, 0.52, 0.78);
+            } else if (prog === 'LASER') {
+                cellGlow = new THREE.Mesh(GEO.cylLow, MAT.cellLaser);
+                cellGlow.position.set(cx, 1.62, CONV_Z);
+                cellGlow.scale.set(0.14, 1.45, 0.14);
+            } else if (prog === 'PRESS') {
+                cellGlow = new THREE.Mesh(GEO.cylLow, MAT.cellCut);
+                cellGlow.position.set(cx, 1.42, CONV_Z);
+                cellGlow.scale.set(0.12, 1.15, 0.12);
+            } else if (prog === 'PAINT') {
+                cellGlow = new THREE.Mesh(GEO.cone, MAT.cellPaint);
+                cellGlow.position.set(cx, 1.85, CONV_Z - 0.05);
+                cellGlow.scale.set(1.45, 2.05, 1.45);
+            } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
+                cellGlow = new THREE.Mesh(GEO.plane, MAT.cellMetro);
+                cellGlow.position.set(cx, 1.42, 0.05);
+                cellGlow.scale.set(1.85, 0.10, 1);
+            }
+            if (cellGlow) {
+                cellGlow.renderOrder = 3;
+                worldGroup.add(cellGlow);
+            }
             if (prog === 'PRESS' || prog === 'LASER' || prog === 'WELD') {
                 const bmMat = prog === 'PRESS' ? MAT.plasmaArc : (prog === 'LASER' ? MAT.laserBeam : MAT.galvoBeam);
                 const haloMat = prog === 'PRESS' ? MAT.plasmaHalo : (prog === 'LASER' ? MAT.laserHalo : MAT.galvoHalo);
@@ -11242,6 +11274,7 @@ else boot();
                 worldBeam,
                 worldHalo,
                 worldKerf,
+                cellGlow,
                 clampL,
                 clampR,
                 atcPocketA,
@@ -11863,7 +11896,7 @@ else boot();
         const focusSt = B.activeRobotStation(gates, mtr);
         const focusRoom = focusSt ? focusSt.rm.n : -1;
         let partIdx = 0;
-        let plasmaLit = false, weldLit = false, laserLit = false;
+        let plasmaLit = false, weldLit = false, laserLit = false, paintLit = false, metroLit = false;
         const allowDynLights = !isMobile() || rig.radius < 14;
 
         for (let i = 0; i < stationEntries.length; i++) {
@@ -11975,6 +12008,36 @@ else boot();
                 ent.lensG.material = modeKey === 'run' ? MAT.lampRun : MAT.lampOff;
                 ent.lensA.material = modeKey === 'derate' ? MAT.lampDer : MAT.lampOff;
                 ent.lensR.material = modeKey === 'fault' ? MAT.lampFlt : MAT.lampOff;
+            }
+
+            if (ent.cellGlow) {
+                ent.cellGlow.visible = !tel.down;
+                if (ent.prog === 'WELD') {
+                    const flash = Math.pow(Math.max(0, Math.sin(L.sim * 11.5 + i * 1.7)), 6);
+                    const s = 0.42 + flash * 0.55;
+                    ent.cellGlow.scale.set(s * 1.15, s * 0.78, s * 1.15);
+                } else if (ent.prog === 'LASER' || ent.prog === 'PRESS') {
+                    const pulse = 0.82 + 0.18 * Math.abs(Math.sin(L.sim * 4.4 + i));
+                    const tall = ent.prog === 'LASER' ? 1.45 : 1.15;
+                    const rad = ent.prog === 'LASER' ? 0.14 : 0.12;
+                    ent.cellGlow.scale.set(rad * pulse, tall * pulse, rad * pulse);
+                } else if (ent.prog === 'PAINT') {
+                    const pulse = 0.88 + 0.12 * Math.sin(L.sim * 1.6 + i);
+                    ent.cellGlow.scale.set(1.45 * pulse, 2.05 * pulse, 1.45 * pulse);
+                    ent.cellGlow.position.y = 1.85 + 0.06 * Math.sin(L.sim * 1.3 + i);
+                    if (allowDynLights && !paintLit) {
+                        paintLit = true;
+                        flashPaint.position.set(ent.x, 1.55, CONV_Z);
+                        flashPaint.intensity = 1.7;
+                    }
+                } else {
+                    ent.cellGlow.position.x = ent.x + Math.sin(L.sim * 1.8 + i) * 0.42;
+                    if (allowDynLights && !metroLit) {
+                        metroLit = true;
+                        flashMetro.position.set(ent.x, 1.35, 0.05);
+                        flashMetro.intensity = 1.55;
+                    }
+                }
             }
 
             /* Focus floor ring tracks robot along 7th-axis RTU */
@@ -12182,6 +12245,8 @@ else boot();
         if (!plasmaLit) flashPlasma.intensity = 0;
         if (!weldLit) flashWeld.intensity = 0;
         if (!laserLit) flashLaser.intensity = 0;
+        if (!paintLit) flashPaint.intensity = 0;
+        if (!metroLit) flashMetro.intensity = 0;
         const floorY = 0.04;
         const leanFx = isMobile() && rig.radius > 20;
         smokeInst.visible = !leanFx;

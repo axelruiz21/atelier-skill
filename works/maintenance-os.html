@@ -11300,10 +11300,10 @@ else boot();
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
-            /* Lower aisle overview: near robots read larger, far stations fall into haze */
-            rig.dTarget.set(isMobile() ? -3.6 : -2.2, 0.96, 1.05);
-            rig.dTheta = 0.04; rig.dPhi = isMobile() ? 1.42 : 1.47;
-            rig.dRadius = isMobile() ? 23.2 : Math.min(17.5, span * 0.44);
+            /* Close aisle overview: near cells fill the frame, floor no longer dominates */
+            rig.dTarget.set(isMobile() ? -5.4 : -4.6, 1.18, 0.22);
+            rig.dTheta = 0.16; rig.dPhi = isMobile() ? 1.28 : 1.30;
+            rig.dRadius = isMobile() ? 14.6 : 10.8;
         } else if (name === 'iso') {
             rig.dTarget.set(0, 1.10, -0.30);
             rig.dTheta = 0.56; rig.dPhi = 0.94; rig.dRadius = Math.min(48, span * (isMobile() ? 0.96 : 0.72));
@@ -11907,7 +11907,7 @@ else boot();
             const closeDist = Math.abs(ent.x - rig.target.x);
             const showHero = (inspectTarget && inspectTarget.rb === rb) || (rig.radius <= 11.5 && closeDist < 5.5);
             const showMid  = showHero || !isMobile() || (rig.radius <= 14 && closeDist < 8.0);
-            const farMobile = isMobile() && rig.radius > 22 && !showHero;
+            const farMobile = isMobile() && rig.radius > 14.2 && !showHero;
             if (!farMobile) updateRobotMechanisms(rb);
             setHeroLod(rb, showHero, showMid);
             if (rb.dressFlex) rb.dressFlex.visible = !isMobile() || showMid;
@@ -12245,7 +12245,7 @@ else boot();
         /* 6. Render WebGL Frame — desktop HQ post (SSAO+Bloom+DoF); mobile stays single-pass with baked AO */
         const mobNow = isMobile();
         /* Far mobile overview: disable live shadow maps (baked floor AO + contact discs carry the read) */
-        if (mobNow && rig.radius > 20) {
+        if (mobNow && rig.radius > 14.2) {
             sun.castShadow = false;
             renderer.shadowMap.enabled = false;
         } else {

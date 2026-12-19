@@ -12085,8 +12085,8 @@ else boot();
             if (ent.cellGlow) {
                 ent.cellGlow.visible = !tel.down;
                 if (ent.prog === 'WELD') {
-                    const flash = Math.pow(Math.max(0, Math.sin(L.sim * 11.5 + i * 1.7)), 6);
-                    const s = 0.42 + flash * 0.55;
+                    const flash = 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(L.sim * 8.4 + i * 1.7)), 2);
+                    const s = 0.48 + flash * 0.42;
                     ent.cellGlow.scale.set(s * 1.15, s * 0.78, s * 1.15);
                 } else if (ent.prog === 'LASER' || ent.prog === 'PRESS') {
                     const pulse = 0.82 + 0.18 * Math.abs(Math.sin(L.sim * 4.4 + i));

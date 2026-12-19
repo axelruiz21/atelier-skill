@@ -9018,6 +9018,10 @@ else boot();
         cable:     new THREE.MeshStandardMaterial({ color: 0x262c33, roughness: 0.78, roughnessMap: CAST_ROUGH_TEX, metalness: 0.10 }),
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
+        guardPoly: USE_PHYS
+            ? new THREE.MeshPhysicalMaterial({ color: 0xc5d0d6, roughness: 0.06, metalness: 0.04, clearcoat: 0.92, clearcoatRoughness: 0.05, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.35 })
+            : new THREE.MeshStandardMaterial({ color: 0xb7c4cc, roughness: 0.10, metalness: 0.22, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+        latchWorn: new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.62, metalness: 0.38 }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
         firstAid:  new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.42, metalness: 0.08 }),
@@ -9222,8 +9226,9 @@ else boot();
                 buckets.forEach((specs, matKey) => {
                     if (!specs.length || !MAT[matKey]) return;
                     const m = new THREE.Mesh(mergePrimGeos(specs), MAT[matKey]);
-                    m.castShadow = !!castShadow && matKey !== 'laserGlass' && matKey !== 'cleanGlass';
-                    m.receiveShadow = matKey !== 'laserGlass' && matKey !== 'cleanGlass';
+                    const glassLike = matKey === 'laserGlass' || matKey === 'cleanGlass' || matKey === 'guardPoly';
+                    m.castShadow = !!castShadow && !glassLike;
+                    m.receiveShadow = !glassLike;
                     parent.add(m);
                 });
             },
@@ -10633,9 +10638,27 @@ else boot();
             const px = -lineHalfSpan + i * CELL_PITCH;
             /* Anodized Aluminum Extrusion Guard Posts with T-Slots */
             [-2.15, -0.25, 1.72].forEach(pz => {
-                sb.add('tslot',     { sx: 0.068, sy: 1.92, sz: 0.068, px, py: 0.96, pz });
-                sb.add('slateDark', { sx: 0.13,  sy: 0.03, sz: 0.13,  px, py: 0.015, pz });
+                sb.add('tslot',     { sx: 0.078, sy: 1.96, sz: 0.078, px, py: 0.98, pz });
+                sb.add('slateDark', { sx: 0.14,  sy: 0.035, sz: 0.14, px, py: 0.018, pz });
+                sb.add('alumMach',  { sx: 0.09, sy: 0.028, sz: 0.09, px, py: 1.97, pz });
             });
+            if (i < n) {
+            /* Horizontal T-slot rails tie the posts into extrusion bays */
+            [0.38, 1.08, 1.86].forEach(ry => {
+                sb.add('tslot', { sx: CELL_PITCH - 0.10, sy: 0.046, sz: 0.046, px: px + CELL_PITCH * 0.5, py: ry, pz: 1.72 });
+                sb.add('tslot', { sx: CELL_PITCH - 0.10, sy: 0.046, sz: 0.046, px: px + CELL_PITCH * 0.5, py: ry, pz: -2.15 });
+                sb.add('tslot', { sx: 0.046, sy: 0.046, sz: 1.88, px: px, py: ry, pz: -0.22 });
+            });
+                /* Worn swing-gate latch, strike, and hinge barrels on the aisle post */
+                const gx = px + 0.18;
+                sb.add('tslot',     { sx: 0.05, sy: 1.55, sz: 0.05, px: gx, py: 0.86, pz: 1.72 });
+                sb.add('latchWorn', { sx: 0.11, sy: 0.07, sz: 0.045, px: gx + 0.08, py: 1.02, pz: 1.76 });
+                sb.add('steelDark', { sx: 0.16, sy: 0.028, sz: 0.028, px: gx + 0.14, py: 1.02, pz: 1.79, rz: 0.35 });
+                sb.add('latchWorn', { sx: 0.05, sy: 0.09, sz: 0.04, px: px + CELL_PITCH - 0.16, py: 1.02, pz: 1.76 });
+                [0.42, 1.28].forEach(hy => {
+                    sb.add('steelDark', { t: 'cylLow', sx: 0.034, sy: 0.07, sz: 0.034, px: px + 0.06, py: hy, pz: 1.72 });
+                });
+            }
             [CONV_Z - 0.58, CONV_Z + 0.58].forEach(lz => {
                 _m4.compose(_v3.set(px, 0.88, lz), _q.identity(), _s.set(0.075, 1.76, 0.075));
                 lightCurtainInst.setMatrixAt(lci++, _m4);
@@ -10989,6 +11012,9 @@ else boot();
             rearPanelInst.setMatrixAt(i, _m4);
             sb.add('fanucRun', { sx: 0.06, sy: 0.26, sz: 0.06, px: cx + 0.72, py: 1.04, pz: -2.10 });
             sb.add('tslot',    { sx: CELL_PITCH - 0.12, sy: 0.05, sz: 0.05, px: cx, py: 1.05, pz: 1.72 });
+            /* Lower polycarbonate kick panel catches the high-bay reflection without hiding the cell */
+            sb.add('guardPoly', { sx: CELL_PITCH - 0.28, sy: 0.62, sz: 0.018, px: cx, py: 0.52, pz: 1.70 });
+            sb.add('guardPoly', { sx: 0.018, sy: 0.70, sz: 1.55, px: cx - CELL_PITCH * 0.48, py: 0.56, pz: 0.72 });
 
             /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
@@ -11077,6 +11103,16 @@ else boot();
         /* Flush all static merged machinery + instanced decals & rear guard panels */
         sb.flush(worldGroup, true);
         sbCap.flush(enclosureCapGroup, true);
+        /* Upper mesh stays on the rear panels; a second poly band sits in the T-slot frame */
+        const polyInst = new THREE.InstancedMesh(GEO.plane, MAT.guardPoly, n);
+        for (let pi = 0; pi < n; pi++) {
+            const px = x0 + pi * CELL_PITCH;
+            _m4.compose(_v3.set(px, 1.46, 1.685), _q.identity(), _s.set(CELL_PITCH - 0.30, 0.62, 1));
+            polyInst.setMatrixAt(pi, _m4);
+        }
+        polyInst.instanceMatrix.needsUpdate = true;
+        polyInst.renderOrder = 2;
+        worldGroup.add(polyInst);
         aoInst.instanceMatrix.needsUpdate = true;
         rearPanelInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(aoInst, rearPanelInst);

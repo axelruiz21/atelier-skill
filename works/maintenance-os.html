@@ -8850,13 +8850,13 @@ else boot();
         g.fillRect(0, 0, 1024, 512);
         /* Darker service aisles so the high-bay pools can separate from the walkways */
         const aisleRear = g.createLinearGradient(0, 0, 0, 78);
-        aisleRear.addColorStop(0, 'rgba(42,40,36,0.34)');
+        aisleRear.addColorStop(0, 'rgba(36,34,30,0.48)');
         aisleRear.addColorStop(1, 'rgba(42,40,36,0)');
         g.fillStyle = aisleRear;
         g.fillRect(0, 0, 1024, 78);
         const aisleFront = g.createLinearGradient(0, 430, 0, 512);
         aisleFront.addColorStop(0, 'rgba(42,40,36,0)');
-        aisleFront.addColorStop(1, 'rgba(38,36,32,0.38)');
+        aisleFront.addColorStop(1, 'rgba(32,30,27,0.50)');
         g.fillStyle = aisleFront;
         g.fillRect(0, 430, 1024, 82);
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
@@ -9078,8 +9078,8 @@ else boot();
         screen:    new THREE.MeshStandardMaterial({ color: 0x1e2e3a, emissive: 0x226486, emissiveIntensity: 0.92, roughness: 0.20 }),
         teachScreen: new THREE.MeshStandardMaterial({ map: makeTeachScreenTex(), emissive: 0x3d8eae, emissiveIntensity: 1.35, emissiveMap: makeTeachScreenTex(), roughness: 0.18, metalness: 0.08 }),
         ledFixture:new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xeef5ff, emissiveIntensity: 2.15, roughness: 0.25 }),
-        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }),
-        bayHaze:   new THREE.MeshBasicMaterial({ map: makeHazeTex(), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
+        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+        bayHaze:   new THREE.MeshBasicMaterial({ map: makeHazeTex(), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
         fanucRun:  makeFanucPaintMat(0xc9a03c, 0.30, 0.24),
         fanucIdle: makeFanucPaintMat(0xc4ad72, 0.38, 0.18),
         fanucDer:  makeFanucPaintMat(0xbe8a32, 0.34, 0.22),
@@ -9089,8 +9089,8 @@ else boot();
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
         guardPoly: USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ color: 0xc5d0d6, roughness: 0.06, metalness: 0.04, clearcoat: 0.92, clearcoatRoughness: 0.05, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.35 })
-            : new THREE.MeshStandardMaterial({ color: 0xb7c4cc, roughness: 0.10, metalness: 0.22, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ color: 0xd5e0e6, roughness: 0.04, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.40, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.7 })
+            : new THREE.MeshStandardMaterial({ color: 0xc5d2d8, roughness: 0.08, metalness: 0.28, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
         latchWorn: new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.62, metalness: 0.38 }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
@@ -10649,7 +10649,7 @@ else boot();
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
             [-2.4, 1.2].forEach(lz => {
                 _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-                _m4.compose(_v3.set(bx, 0.012, lz), _q, _s.set(4.6, 3.4, 1));
+                _m4.compose(_v3.set(bx, 0.014, lz), _q, _s.set(5.4, 4.2, 1));
                 poolInst.setMatrixAt(poolI++, _m4);
             });
         }
@@ -10746,9 +10746,9 @@ else boot();
                 /* Worn swing-gate latch, strike, and hinge barrels on the aisle post */
                 const gx = px + 0.18;
                 sb.add('tslot',     { sx: 0.05, sy: 1.55, sz: 0.05, px: gx, py: 0.86, pz: 1.72 });
-                sb.add('latchWorn', { sx: 0.11, sy: 0.07, sz: 0.045, px: gx + 0.08, py: 1.02, pz: 1.76 });
-                sb.add('steelDark', { sx: 0.16, sy: 0.028, sz: 0.028, px: gx + 0.14, py: 1.02, pz: 1.79, rz: 0.35 });
-                sb.add('latchWorn', { sx: 0.05, sy: 0.09, sz: 0.04, px: px + CELL_PITCH - 0.16, py: 1.02, pz: 1.76 });
+                sb.add('latchWorn', { sx: 0.16, sy: 0.10, sz: 0.06, px: gx + 0.10, py: 1.04, pz: 1.80 });
+                sb.add('steelDark', { sx: 0.22, sy: 0.036, sz: 0.036, px: gx + 0.18, py: 1.04, pz: 1.84, rz: 0.42 });
+                sb.add('latchWorn', { sx: 0.07, sy: 0.13, sz: 0.055, px: px + CELL_PITCH - 0.18, py: 1.04, pz: 1.80 });
                 [0.42, 1.28].forEach(hy => {
                     sb.add('steelDark', { t: 'cylLow', sx: 0.034, sy: 0.07, sz: 0.034, px: px + 0.06, py: hy, pz: 1.72 });
                 });
@@ -11301,9 +11301,9 @@ else boot();
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
             /* Lower aisle overview: near robots read larger, far stations fall into haze */
-            rig.dTarget.set(isMobile() ? -2.4 : -1.1, 1.02, 0.72);
-            rig.dTheta = 0.06; rig.dPhi = isMobile() ? 1.36 : 1.41;
-            rig.dRadius = isMobile() ? 25.5 : Math.min(22, span * 0.52);
+            rig.dTarget.set(isMobile() ? -3.6 : -2.2, 0.96, 1.05);
+            rig.dTheta = 0.04; rig.dPhi = isMobile() ? 1.42 : 1.47;
+            rig.dRadius = isMobile() ? 23.2 : Math.min(17.5, span * 0.44);
         } else if (name === 'iso') {
             rig.dTarget.set(0, 1.10, -0.30);
             rig.dTheta = 0.56; rig.dPhi = 0.94; rig.dRadius = Math.min(48, span * (isMobile() ? 0.96 : 0.72));

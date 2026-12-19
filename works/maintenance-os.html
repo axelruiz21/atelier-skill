@@ -8306,9 +8306,10 @@ else boot();
     scene.add(rim);
 
     /* Dynamic Weld & Plasma Arc Flicker PointLights casting live light onto robot arms, BIW steel & epoxy floor! */
-    const flashPlasma = new THREE.PointLight(0x88f2ff, 0, 7.2, 2.0);
-    const flashWeld   = new THREE.PointLight(0xffbd66, 0, 7.2, 2.0);
-    scene.add(flashPlasma, flashWeld);
+    const flashPlasma = new THREE.PointLight(0x88f2ff, 0, 10.4, 1.7);
+    const flashWeld   = new THREE.PointLight(0xffbd66, 0, 10.4, 1.7);
+    const flashLaser  = new THREE.PointLight(0xffe7a0, 0, 10.8, 1.65);
+    scene.add(flashPlasma, flashWeld, flashLaser);
 
     /* High-Bay Factory PMREM Studio Environment Map (Linear 5600K LED High-Bay Strips + Skylight & Floor Bounce) */
     try {
@@ -9032,8 +9033,11 @@ else boot();
         arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffe29c, transparent: true, opacity: 0.96 }),
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.96 }),
         plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
-        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffc45a, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }),
+        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffd978, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }),
+        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
+        galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }),
+        plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
@@ -9234,6 +9238,43 @@ else boot();
         { sx: 0.09, sy: 0.145, sz: 0.54, px: -0.33, py: 0.085, pz: 0 },
         { sx: 0.09, sy: 0.145, sz: 0.54, px:  0.33, py: 0.085, pz: 0 },
         { sx: 0.58, sy: 0.10,  sz: 0.15, px: 0,     py: 0.075, pz: 0 },
+        /* Stamped draw beads and formed bosses so the floorpan is not a plain slab */
+        { sx: 0.62, sy: 0.012, sz: 0.035, px: 0, py: 0.046, pz: -0.16 },
+        { sx: 0.62, sy: 0.012, sz: 0.035, px: 0, py: 0.046, pz:  0.16 },
+        { t: 'cylLow', sx: 0.14, sy: 0.018, sz: 0.14, px: -0.12, py: 0.048, pz: 0.02 },
+        { t: 'cylLow', sx: 0.11, sy: 0.016, sz: 0.11, px:  0.16, py: 0.046, pz: -0.04 },
+    ]);
+    const BIW_LOWER_SPATTER_GEO = mergePrimGeos([
+        { sx: 0.78, sy: 0.04,  sz: 0.56, px: 0,     py: 0.02,  pz: 0 },
+        { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz: -0.27 },
+        { sx: 0.82, sy: 0.095, sz: 0.07, px: 0,     py: 0.062, pz:  0.27 },
+        { sx: 0.09, sy: 0.145, sz: 0.54, px: -0.33, py: 0.085, pz: 0 },
+        { sx: 0.09, sy: 0.145, sz: 0.54, px:  0.33, py: 0.085, pz: 0 },
+        { sx: 0.58, sy: 0.10,  sz: 0.15, px: 0,     py: 0.075, pz: 0 },
+        { sx: 0.62, sy: 0.012, sz: 0.035, px: 0, py: 0.046, pz: -0.16 },
+        { sx: 0.62, sy: 0.012, sz: 0.035, px: 0, py: 0.046, pz:  0.16 },
+        { t: 'cylLow', sx: 0.14, sy: 0.018, sz: 0.14, px: -0.12, py: 0.048, pz: 0.02 },
+        { t: 'cylLow', sx: 0.11, sy: 0.016, sz: 0.11, px:  0.16, py: 0.046, pz: -0.04 },
+        /* Weld spatter beads along rails and joints after the framing cell */
+        { t: 'dome', sx: 0.028, sy: 0.016, sz: 0.028, px: -0.22, py: 0.112, pz: -0.27 },
+        { t: 'dome', sx: 0.022, sy: 0.014, sz: 0.022, px:  0.08, py: 0.112, pz: -0.27 },
+        { t: 'dome', sx: 0.026, sy: 0.015, sz: 0.026, px:  0.26, py: 0.112, pz:  0.27 },
+        { t: 'dome', sx: 0.020, sy: 0.012, sz: 0.020, px: -0.33, py: 0.158, pz:  0.10 },
+        { t: 'dome', sx: 0.024, sy: 0.014, sz: 0.024, px:  0.33, py: 0.158, pz: -0.12 },
+        { t: 'dome', sx: 0.018, sy: 0.012, sz: 0.018, px:  0.04, py: 0.128, pz:  0.06 },
+        { sx: 0.034, sy: 0.010, sz: 0.018, px: -0.10, py: 0.108, pz: -0.26 },
+        { sx: 0.022, sy: 0.010, sz: 0.016, px:  0.18, py: 0.108, pz:  0.26 },
+    ]);
+    const STAMPED_BLANK_GEO = mergePrimGeos([
+        { sx: 0.70, sy: 0.016, sz: 0.50, py: 0.008 },
+        { sx: 0.66, sy: 0.012, sz: 0.055, py: 0.020, pz: -0.21 },
+        { sx: 0.66, sy: 0.012, sz: 0.055, py: 0.020, pz:  0.21 },
+        { sx: 0.07, sy: 0.018, sz: 0.44, px: -0.30, py: 0.016 },
+        { sx: 0.07, sy: 0.018, sz: 0.44, px:  0.30, py: 0.016 },
+        { t: 'cylLow', sx: 0.16, sy: 0.018, sz: 0.16, py: 0.022 },
+        { sx: 0.20, sy: 0.012, sz: 0.12, py: 0.020, pz: 0.02 },
+        { t: 'cylLow', sx: 0.045, sy: 0.014, sz: 0.045, px: -0.22, py: 0.020, pz: 0.14 },
+        { t: 'cylLow', sx: 0.045, sy: 0.014, sz: 0.045, px:  0.22, py: 0.020, pz: -0.14 },
     ]);
     const BIW_UPPER_GEO = mergePrimGeos([
         { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz: -0.26 },
@@ -9432,7 +9473,7 @@ else boot();
         upper.castShadow = true;
         body.add(upper);
         g.add(body);
-        g.userData = { body, upper, meshes: [lower, upper] };
+        g.userData = { body, lower, upper, meshes: [lower, upper] };
         g.visible = false;
         partGroup.add(g);
         return g;
@@ -9537,16 +9578,16 @@ else boot();
         if (kind === 'vacuumSpider') {
             addM(EOAT_GEOS.vacuumSpider.frame, MAT.slate);
             addM(EOAT_GEOS.vacuumSpider.cups, MAT.cable);
-            heldMesh = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuA);
-            heldMesh.scale.set(0.42, 0.42, 0.42);
+            heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
+            heldMesh.scale.set(0.52, 0.52, 0.52);
             heldMesh.position.set(0, 0.21, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'jawGripper') {
             addM(EOAT_GEOS.jawGripper.body, MAT.steelDark);
-            heldMesh = new THREE.Mesh(GEO.box, MAT.skuA);
-            heldMesh.scale.set(0.18, 0.08, 0.16);
-            heldMesh.position.set(0, 0.22, 0);
+            heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
+            heldMesh.scale.set(0.38, 0.38, 0.38);
+            heldMesh.position.set(0, 0.20, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'plasma') {
@@ -9662,7 +9703,7 @@ else boot();
             g.add(fxMesh);
         } else {
             addM(EOAT_GEOS.forkPack.body, MAT.steelDark);
-            heldMesh = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuCoat);
+            heldMesh = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, MAT.skuCoat);
             heldMesh.scale.set(0.44, 0.44, 0.44);
             heldMesh.position.set(0, 0.24, 0);
             heldMesh.visible = false;
@@ -10679,11 +10720,17 @@ else boot();
                 });
                 [0.45, 1.05, 1.65].forEach(ry => {
                     sb.add('steelDark', { sx: 0.86, sy: 0.04, sz: 0.74, px: cx - 0.95, py: ry, pz: -3.30 });
-                    sb.add('skuA',      { sx: 0.68, sy: 0.06, sz: 0.52, px: cx - 0.95, py: ry + 0.06, pz: -3.30 });
+                    /* Stamped blank: thin sheet, formed flanges, and a central draw boss */
+                    sb.add('skuA', { sx: 0.68, sy: 0.016, sz: 0.52, px: cx - 0.95, py: ry + 0.048, pz: -3.30 });
+                    sb.add('skuA', { sx: 0.62, sy: 0.012, sz: 0.05, px: cx - 0.95, py: ry + 0.060, pz: -3.52 });
+                    sb.add('skuA', { sx: 0.62, sy: 0.012, sz: 0.05, px: cx - 0.95, py: ry + 0.060, pz: -3.08 });
+                    sb.add('skuA', { sx: 0.08, sy: 0.016, sz: 0.44, px: cx - 1.24, py: ry + 0.056, pz: -3.30 });
+                    sb.add('skuA', { sx: 0.08, sy: 0.016, sz: 0.44, px: cx - 0.66, py: ry + 0.056, pz: -3.30 });
+                    sb.add('skuA', { t: 'cylLow', sx: 0.14, sy: 0.016, sz: 0.14, px: cx - 0.95, py: ry + 0.064, pz: -3.30 });
                 });
                 /* Live advancing blank traveling down infeed conveyor */
-                const blank = new THREE.Mesh(BIW_LOWER_GEO, MAT.skuA);
-                blank.scale.set(0.75, 0.75, 0.75);
+                const blank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
+                blank.scale.set(0.82, 0.82, 0.82);
                 blank.position.set(cx + 0.95, 0.77, -3.4);
                 worldGroup.add(blank);
                 infeedParts.push({ mesh: blank, x: cx + 0.95, z0: -3.85, z1: -2.15, speed: 0.42 });
@@ -10694,8 +10741,14 @@ else boot();
                 });
                 [0.55, 1.35, 2.15, 2.95].forEach(ry => {
                     sb.add('steelDark', { sx: 2.66, sy: 0.05, sz: 0.84, px: cx - 0.15, py: ry, pz: -3.45 });
-                    sb.add('skuB',      { sx: 0.92, sy: 0.16, sz: 0.58, px: cx - 0.80, py: ry + 0.11, pz: -3.45 });
-                    sb.add('skuA',      { sx: 0.92, sy: 0.16, sz: 0.58, px: cx + 0.50, py: ry + 0.11, pz: -3.45 });
+                    sb.add('skuB', { sx: 0.92, sy: 0.018, sz: 0.58, px: cx - 0.80, py: ry + 0.048, pz: -3.45 });
+                    sb.add('skuB', { sx: 0.84, sy: 0.012, sz: 0.05, px: cx - 0.80, py: ry + 0.060, pz: -3.70 });
+                    sb.add('skuB', { sx: 0.84, sy: 0.012, sz: 0.05, px: cx - 0.80, py: ry + 0.060, pz: -3.20 });
+                    sb.add('skuB', { t: 'cylLow', sx: 0.16, sy: 0.016, sz: 0.16, px: cx - 0.80, py: ry + 0.064, pz: -3.45 });
+                    sb.add('skuA', { sx: 0.92, sy: 0.018, sz: 0.58, px: cx + 0.50, py: ry + 0.048, pz: -3.45 });
+                    sb.add('skuA', { sx: 0.84, sy: 0.012, sz: 0.05, px: cx + 0.50, py: ry + 0.060, pz: -3.70 });
+                    sb.add('skuA', { sx: 0.84, sy: 0.012, sz: 0.05, px: cx + 0.50, py: ry + 0.060, pz: -3.20 });
+                    sb.add('skuA', { t: 'cylLow', sx: 0.16, sy: 0.016, sz: 0.16, px: cx + 0.50, py: ry + 0.064, pz: -3.45 });
                 });
                 /* Rotating 180° Dual-Station Rotary Index Turntable & Turnover Cradle */
                 turntable = new THREE.Group();
@@ -10707,8 +10760,14 @@ else boot();
                     { sx: 0.36, sy: 0.12, sz: 0.44, px:  0.34, py: 0.11 },
                 ]), MAT.steelDark));
                 turntable.add(new THREE.Mesh(mergePrimGeos([
-                    { sx: 0.30, sy: 0.08, sz: 0.34, px: -0.34, py: 0.21 },
-                    { sx: 0.30, sy: 0.08, sz: 0.34, px:  0.34, py: 0.21 },
+                    { sx: 0.30, sy: 0.018, sz: 0.34, px: -0.34, py: 0.19 },
+                    { sx: 0.26, sy: 0.012, sz: 0.04, px: -0.34, py: 0.204, pz: -0.14 },
+                    { sx: 0.26, sy: 0.012, sz: 0.04, px: -0.34, py: 0.204, pz:  0.14 },
+                    { t: 'cylLow', sx: 0.10, sy: 0.014, sz: 0.10, px: -0.34, py: 0.206 },
+                    { sx: 0.30, sy: 0.018, sz: 0.34, px:  0.34, py: 0.19 },
+                    { sx: 0.26, sy: 0.012, sz: 0.04, px:  0.34, py: 0.204, pz: -0.14 },
+                    { sx: 0.26, sy: 0.012, sz: 0.04, px:  0.34, py: 0.204, pz:  0.14 },
+                    { t: 'cylLow', sx: 0.10, sy: 0.014, sz: 0.10, px:  0.34, py: 0.206 },
                 ]), MAT.skuA));
                 worldGroup.add(turntable);
                 sb.add('slateDark', { t: 'cyl', sx: 0.62, sy: 0.40, sz: 0.62, px: cx - 1.02, py: 0.20, pz: -0.25 });
@@ -10774,8 +10833,8 @@ else boot();
                 companion.root.position.set(cx - 1.12, 0.76, -0.95);
                 worldGroup.add(companion.root);
                 /* Moving component tray on side belt feeder */
-                const trayP = new THREE.Mesh(GEO.box, MAT.skuB);
-                trayP.scale.set(0.32, 0.09, 0.32);
+                const trayP = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuB);
+                trayP.scale.set(0.42, 0.42, 0.42);
                 trayP.position.set(cx - 1.15, 0.84, -3.4);
                 worldGroup.add(trayP);
                 infeedParts.push({ mesh: trayP, x: cx - 1.15, z0: -3.70, z1: -2.05, speed: 0.55 });
@@ -10957,14 +11016,18 @@ else boot();
             labelsHost.appendChild(lbl);
 
             /* World-Space Volumetric Laser/Plasma/Galvo Beam & Molten Cut Kerf Spot on BIW Chassis */
-            let worldBeam = null, worldKerf = null;
+            let worldBeam = null, worldHalo = null, worldKerf = null;
             if (prog === 'PRESS' || prog === 'LASER' || prog === 'WELD') {
                 const bmMat = prog === 'PRESS' ? MAT.plasmaArc : (prog === 'LASER' ? MAT.laserBeam : MAT.galvoBeam);
+                const haloMat = prog === 'PRESS' ? MAT.plasmaHalo : (prog === 'LASER' ? MAT.laserHalo : MAT.galvoHalo);
                 worldBeam = new THREE.Mesh(GEO.cylLow, bmMat);
                 worldBeam.visible = false;
                 worldGroup.add(worldBeam);
+                worldHalo = new THREE.Mesh(GEO.cylLow, haloMat);
+                worldHalo.visible = false;
+                worldGroup.add(worldHalo);
                 worldKerf = new THREE.Mesh(GEO.sphere, prog === 'PRESS' ? MAT.plasmaArc : MAT.plasmaKerf);
-                worldKerf.scale.set(0.11, 0.05, 0.11);
+                worldKerf.scale.set(0.22, 0.09, 0.22);
                 worldKerf.visible = false;
                 worldGroup.add(worldKerf);
             }
@@ -10983,6 +11046,7 @@ else boot();
                 holoMesh,
                 eolHead,
                 worldBeam,
+                worldHalo,
                 worldKerf,
                 clampL,
                 clampR,
@@ -11021,7 +11085,7 @@ else boot();
             bm.castShadow = true; bm.receiveShadow = true;
             ag.add(bm);
             ag.add(new THREE.Mesh(amrTrimGeo, MAT.slateDark));
-            const cargo = new THREE.Mesh(BIW_LOWER_GEO, a === 2 ? MAT.skuCoat : MAT.skuA);
+            const cargo = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, a === 2 ? MAT.skuCoat : MAT.skuA);
             cargo.scale.set(0.76, 0.76, 0.76);
             cargo.position.y = 0.32;
             cargo.castShadow = true;
@@ -11593,7 +11657,7 @@ else boot();
         const focusSt = B.activeRobotStation(gates, mtr);
         const focusRoom = focusSt ? focusSt.rm.n : -1;
         let partIdx = 0;
-        let plasmaLit = false, weldLit = false;
+        let plasmaLit = false, weldLit = false, laserLit = false;
         const allowDynLights = !isMobile() || rig.radius < 14;
 
         for (let i = 0; i < stationEntries.length; i++) {
@@ -11721,6 +11785,7 @@ else boot();
                 const beamSrc = (ent.prog === 'WELD' && ent.companion && rb.activeTool === 'A') ? ent.companion : rb;
                 const beamActive = fxActive && (ent.prog === 'LASER' || (ent.prog === 'PRESS' && actTool.kind === 'plasma') || ent.prog === 'WELD');
                 ent.worldBeam.visible = beamActive;
+                if (ent.worldHalo) ent.worldHalo.visible = beamActive;
                 ent.worldKerf.visible = beamActive;
                 if (beamActive) {
                     beamSrc.tcpLocal.getWorldPosition(_v3);
@@ -11731,22 +11796,33 @@ else boot();
                     _v3c.subVectors(_v3b, _v3);
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
-                    const rad = (ent.prog === 'PRESS' ? 0.078 : 0.062) * flk;
+                    /* Cylinder geo radius is 0.5, so scale is diameter-like */
+                    const worldR = (ent.prog === 'PRESS' ? 0.086 : (ent.prog === 'LASER' ? 0.072 : 0.066)) * flk;
+                    const beamScale = worldR * 2;
                     ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
-                    ent.worldBeam.scale.set(rad, dist, rad);
+                    ent.worldBeam.scale.set(beamScale, dist, beamScale);
                     ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c.normalize());
+                    if (ent.worldHalo) {
+                        ent.worldHalo.position.copy(ent.worldBeam.position);
+                        ent.worldHalo.quaternion.copy(ent.worldBeam.quaternion);
+                        ent.worldHalo.scale.set(beamScale * 2.35, dist * 0.98, beamScale * 2.35);
+                    }
                     ent.worldKerf.position.copy(_v3b);
-                    ent.worldKerf.scale.set(0.078 * flk, 0.036 * flk, 0.078 * flk);
+                    ent.worldKerf.scale.set(0.28 * flk, 0.11 * flk, 0.28 * flk);
 
                     /* Dynamic flickering arc point lights bouncing off nearby robot, BIW steel & epoxy floor! */
                     if (allowDynLights && ent.prog === 'PRESS' && !plasmaLit) {
                         plasmaLit = true;
                         flashPlasma.position.set(kx, ky + 0.18, kz);
-                        flashPlasma.intensity = 2.6 + 1.6 * Math.abs(Math.sin(L.sim * 47));
+                        flashPlasma.intensity = 4.4 + 2.2 * Math.abs(Math.sin(L.sim * 47));
                     } else if (allowDynLights && ent.prog === 'WELD' && !weldLit) {
                         weldLit = true;
                         flashWeld.position.set(kx, ky + 0.18, kz);
-                        flashWeld.intensity = 2.8 + 1.8 * Math.abs(Math.sin(L.sim * 61));
+                        flashWeld.intensity = 4.8 + 2.4 * Math.abs(Math.sin(L.sim * 61));
+                    } else if (allowDynLights && ent.prog === 'LASER' && !laserLit) {
+                        laserLit = true;
+                        flashLaser.position.set(kx, ky + 0.18, kz);
+                        flashLaser.intensity = 4.2 + 2.0 * Math.abs(Math.sin(L.sim * 53));
                     }
 
                     /* Emit physics-driven sparks / kerf / smoke — throttle hard in far mobile overview */
@@ -11822,6 +11898,7 @@ else boot();
                 const scB = m.busy.sku === 'B' ? 1.12 : (m.busy.sku === 'C' ? 0.88 : 1.0);
                 p.userData.body.scale.set(scB, scB, scB);
                 p.userData.upper.visible = i >= 3;
+                p.userData.lower.geometry = i >= 4 ? BIW_LOWER_SPATTER_GEO : BIW_LOWER_GEO;
                 for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
             }
             /* Queued supermarket parts waiting upstream of station */
@@ -11835,6 +11912,7 @@ else boot();
                     const sm = coated ? MAT.skuCoat : (qSku === 'B' ? MAT.skuB : (qSku === 'C' ? MAT.skuC : MAT.skuA));
                     p.userData.body.scale.set(1, 1, 1);
                     p.userData.upper.visible = i >= 4;
+                    p.userData.lower.geometry = i >= 4 ? BIW_LOWER_SPATTER_GEO : BIW_LOWER_GEO;
                     for (let k = 0; k < p.userData.meshes.length; k++) p.userData.meshes[k].material = sm;
                 }
             }
@@ -11853,6 +11931,7 @@ else boot();
             const sm = coated ? MAT.skuCoat : (tr.part.sku === 'B' ? MAT.skuB : (tr.part.sku === 'C' ? MAT.skuC : MAT.skuA));
             p.userData.body.scale.set(1, 1, 1);
             p.userData.upper.visible = tr.fromI >= 3;
+            p.userData.lower.geometry = tr.fromI >= 4 ? BIW_LOWER_SPATTER_GEO : BIW_LOWER_GEO;
             for (let j = 0; j < p.userData.meshes.length; j++) p.userData.meshes[j].material = sm;
         }
         for (let k = 0; k < L.exiting.length && partIdx < MAX_PARTS; k++) {
@@ -11865,6 +11944,7 @@ else boot();
             p.position.set(fromE.x + 1.1 + frac * 1.9, CONV_Y + 0.03, CONV_Z);
             p.userData.body.scale.set(1, 1, 1);
             p.userData.upper.visible = true;
+            p.userData.lower.geometry = BIW_LOWER_SPATTER_GEO;
             for (let j = 0; j < p.userData.meshes.length; j++) p.userData.meshes[j].material = MAT.skuCoat;
         }
         for (let k = partIdx; k < MAX_PARTS; k++) partPool[k].visible = false;
@@ -11872,6 +11952,7 @@ else boot();
         /* 4b. Physics Sparks (gravity + floor bounce), Extraction Smoke & Cooling Kerf Trails */
         if (!plasmaLit) flashPlasma.intensity = 0;
         if (!weldLit) flashWeld.intensity = 0;
+        if (!laserLit) flashLaser.intensity = 0;
         const floorY = 0.04;
         const leanFx = isMobile() && rig.radius > 20;
         smokeInst.visible = !leanFx;

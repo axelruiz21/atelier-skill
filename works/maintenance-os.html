@@ -8356,7 +8356,7 @@ else boot();
         let rtScene = null, rtBloomA = null, rtBloomB = null, pw = 0, ph = 0;
 
         const bloomExtractMat = new THREE.ShaderMaterial({
-            uniforms: { tDiffuse: { value: null }, uThresh: { value: 0.92 } },
+            uniforms: { tDiffuse: { value: null }, uThresh: { value: 1.48 } },
             vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
             fragmentShader: `
                 uniform sampler2D tDiffuse; uniform float uThresh; varying vec2 vUv;
@@ -8393,7 +8393,7 @@ else boot();
                 uNear:    { value: 0.15 },
                 uFar:     { value: 150.0 },
                 uAoAmt:   { value: 0.24 },
-                uBloomAmt:{ value: 0.24 },
+                uBloomAmt:{ value: 0.14 },
                 uDofAmt:  { value: 0.0 },
                 uFocusZ:  { value: 7.5 },
             },
@@ -8473,6 +8473,7 @@ else boot();
                 type: rtType,
             });
             rtScene.depthTexture = new THREE.DepthTexture(w, h);
+            rtScene.depthTexture.format = THREE.DepthFormat;
             rtScene.depthTexture.type = THREE.UnsignedIntType;
             const bw = Math.max(64, Math.floor(w * 0.5)), bh = Math.max(64, Math.floor(h * 0.5));
             rtBloomA = new THREE.WebGLRenderTarget(bw, bh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: rtType });
@@ -11839,7 +11840,7 @@ else boot();
         }
         const useHq = !mobNow && hqEnabled && USE_PHYS;
         if (useHq) {
-            const dofAmt = (rig.preset === 'cine' || rig.preset === 'inspect') ? (rig.preset === 'cine' ? 0.55 : 0.32) : 0.0;
+            const dofAmt = (rig.preset === 'cine' || rig.preset === 'inspect') ? (rig.preset === 'cine' ? 0.55 : 0.08) : 0.0;
             const focusZ = Math.max(2.2, Math.min(28, rig.radius * 0.92));
             postFx.render(scene, camera, dofAmt, focusZ);
         } else {

@@ -9150,8 +9150,8 @@ else boot();
         cellWeld:  new THREE.MeshBasicMaterial({ color: 0xffb56a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }),
         cellLaser: new THREE.MeshBasicMaterial({ color: 0xffe3a0, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
         cellCut:   new THREE.MeshBasicMaterial({ color: 0x8eecf6, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
-        cellPaint: new THREE.MeshBasicMaterial({ color: 0xd7dee4, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }),
-        cellMetro: new THREE.MeshBasicMaterial({ color: 0x86c0de, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+        cellPaint: new THREE.MeshBasicMaterial({ color: 0xd7dee4, transparent: true, opacity: 0.20, depthWrite: false, side: THREE.DoubleSide }),
+        cellMetro: new THREE.MeshBasicMaterial({ color: 0x6aafd4, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
@@ -9411,123 +9411,186 @@ else boot();
         ]),
         vacuumSpider: {
             frame: mergePrimGeos([
-                { sx: 0.44, sy: 0.04, sz: 0.06, py: 0.09 },
-                { sx: 0.05, sy: 0.04, sz: 0.34, px: -0.18, py: 0.09 },
-                { sx: 0.05, sy: 0.04, sz: 0.34, px:  0.18, py: 0.09 },
-                { sx: 0.05, sy: 0.04, sz: 0.34, px:  0.00, py: 0.09 },
+                { t: 'cyl', sx: 0.12, sy: 0.05, sz: 0.12, py: 0.04 },
+                { sx: 0.62, sy: 0.045, sz: 0.07, py: 0.10 },
+                { sx: 0.07, sy: 0.045, sz: 0.52, px: -0.24, py: 0.10 },
+                { sx: 0.07, sy: 0.045, sz: 0.52, px:  0.24, py: 0.10 },
+                { sx: 0.07, sy: 0.045, sz: 0.52, py: 0.10 },
+                { sx: 0.10, sy: 0.08, sz: 0.10, px: 0.18, py: 0.16 },
             ]),
             cups: mergePrimGeos([
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px: -0.18, py: 0.14, pz: -0.14 },
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px: -0.18, py: 0.14, pz:  0.14 },
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.18, py: 0.14, pz: -0.14 },
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.18, py: 0.14, pz:  0.14 },
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.00, py: 0.14, pz: -0.14 },
-                { t: 'cylLow', sx: 0.06, sy: 0.07, sz: 0.06, px:  0.00, py: 0.14, pz:  0.14 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px: -0.24, py: 0.16, pz: -0.20 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px: -0.24, py: 0.16, pz:  0.20 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px:  0.24, py: 0.16, pz: -0.20 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px:  0.24, py: 0.16, pz:  0.20 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px:  0.00, py: 0.16, pz: -0.20 },
+                { t: 'cylLow', sx: 0.11, sy: 0.10, sz: 0.11, px:  0.00, py: 0.16, pz:  0.20 },
+                { t: 'cylLow', sx: 0.09, sy: 0.04, sz: 0.09, px: -0.24, py: 0.22, pz: -0.20 },
+                { t: 'cylLow', sx: 0.09, sy: 0.04, sz: 0.09, px:  0.24, py: 0.22, pz:  0.20 },
             ]),
         },
         jawGripper: {
             body: mergePrimGeos([
-                { sx: 0.28, sy: 0.07, sz: 0.12, py: 0.08 },
-                { sx: 0.04, sy: 0.16, sz: 0.07, px: -0.11, py: 0.18 },
-                { sx: 0.04, sy: 0.16, sz: 0.07, px:  0.11, py: 0.18 },
+                { sx: 0.34, sy: 0.08, sz: 0.14, py: 0.08 },
+                { t: 'cyl', sx: 0.08, sy: 0.10, sz: 0.08, py: 0.14, rx: Math.PI / 2 },
+                { sx: 0.05, sy: 0.20, sz: 0.08, px: -0.14, py: 0.20 },
+                { sx: 0.05, sy: 0.20, sz: 0.08, px:  0.14, py: 0.20 },
+                { sx: 0.10, sy: 0.035, sz: 0.07, px: -0.10, py: 0.30 },
+                { sx: 0.10, sy: 0.035, sz: 0.07, px:  0.10, py: 0.30 },
             ]),
         },
         plasma: {
             body: mergePrimGeos([
-                { t: 'cyl', sx: 0.10, sy: 0.16, sz: 0.10, py: 0.11 },
-                { sx: 0.07, sy: 0.08, sz: 0.14, px: -0.05, py: 0.11 },
+                { t: 'cyl', sx: 0.11, sy: 0.22, sz: 0.11, py: 0.13 },
+                { sx: 0.08, sy: 0.10, sz: 0.16, px: -0.08, py: 0.12 },
+                { t: 'cylLow', sx: 0.035, sy: 0.16, sz: 0.035, px: -0.10, py: 0.08, rz: 0.7 },
+                { sx: 0.05, sy: 0.05, sz: 0.12, px: 0.08, py: 0.18 },
             ]),
             tip: mergePrimGeos([
-                { t: 'cyl', sx: 0.07, sy: 0.08, sz: 0.07, py: 0.22 },
-                { t: 'cylLow', sx: 0.032, sy: 0.07, sz: 0.032, py: 0.28 },
+                { t: 'cyl', sx: 0.09, sy: 0.05, sz: 0.09, py: 0.25 },
+                { t: 'taper', sx: 0.07, sy: 0.08, sz: 0.07, py: 0.31 },
+                { t: 'cylLow', sx: 0.028, sy: 0.08, sz: 0.028, py: 0.37 },
             ]),
         },
         hemRoller: {
             body: mergePrimGeos([
-                { sx: 0.14, sy: 0.14, sz: 0.10, py: 0.11 },
-                { t: 'cyl', sx: 0.12, sy: 0.09, sz: 0.12, py: 0.22, rx: Math.PI / 2 },
+                { sx: 0.16, sy: 0.12, sz: 0.10, py: 0.10 },
+                { sx: 0.05, sy: 0.16, sz: 0.05, px: -0.07, py: 0.20 },
+                { sx: 0.05, sy: 0.16, sz: 0.05, px:  0.07, py: 0.20 },
+                { t: 'cyl', sx: 0.18, sy: 0.07, sz: 0.18, py: 0.28, rx: Math.PI / 2 },
+                { t: 'cyl', sx: 0.20, sy: 0.02, sz: 0.20, py: 0.28, pz: 0.045, rx: Math.PI / 2 },
             ]),
         },
         fiberLaser: {
             body: mergePrimGeos([
-                { sx: 0.13, sy: 0.18, sz: 0.13, py: 0.12 },
-                { t: 'cyl', sx: 0.08, sy: 0.14, sz: 0.08, px: -0.08, py: 0.11, rz: 0.4 },
+                { sx: 0.16, sy: 0.20, sz: 0.14, py: 0.13 },
+                { sx: 0.10, sy: 0.08, sz: 0.10, px: -0.11, py: 0.16 },
+                { t: 'cyl', sx: 0.05, sy: 0.16, sz: 0.05, px: -0.14, py: 0.10, rz: 0.55 },
+                { sx: 0.07, sy: 0.04, sz: 0.12, py: 0.24 },
             ]),
             tip: mergePrimGeos([
-                { t: 'cyl', sx: 0.10, sy: 0.06, sz: 0.10, py: 0.23 },
-                { t: 'cylLow', sx: 0.045, sy: 0.08, sz: 0.045, py: 0.29 },
+                { t: 'cyl', sx: 0.11, sy: 0.05, sz: 0.11, py: 0.27 },
+                { t: 'taper', sx: 0.08, sy: 0.07, sz: 0.08, py: 0.32 },
+                { t: 'cylLow', sx: 0.036, sy: 0.07, sz: 0.036, py: 0.37 },
             ]),
         },
         servoSpot: {
             frame: mergePrimGeos([
-                { sx: 0.10, sy: 0.28, sz: 0.10, px: -0.04, py: 0.15 },
-                { sx: 0.26, sy: 0.07, sz: 0.09, px:  0.06, py: 0.27 },
-                { sx: 0.26, sy: 0.07, sz: 0.09, px:  0.06, py: 0.09 },
-                { t: 'cyl', sx: 0.09, sy: 0.16, sz: 0.09, px: 0.14, py: 0.06 },
+                { sx: 0.12, sy: 0.34, sz: 0.12, px: -0.08, py: 0.18 },
+                { sx: 0.34, sy: 0.07, sz: 0.10, px:  0.08, py: 0.32 },
+                { sx: 0.34, sy: 0.07, sz: 0.10, px:  0.08, py: 0.08 },
+                { sx: 0.12, sy: 0.14, sz: 0.14, px: -0.14, py: 0.22 },
+                { t: 'cyl', sx: 0.10, sy: 0.16, sz: 0.10, px: 0.20, py: 0.06 },
             ]),
             copper: mergePrimGeos([
-                { t: 'cylLow', sx: 0.042, sy: 0.08, sz: 0.042, px: 0.16, py: 0.22 },
-                { t: 'cylLow', sx: 0.042, sy: 0.08, sz: 0.042, px: 0.16, py: 0.14 },
+                { t: 'cylLow', sx: 0.05, sy: 0.09, sz: 0.05, px: 0.20, py: 0.26 },
+                { t: 'cylLow', sx: 0.05, sy: 0.09, sz: 0.05, px: 0.20, py: 0.14 },
+                { t: 'taper', sx: 0.036, sy: 0.05, sz: 0.036, px: 0.20, py: 0.20 },
             ]),
         },
         galvoLaser: {
             body: mergePrimGeos([
-                { sx: 0.16, sy: 0.14, sz: 0.16, py: 0.11 },
-                { sx: 0.18, sy: 0.09, sz: 0.12, px: 0.04, py: 0.20, rz: -0.25 },
+                { sx: 0.20, sy: 0.14, sz: 0.16, py: 0.11 },
+                { t: 'cyl', sx: 0.07, sy: 0.12, sz: 0.07, px: -0.05, py: 0.20, rx: Math.PI / 2 },
+                { t: 'cyl', sx: 0.07, sy: 0.12, sz: 0.07, px:  0.06, py: 0.20 },
+                { sx: 0.08, sy: 0.05, sz: 0.08, px: 0.08, py: 0.26, rz: -0.3 },
             ]),
             lens: mergePrimGeos([
-                { t: 'cyl', sx: 0.10, sy: 0.05, sz: 0.10, px: 0.06, py: 0.25 },
+                { t: 'cyl', sx: 0.12, sy: 0.035, sz: 0.12, px: 0.08, py: 0.29 },
+                { t: 'cylLow', sx: 0.05, sy: 0.03, sz: 0.05, px: 0.08, py: 0.32 },
             ]),
         },
         nutrunner: {
             body: mergePrimGeos([
-                { t: 'cyl', sx: 0.075, sy: 0.24, sz: 0.075, px: -0.05, py: 0.15 },
-                { t: 'cyl', sx: 0.075, sy: 0.24, sz: 0.075, px:  0.05, py: 0.15 },
-                { sx: 0.20, sy: 0.06, sz: 0.09, py: 0.08 },
-                { sx: 0.18, sy: 0.03, sz: 0.035, px: 0.12, py: 0.12 },
+                { sx: 0.16, sy: 0.10, sz: 0.12, py: 0.08 },
+                { t: 'cyl', sx: 0.07, sy: 0.28, sz: 0.07, px: -0.055, py: 0.20 },
+                { t: 'cyl', sx: 0.07, sy: 0.28, sz: 0.07, px:  0.055, py: 0.20 },
+                { sx: 0.22, sy: 0.035, sz: 0.04, px: 0.14, py: 0.12 },
+                { sx: 0.04, sy: 0.10, sz: 0.04, px: 0.24, py: 0.16 },
+            ]),
+            sockets: mergePrimGeos([
+                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px: -0.055, py: 0.36 },
+                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px:  0.055, py: 0.36 },
+                { t: 'hexBolt', sx: 0.04, sy: 0.03, sz: 0.04, px: -0.055, py: 0.40 },
+                { t: 'hexBolt', sx: 0.04, sy: 0.03, sz: 0.04, px:  0.055, py: 0.40 },
             ]),
         },
         sprRiveter: {
             body: mergePrimGeos([
-                { sx: 0.09, sy: 0.26, sz: 0.09, px: -0.06, py: 0.16 },
-                { sx: 0.22, sy: 0.06, sz: 0.08, px:  0.04, py: 0.27 },
-                { sx: 0.22, sy: 0.06, sz: 0.08, px:  0.04, py: 0.10 },
+                { sx: 0.10, sy: 0.32, sz: 0.10, px: -0.10, py: 0.18 },
+                { sx: 0.30, sy: 0.06, sz: 0.09, px:  0.04, py: 0.32 },
+                { sx: 0.30, sy: 0.06, sz: 0.09, px:  0.04, py: 0.08 },
+                { t: 'cyl', sx: 0.08, sy: 0.12, sz: 0.08, px: 0.14, py: 0.24 },
+                { sx: 0.06, sy: 0.14, sz: 0.08, px: -0.16, py: 0.28 },
+            ]),
+            die: mergePrimGeos([
+                { t: 'cylLow', sx: 0.05, sy: 0.05, sz: 0.05, px: 0.14, py: 0.16 },
+                { t: 'cylLow', sx: 0.06, sy: 0.03, sz: 0.06, px: 0.14, py: 0.12 },
             ]),
         },
         sealer: {
             body: mergePrimGeos([
-                { t: 'cyl', sx: 0.08, sy: 0.22, sz: 0.08, px: -0.04, py: 0.13 },
-                { t: 'cyl', sx: 0.08, sy: 0.22, sz: 0.08, px:  0.04, py: 0.13 },
-                { t: 'cylLow', sx: 0.035, sy: 0.10, sz: 0.035, py: 0.27 },
+                { sx: 0.10, sy: 0.08, sz: 0.12, py: 0.07 },
+                { t: 'cyl', sx: 0.07, sy: 0.26, sz: 0.07, px: -0.05, py: 0.20 },
+                { t: 'cyl', sx: 0.07, sy: 0.26, sz: 0.07, px:  0.05, py: 0.20 },
+                { t: 'cylLow', sx: 0.03, sy: 0.14, sz: 0.03, px: -0.10, py: 0.10, rz: 0.6 },
+            ]),
+            nozzle: mergePrimGeos([
+                { sx: 0.08, sy: 0.05, sz: 0.06, py: 0.34 },
+                { t: 'taper', sx: 0.04, sy: 0.10, sz: 0.04, py: 0.41 },
             ]),
         },
         ecobell: {
             body: mergePrimGeos([
-                { sx: 0.10, sy: 0.16, sz: 0.10, py: 0.11 },
-                { t: 'cyl', sx: 0.11, sy: 0.08, sz: 0.11, py: 0.22 },
+                { t: 'cyl', sx: 0.10, sy: 0.14, sz: 0.10, py: 0.10 },
+                { sx: 0.08, sy: 0.06, sz: 0.06, px: -0.08, py: 0.12 },
+                { t: 'cylLow', sx: 0.03, sy: 0.12, sz: 0.03, px: -0.10, py: 0.08, rz: 0.5 },
+                { t: 'cyl', sx: 0.16, sy: 0.04, sz: 0.16, py: 0.20 },
+            ]),
+            bell: mergePrimGeos([
+                { t: 'taper', sx: 0.18, sy: 0.08, sz: 0.18, py: 0.26 },
+                { t: 'cyl', sx: 0.20, sy: 0.025, sz: 0.20, py: 0.30 },
+                { t: 'torus', sx: 0.16, sy: 0.16, sz: 0.16, py: 0.30 },
             ]),
         },
         visionScan: {
             body: mergePrimGeos([
-                { sx: 0.30, sy: 0.08, sz: 0.10, py: 0.10 },
-                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px: -0.10, py: 0.15 },
-                { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px:  0.10, py: 0.15 },
-                { sx: 0.09, sy: 0.05, sz: 0.08, py: 0.15 },
+                { sx: 0.42, sy: 0.07, sz: 0.10, py: 0.10 },
+                { sx: 0.10, sy: 0.09, sz: 0.09, px: -0.14, py: 0.16 },
+                { sx: 0.10, sy: 0.09, sz: 0.09, px:  0.14, py: 0.16 },
+                { sx: 0.08, sy: 0.06, sz: 0.08, py: 0.16 },
+                { sx: 0.36, sy: 0.025, sz: 0.04, py: 0.20 },
+            ]),
+            lens: mergePrimGeos([
+                { t: 'cylLow', sx: 0.06, sy: 0.04, sz: 0.06, px: -0.14, py: 0.21 },
+                { t: 'cylLow', sx: 0.06, sy: 0.04, sz: 0.06, px:  0.14, py: 0.21 },
+                { t: 'cylLow', sx: 0.045, sy: 0.03, sz: 0.045, py: 0.20 },
             ]),
         },
         ultrasonic: {
             body: mergePrimGeos([
-                { sx: 0.12, sy: 0.14, sz: 0.10, py: 0.11 },
-                { t: 'cylLow', sx: 0.045, sy: 0.10, sz: 0.045, py: 0.22 },
+                { sx: 0.12, sy: 0.10, sz: 0.10, py: 0.08 },
+                { t: 'cyl', sx: 0.045, sy: 0.22, sz: 0.045, py: 0.22 },
+                { t: 'cylLow', sx: 0.03, sy: 0.10, sz: 0.03, px: 0.06, py: 0.10, rz: -0.6 },
+                { sx: 0.08, sy: 0.04, sz: 0.06, py: 0.14 },
+            ]),
+            tip: mergePrimGeos([
+                { t: 'cylLow', sx: 0.07, sy: 0.04, sz: 0.07, py: 0.34 },
+                { t: 'dome', sx: 0.045, sy: 0.045, sz: 0.045, py: 0.37 },
             ]),
         },
         forkPack: {
             body: mergePrimGeos([
-                { sx: 0.50, sy: 0.05, sz: 0.07, py: 0.09 },
-                { sx: 0.04, sy: 0.20, sz: 0.06, px: -0.22, py: 0.18 },
-                { sx: 0.04, sy: 0.20, sz: 0.06, px:  0.22, py: 0.18 },
-                { sx: 0.04, sy: 0.20, sz: 0.06, px: -0.07, py: 0.18 },
-                { sx: 0.04, sy: 0.20, sz: 0.06, px:  0.07, py: 0.18 },
+                { sx: 0.58, sy: 0.06, sz: 0.10, py: 0.07 },
+                { sx: 0.07, sy: 0.28, sz: 0.07, px: -0.24, py: 0.20 },
+                { sx: 0.07, sy: 0.28, sz: 0.07, px:  0.24, py: 0.20 },
+                { sx: 0.54, sy: 0.045, sz: 0.045, py: 0.34 },
+                { sx: 0.08, sy: 0.52, sz: 0.06, px: -0.16, py: 0.32 },
+                { sx: 0.08, sy: 0.52, sz: 0.06, px:  0.16, py: 0.32 },
+                { sx: 0.08, sy: 0.06, sz: 0.16, px: -0.16, py: 0.56 },
+                { sx: 0.08, sy: 0.06, sz: 0.16, px:  0.16, py: 0.56 },
+                { sx: 0.62, sy: 0.05, sz: 0.07, py: 0.46, pz: 0.10 },
+                { sx: 0.62, sy: 0.05, sz: 0.07, py: 0.46, pz: -0.10 },
             ]),
         },
     };
@@ -9690,54 +9753,54 @@ else boot();
         };
 
         if (kind === 'vacuumSpider') {
-            addM(EOAT_GEOS.vacuumSpider.frame, MAT.slate);
-            addM(EOAT_GEOS.vacuumSpider.cups, MAT.cable);
+            addM(EOAT_GEOS.vacuumSpider.frame, MAT.alumMach);
+            addM(EOAT_GEOS.vacuumSpider.cups, MAT.cabinet);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
             heldMesh.scale.set(0.52, 0.52, 0.52);
-            heldMesh.position.set(0, 0.21, 0);
+            heldMesh.position.set(0, 0.24, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'jawGripper') {
             addM(EOAT_GEOS.jawGripper.body, MAT.steelDark);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
             heldMesh.scale.set(0.38, 0.38, 0.38);
-            heldMesh.position.set(0, 0.20, 0);
+            heldMesh.position.set(0, 0.22, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'plasma') {
-            addM(EOAT_GEOS.plasma.body, MAT.slate);
+            addM(EOAT_GEOS.plasma.body, MAT.slateDark);
             addM(EOAT_GEOS.plasma.tip, MAT.copper);
-            tcp.set(0, 0.34, 0);
+            tcp.set(0, 0.38, 0);
             fxMesh = new THREE.Mesh(GEO.cylLow, MAT.plasmaArc);
             fxMesh.scale.set(0.036, 0.34, 0.036);
-            fxMesh.position.set(0, 0.46, 0);
+            fxMesh.position.set(0, 0.52, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
             kerfMesh = new THREE.Mesh(GEO.box, MAT.plasmaKerf);
             kerfMesh.scale.set(0.24, 0.025, 0.035);
-            kerfMesh.position.set(0, 0.62, 0);
+            kerfMesh.position.set(0, 0.68, 0);
             kerfMesh.visible = false;
             g.add(kerfMesh);
         } else if (kind === 'hemRoller') {
-            addM(EOAT_GEOS.hemRoller.body, MAT.steelDark);
+            addM(EOAT_GEOS.hemRoller.body, MAT.steel);
             fxMesh = new THREE.Mesh(GEO.ring, MAT.lampDer);
             fxMesh.scale.set(0.14, 0.14, 0.14);
             fxMesh.rotation.x = Math.PI / 2;
-            fxMesh.position.set(0, 0.27, 0);
+            fxMesh.position.set(0, 0.30, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'fiberLaser') {
-            addM(EOAT_GEOS.fiberLaser.body, MAT.slate);
+            addM(EOAT_GEOS.fiberLaser.body, MAT.cabinet);
             addM(EOAT_GEOS.fiberLaser.tip, MAT.copper);
-            tcp.set(0, 0.36, 0);
+            tcp.set(0, 0.40, 0);
             fxMesh = new THREE.Mesh(GEO.cylLow, MAT.laserBeam);
             fxMesh.scale.set(0.022, 0.56, 0.022);
-            fxMesh.position.set(0, 0.58, 0);
+            fxMesh.position.set(0, 0.64, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
             kerfMesh = new THREE.Mesh(GEO.sphere, MAT.plasmaKerf);
             kerfMesh.scale.set(0.11, 0.05, 0.11);
-            kerfMesh.position.set(0, 0.85, 0);
+            kerfMesh.position.set(0, 0.91, 0);
             kerfMesh.visible = false;
             g.add(kerfMesh);
         } else if (kind === 'servoSpot') {
@@ -9745,10 +9808,10 @@ else boot();
             addM(EOAT_GEOS.servoSpot.copper, MAT.copper);
             /* Moving servo spot-weld upper copper electrode plunger (animates squeeze + dwell!) */
             weldJaw = new THREE.Mesh(GEO.cylLow, MAT.copper);
-            weldJaw.scale.set(0.036, 0.14, 0.036);
-            weldJaw.position.set(0.16, 0.11, 0);
+            weldJaw.scale.set(0.042, 0.14, 0.042);
+            weldJaw.position.set(0.20, 0.12, 0);
             g.add(weldJaw);
-            tcp.set(0.16, 0.18, 0);
+            tcp.set(0.20, 0.18, 0);
             fxMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
             fxMesh.scale.set(0.16, 0.16, 0.16);
             fxMesh.position.copy(tcp);
@@ -9756,51 +9819,56 @@ else boot();
             g.add(fxMesh);
         } else if (kind === 'galvoLaser') {
             addM(EOAT_GEOS.galvoLaser.body, MAT.slateDark);
-            addM(EOAT_GEOS.galvoLaser.lens, MAT.copper);
-            tcp.set(0.06, 0.30, 0);
+            addM(EOAT_GEOS.galvoLaser.lens, MAT.chrome);
+            tcp.set(0.08, 0.34, 0);
             fxMesh = new THREE.Mesh(GEO.cylLow, MAT.galvoBeam);
             fxMesh.scale.set(0.018, 0.72, 0.018);
-            fxMesh.position.set(0.06, 0.62, 0);
+            fxMesh.position.set(0.08, 0.64, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
             kerfMesh = new THREE.Mesh(GEO.sphere, MAT.arcGlow);
             kerfMesh.scale.set(0.10, 0.10, 0.10);
-            kerfMesh.position.set(0.06, 0.94, 0);
+            kerfMesh.position.set(0.08, 0.96, 0);
             kerfMesh.visible = false;
             g.add(kerfMesh);
         } else if (kind === 'nutrunner') {
             addM(EOAT_GEOS.nutrunner.body, MAT.steelDark);
+            addM(EOAT_GEOS.nutrunner.sockets, MAT.alumMach);
             fxMesh = new THREE.Mesh(GEO.ring, MAT.lampRun);
             fxMesh.scale.set(0.16, 0.16, 0.16);
             fxMesh.rotation.x = Math.PI / 2;
-            fxMesh.position.set(0, 0.29, 0);
+            fxMesh.position.set(0, 0.42, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'sprRiveter') {
             addM(EOAT_GEOS.sprRiveter.body, MAT.slate);
+            addM(EOAT_GEOS.sprRiveter.die, MAT.steel);
             fxMesh = new THREE.Mesh(GEO.ring, MAT.lampDer);
             fxMesh.scale.set(0.13, 0.13, 0.13);
             fxMesh.rotation.x = Math.PI / 2;
-            fxMesh.position.set(0.06, 0.19, 0);
+            fxMesh.position.set(0.14, 0.18, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'sealer') {
-            addM(EOAT_GEOS.sealer.body, MAT.slate);
+            addM(EOAT_GEOS.sealer.body, MAT.toteBin);
+            addM(EOAT_GEOS.sealer.nozzle, MAT.alumMach);
             fxMesh = new THREE.Mesh(GEO.cylLow, MAT.sealerGlow);
             fxMesh.scale.set(0.025, 0.24, 0.025);
-            fxMesh.position.set(0, 0.42, 0);
+            fxMesh.position.set(0, 0.52, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'ecobell') {
             addM(EOAT_GEOS.ecobell.body, MAT.steel);
+            addM(EOAT_GEOS.ecobell.bell, MAT.alumMach);
             fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
             fxMesh.scale.set(0.36, 0.48, 0.36);
-            fxMesh.position.set(0, 0.48, 0);
+            fxMesh.position.set(0, 0.56, 0);
             fxMesh.rotation.x = Math.PI;
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'visionScan') {
             addM(EOAT_GEOS.visionScan.body, MAT.slateDark);
+            addM(EOAT_GEOS.visionScan.lens, MAT.screen);
             fxMesh = new THREE.Mesh(GEO.cone, MAT.scanBeam);
             fxMesh.scale.set(0.46, 0.52, 0.22);
             fxMesh.position.set(0, 0.42, 0);
@@ -9809,14 +9877,15 @@ else boot();
             g.add(fxMesh);
         } else if (kind === 'ultrasonic') {
             addM(EOAT_GEOS.ultrasonic.body, MAT.slate);
+            addM(EOAT_GEOS.ultrasonic.tip, MAT.chrome);
             fxMesh = new THREE.Mesh(GEO.ring, MAT.scanBeam);
             fxMesh.scale.set(0.20, 0.20, 0.20);
             fxMesh.rotation.x = Math.PI / 2;
-            fxMesh.position.set(0, 0.28, 0);
+            fxMesh.position.set(0, 0.38, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else {
-            addM(EOAT_GEOS.forkPack.body, MAT.steelDark);
+            addM(EOAT_GEOS.forkPack.body, MAT.steel);
             heldMesh = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, MAT.skuCoat);
             heldMesh.scale.set(0.44, 0.44, 0.44);
             heldMesh.position.set(0, 0.24, 0);
@@ -10202,9 +10271,12 @@ else boot();
             }
         }
         if (!isCRX) {
+            /* armW/armD are local to the cast-arm branch; size the gap from the family */
+            const gapW = isM410 ? 0.30 : (isP250 ? 0.16 : (isLRM ? 0.11 : 0.22 * bulk));
+            const gapD = isM410 ? 0.26 : (isP250 ? 0.15 : (isLRM ? 0.10 : 0.19 * bulk));
             j2Dark.push(
-                { t: 'cyl', sx: armW * 1.18, sy: 0.034, sz: armW * 1.18, pz: armD * 0.70, rx: Math.PI / 2 },
-                { t: 'cyl', sx: armW * 1.12, sy: 0.030, sz: armW * 1.12, py: a2, pz: 0, rx: Math.PI / 2 }
+                { t: 'cyl', sx: gapW, sy: 0.034, sz: gapW, pz: gapD * 0.70, rx: Math.PI / 2 },
+                { t: 'cyl', sx: gapW * 0.95, sy: 0.030, sz: gapW * 0.95, py: a2, pz: 0, rx: Math.PI / 2 }
             );
         }
         addMerged(j2Pivot, j2Paint, paintMat, true, false);
@@ -10548,13 +10620,13 @@ else boot();
         /* Primary EOAT + Optional Secondary ATC-Swappable EOAT */
         const toolA = buildEoatMesh(opts.toolA || 'jawGripper');
         toolA.group.position.y = 0.034;
-        if (isLRM || isCRX) toolA.group.scale.setScalar(0.76);
+        toolA.group.scale.setScalar(isLRM || isCRX ? 1.32 : 1.55);
         j6Pivot.add(toolA.group);
         let toolB = null;
         if (opts.toolB) {
             toolB = buildEoatMesh(opts.toolB);
             toolB.group.position.y = 0.034;
-            if (isLRM || isCRX) toolB.group.scale.setScalar(0.76);
+            toolB.group.scale.setScalar(isLRM || isCRX ? 1.32 : 1.55);
             toolB.group.visible = false;
             j6Pivot.add(toolB.group);
         }
@@ -11232,12 +11304,12 @@ else boot();
                 cellGlow.scale.set(0.12, 1.15, 0.12);
             } else if (prog === 'PAINT') {
                 cellGlow = new THREE.Mesh(GEO.cone, MAT.cellPaint);
-                cellGlow.position.set(cx, 1.85, CONV_Z - 0.05);
-                cellGlow.scale.set(1.45, 2.05, 1.45);
+                cellGlow.position.set(cx, 1.72, CONV_Z + 0.15);
+                cellGlow.scale.set(0.72, 1.15, 0.72);
             } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
                 cellGlow = new THREE.Mesh(GEO.plane, MAT.cellMetro);
-                cellGlow.position.set(cx, 1.42, 0.05);
-                cellGlow.scale.set(1.85, 0.10, 1);
+                cellGlow.position.set(cx, 1.55, 1.22);
+                cellGlow.scale.set(1.65, 0.62, 1);
             }
             if (cellGlow) {
                 cellGlow.renderOrder = 3;
@@ -11385,9 +11457,9 @@ else boot();
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
             /* Close aisle overview: near cells fill the frame, floor no longer dominates */
-            rig.dTarget.set(isMobile() ? -5.4 : -4.6, 1.18, 0.22);
-            rig.dTheta = 0.16; rig.dPhi = isMobile() ? 1.28 : 1.30;
-            rig.dRadius = isMobile() ? 14.6 : 10.8;
+            rig.dTarget.set(isMobile() ? -4.2 : -4.6, isMobile() ? 1.42 : 1.18, 0.18);
+            rig.dTheta = 0.16; rig.dPhi = isMobile() ? 1.14 : 1.30;
+            rig.dRadius = isMobile() ? 12.2 : 10.8;
         } else if (name === 'iso') {
             rig.dTarget.set(0, 1.10, -0.30);
             rig.dTheta = 0.56; rig.dPhi = 0.94; rig.dRadius = Math.min(48, span * (isMobile() ? 0.96 : 0.72));
@@ -11897,7 +11969,7 @@ else boot();
         const focusRoom = focusSt ? focusSt.rm.n : -1;
         let partIdx = 0;
         let plasmaLit = false, weldLit = false, laserLit = false, paintLit = false, metroLit = false;
-        const allowDynLights = !isMobile() || rig.radius < 14;
+        const allowDynLights = !isMobile() || rig.radius < 11.8;
 
         for (let i = 0; i < stationEntries.length; i++) {
             const ent = stationEntries[i];
@@ -11990,8 +12062,8 @@ else boot();
             /* Strict 3-tier LOD + skip expensive mechanism solves on far mobile overview */
             const closeDist = Math.abs(ent.x - rig.target.x);
             const showHero = (inspectTarget && inspectTarget.rb === rb) || (rig.radius <= 11.5 && closeDist < 5.5);
-            const showMid  = showHero || !isMobile() || (rig.radius <= 14 && closeDist < 8.0);
-            const farMobile = isMobile() && rig.radius > 14.2 && !showHero;
+            const showMid  = showHero || !isMobile() || (rig.radius <= 11.8 && closeDist < 8.0);
+            const farMobile = isMobile() && rig.radius > 11.8 && !showHero;
             if (!farMobile) updateRobotMechanisms(rb);
             setHeroLod(rb, showHero, showMid);
             if (rb.dressFlex) rb.dressFlex.visible = !isMobile() || showMid;
@@ -12023,8 +12095,8 @@ else boot();
                     ent.cellGlow.scale.set(rad * pulse, tall * pulse, rad * pulse);
                 } else if (ent.prog === 'PAINT') {
                     const pulse = 0.88 + 0.12 * Math.sin(L.sim * 1.6 + i);
-                    ent.cellGlow.scale.set(1.45 * pulse, 2.05 * pulse, 1.45 * pulse);
-                    ent.cellGlow.position.y = 1.85 + 0.06 * Math.sin(L.sim * 1.3 + i);
+                    ent.cellGlow.scale.set(0.72 * pulse, 1.15 * pulse, 0.72 * pulse);
+                    ent.cellGlow.position.y = 1.72 + 0.05 * Math.sin(L.sim * 1.3 + i);
                     if (allowDynLights && !paintLit) {
                         paintLit = true;
                         flashPaint.position.set(ent.x, 1.55, CONV_Z);
@@ -12063,7 +12135,7 @@ else boot();
                     /* Realistic spot-weld gun squeeze, dwell & pulsed arc flicker */
                     const sqPh = (L.sim * 2.2 + i) % 1;
                     const squeezed = sqPh > 0.22 && sqPh < 0.76;
-                    if (actTool.weldJaw) actTool.weldJaw.position.y = squeezed ? 0.145 : 0.095;
+                    if (actTool.weldJaw) actTool.weldJaw.position.y = squeezed ? 0.20 : 0.15;
                     const flk = squeezed ? (0.85 + 0.48 * Math.sin(L.sim * 58 + i * 2.1)) : 0.0;
                     actTool.fxMesh.visible = squeezed;
                     actTool.fxMesh.scale.set(0.16 * flk, 0.16 * flk, 0.16 * flk);
@@ -12161,7 +12233,7 @@ else boot();
                     if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
                 const showCpHero = (inspectTarget && inspectTarget.rb === cp) || (rig.radius <= 11.5 && closeDist < 5.5);
-                const showCpMid  = showCpHero || !isMobile() || (rig.radius <= 14 && closeDist < 8.0);
+                const showCpMid  = showCpHero || !isMobile() || (rig.radius <= 11.8 && closeDist < 8.0);
                 if (!(isMobile() && rig.radius > 22 && !showCpHero)) updateRobotMechanisms(cp);
                 setHeroLod(cp, showCpHero, showCpMid);
                 if (cp.dressFlex) cp.dressFlex.visible = !isMobile() || showCpMid;
@@ -12361,7 +12433,7 @@ else boot();
         /* 6. Render WebGL Frame — desktop HQ post (SSAO+Bloom+DoF); mobile stays single-pass with baked AO */
         const mobNow = isMobile();
         /* Far mobile overview: disable live shadow maps (baked floor AO + contact discs carry the read) */
-        if (mobNow && rig.radius > 14.2) {
+        if (mobNow && rig.radius > 11.8) {
             sun.castShadow = false;
             renderer.shadowMap.enabled = false;
         } else {

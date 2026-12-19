@@ -180,7 +180,12 @@ emissive bloom, and cinematic DoF on top of AgX tone mapping, soft
 PCF shadows, Exp2 atmospheric haze, and a cooler 5600K high-bay PMREM
 environment; mobile stays single-pass with baked floor AO/grime and
 quality-tier culls (no live shadows at far overview, process FX and
-floor-life props culled).
+floor-life props culled). A follow-on look pass keeps HQ bloom on
+emissive fixtures only, lowers fill so the key and contact shadows
+read, lets the satin epoxy roughness map show, deepens Fanuc ochre,
+closes the cutaway with a rear insulated bay wall, and scales the
+laser/weld beams to the cylinder's real radius so close-ups show a
+readable process instead of pale blobs.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -192,10 +197,9 @@ cooling kerf glow; weld/plasma flash lights; fixture clamp actuation;
 spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
-For smooth mobile review on phones (Phase 7 Android `412×915` DPR 2
-overview **`1.7 ms` avg / `7.4 ms` p95** with `303` draw calls; hero
-inspect `~1.9–7.4 ms` p95; **`5.27 ms` avg** under **4× CPU
-throttling**), the 3D scene collapses static machinery into merged
+For smooth mobile review on phones (Android `412×915` DPR 2 overview
+**`1.99 ms` avg / `6.8 ms` p95** with `303` draw calls after the look
+pass; hero inspect p95 `7.3 ms`), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

@@ -8789,17 +8789,17 @@ else boot();
         c.width = 1024; c.height = 512;
         const g = c.getContext('2d');
         /* Sealed satin epoxy concrete base (restrained archival neutral) */
-        g.fillStyle = '#d5cfc3';
+        g.fillStyle = '#b9b2a4';
         g.fillRect(0, 0, 1024, 512);
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
         for (let i = 0; i < 48; i++) {
             const cx = (i * 173) % 1024, cy = (i * 97) % 512, r = 36 + (i % 55);
             const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
             gr.addColorStop(0, i % 2 === 0 ? 'rgba(255,253,248,0.08)' : 'rgba(115,110,102,0.045)');
-            gr.addColorStop(1, 'rgba(213,207,195,0)');
+            gr.addColorStop(1, 'rgba(185,178,164,0)');
             g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
         }
-        g.fillStyle = 'rgba(24,27,31,0.022)';
+        g.fillStyle = 'rgba(24,27,31,0.045)';
         for (let i = 0; i < 750; i++) {
             const x = ((i * 197) % 1024), y = ((i * 353) % 512);
             g.fillRect(x, y, 2, 2);
@@ -8807,36 +8807,36 @@ else boot();
         /* Baked soft bay ambient occlusion along robot cell pad & conveyor pit */
         const aoGrad = g.createLinearGradient(0, 170, 0, 360);
         aoGrad.addColorStop(0, 'rgba(28,32,38,0)');
-        aoGrad.addColorStop(0.35, 'rgba(28,32,38,0.065)');
-        aoGrad.addColorStop(0.75, 'rgba(28,32,38,0.095)');
+        aoGrad.addColorStop(0.35, 'rgba(22,25,30,0.12)');
+        aoGrad.addColorStop(0.75, 'rgba(22,25,30,0.18)');
         aoGrad.addColorStop(1, 'rgba(28,32,38,0)');
         g.fillStyle = aoGrad;
         g.fillRect(0, 170, 1024, 190);
 
         /* Recessed darker honed concrete conveyor pit lane */
-        g.fillStyle = '#c8c2b6';
+        g.fillStyle = '#a9a295';
         g.fillRect(0, 260, 1024, 86);
-        g.strokeStyle = 'rgba(72,78,86,0.34)'; g.lineWidth = 2;
+        g.strokeStyle = 'rgba(52,56,62,0.52)'; g.lineWidth = 3;
         g.strokeRect(0, 260, 1024, 86);
 
         /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
-        g.strokeStyle = 'rgba(78,74,68,0.48)';
-        g.lineWidth = 2;
+        g.strokeStyle = 'rgba(48,44,38,0.72)';
+        g.lineWidth = 3;
         for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
         for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
-        g.strokeStyle = 'rgba(255,253,248,0.35)'; g.lineWidth = 1;
+        g.strokeStyle = 'rgba(232,226,214,0.42)'; g.lineWidth = 1;
         for (let x = 2; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
 
         /* Subtle dark rubber forklift / AMR tire tracks along front logistics lane */
-        g.fillStyle = 'rgba(48,46,42,0.055)';
-        g.fillRect(0, 444, 1024, 10);
-        g.fillRect(0, 466, 1024, 10);
-        g.fillStyle = 'rgba(48,46,42,0.035)';
-        g.fillRect(0, 486, 1024, 8);
+        g.fillStyle = 'rgba(36,34,30,0.16)';
+        g.fillRect(0, 444, 1024, 12);
+        g.fillRect(0, 466, 1024, 12);
+        g.fillStyle = 'rgba(36,34,30,0.10)';
+        g.fillRect(0, 486, 1024, 9);
         for (let tx = 14; tx < 1024; tx += 64) {
-            g.fillStyle = 'rgba(42,40,38,0.055)';
-            g.fillRect(tx, 443, 28, 3);
-            g.fillRect(tx + 18, 465, 32, 3);
+            g.fillStyle = 'rgba(28,26,24,0.18)';
+            g.fillRect(tx, 443, 30, 4);
+            g.fillRect(tx + 18, 465, 34, 4);
         }
 
         /* Muted safety ochre walkway & AMR boundary stripes with realistic wear scuff marks */
@@ -8845,7 +8845,7 @@ else boot();
         g.fillRect(0, 420, 1024, 8);
         g.fillRect(0, 498, 1024, 6);
         /* Faint tire-crossing wear chips on aisle stripes */
-        g.fillStyle = '#d5cfc3';
+        g.fillStyle = '#b9b2a4';
         for (let w = 0; w < 65; w++) {
             const wx = (w * 157 + 19) % 1020;
             g.fillRect(wx, 420 + (w % 4), 4 + (w % 9), 3);
@@ -8937,9 +8937,9 @@ else boot();
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(64, 64, 10, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(18,21,25,0.54)');
-        gr.addColorStop(0.52, 'rgba(18,21,25,0.22)');
-        gr.addColorStop(1, 'rgba(18,21,25,0)');
+        gr.addColorStop(0, 'rgba(12,14,17,0.72)');
+        gr.addColorStop(0.48, 'rgba(12,14,17,0.32)');
+        gr.addColorStop(1, 'rgba(12,14,17,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
@@ -8989,7 +8989,7 @@ else boot();
     }
 
     const MAT = {
-        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.46, metalness: 0.07 }),
+        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.42, metalness: 0.08 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
@@ -9387,7 +9387,7 @@ else boot();
     scene.add(floorMesh);
 
     /* Subtle distant backdrop floor apron */
-    const apronMat = new THREE.MeshStandardMaterial({ color: 0xcfc9bc, roughness: 0.92, metalness: 0.0 });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0xb4ad9f, roughness: 0.90, metalness: 0.0 });
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), apronMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.01;
@@ -10466,7 +10466,7 @@ else boot();
         worldGroup.add(craneGroup);
 
         /* 3. Instanced Contact Shadows & Perimeter Light Curtains + Guard Posts */
-        const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 3);
+        const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 4);
         const lightCurtainInst = new THREE.InstancedMesh(GEO.box, MAT.hazard, (n + 1) * 2);
         let aoi = 0, lci = 0;
 
@@ -10496,11 +10496,14 @@ else boot();
 
             /* Contact shadows under robot, controller cabinet, and jig */
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(1.92, 1.92, 1));
+            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(2.15, 2.15, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.42, 1.18, 1));
+            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.52, 1.28, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.58, 1.32, 1));
+            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.68, 1.42, 1));
+            aoInst.setMatrixAt(aoi++, _m4);
+            const companionAoIndex = aoi;
+            _m4.compose(_v3.set(cx, 0.004, ROB_Z), _q, _s.set(0.001, 0.001, 1));
             aoInst.setMatrixAt(aoi++, _m4);
 
             /* ---- Primary Articulated 6-Axis (+ Optional 7th-Axis) Fanuc Robot ---- */
@@ -10733,6 +10736,16 @@ else boot();
                     sb.add('steelDark', { sx: 1.56, sy: 0.05, sz: 0.94, px: cx - 0.40, py: ry, pz: -3.30 });
                     sb.add('skuCoat',   { sx: 0.86, sy: 0.24, sz: 0.60, px: cx - 0.40, py: ry + 0.15, pz: -3.30 });
                 });
+            }
+
+            if (companion && !companion.inverted) {
+                /* Floor-mounted companion pedestal (ST05 weld partner, ST06 cobot bench) */
+                _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+                const pedX = companion.root.position.x;
+                const pedZ = companion.root.position.z;
+                const pedS = companion.root.position.y > 0.2 ? 1.28 : 1.62;
+                _m4.compose(_v3.set(pedX, 0.006, pedZ), _q, _s.set(pedS, pedS, 1));
+                aoInst.setMatrixAt(companionAoIndex, _m4);
             }
 
             /* Direct per-robot hitboxes registered FIRST so tapping a robot opens Hero Inspection Mode */

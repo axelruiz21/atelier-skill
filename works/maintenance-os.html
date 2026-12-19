@@ -9812,10 +9812,18 @@ else boot();
             parent.add(m);
             return m;
         };
+        const addMid = (parent, specs, mat) => {
+            const m = addMerged(parent, specs, mat, false, false);
+            if (!m) return null;
+            m.visible = false;
+            midParts.push(m);
+            return m;
+        };
 
         /* ---- 1. Baseplate, Anchor Bolts, Optional Riser / RTU Bogie, Base Grime Ring ---- */
         const baseDark = [];
         const baseAlumHero = [];
+        const baseBoltMid = [];
         if (riserH > 0) {
             /* Precision bolted pedestal riser for compact LR Mate 200iD so its 717 mm arm works at line height */
             baseDark.push(
@@ -9837,8 +9845,8 @@ else boot();
                 { t: 'chamfer', sx: 0.16 * bulk, sy: 0.20 * bulk, sz: 0.26 * bulk, px: -baseW * 0.44, py: riserH + 0.18 * bulk }
             );
             addBoltRingSpecs(baseAlumHero, baseW * 0.44, riserH + 0.078, 8, Math.max(0.022, 0.034 * bulk));
-            /* Always-visible anchor bolt washers + cast panel break so the pedestal is not a smooth drum */
-            addBoltRingSpecs(baseDark, baseW * 0.44, riserH + 0.076, 8, Math.max(0.016, 0.024 * bulk));
+            /* Cast panel break stays on the far mesh; bolt circles come in at mid LOD */
+            addBoltRingSpecs(baseBoltMid, baseW * 0.44, riserH + 0.076, 8, Math.max(0.016, 0.024 * bulk));
             baseDark.push(
                 { t: 'cyl', sx: baseW * 0.70, sy: 0.022, sz: baseW * 0.70, py: riserH + 0.07 + d1 * 0.18 },
                 { sx: 0.018 * bulk, sy: 0.036 * bulk, sz: 0.014 * bulk, px: baseW * 0.34, py: riserH + 0.07 + d1 * 0.22, pz: baseW * 0.18 },
@@ -9869,6 +9877,7 @@ else boot();
         }
         addMerged(root, baseDark, isCRX ? MAT.alumMach : MAT.slateDark, false, false);
         addMerged(root, baseAlumHero, MAT.alumMach, false, true);
+        addMid(root, baseBoltMid, MAT.alumMach);
 
         /* Subtle wear & grime floor ring under floor-mounted bases (hero LOD) */
         if (!opts.inverted && !isCRX) {
@@ -9893,7 +9902,7 @@ else boot();
         j1Pivot.position.y = riserH;
         root.add(j1Pivot);
 
-        const j1Paint = [], j1Dark = [], j1AlumHero = [], j1LedHero = [];
+        const j1Paint = [], j1Dark = [], j1AlumHero = [], j1LedHero = [], j1BoltMid = [];
         if (isCRX) {
             /* Smooth rounded CRX J1 column & curved inline dome + crisp concentric sage LED ring */
             j1Paint.push(
@@ -9920,14 +9929,13 @@ else boot();
                 { sx: 0.014 * bulk, sy: 0.032 * bulk, sz: 0.012 * bulk, px: baseW * 0.30, py: d1 * 0.72, pz: 0.04 * bulk },
                 { sx: 0.012 * bulk, sy: 0.026 * bulk, sz: 0.012 * bulk, px: -baseW * 0.22, py: d1 * 0.80, pz: -0.06 * bulk }
             );
-            addBoltRingSpecs(j1Dark, baseW * 0.33, d1 * 0.51, 8, Math.max(0.012, 0.018 * bulk));
             /* Fanuc αi-series J1 vertical servo motor body + square encoder cap + orange power/pulsecoder connectors */
             j1Dark.push(
                 { t: 'chamfer', sx: 0.16 * bulk, sy: 0.24 * bulk, sz: 0.16 * bulk, px: -0.18 * bulk, py: d1 * 0.74 },
                 { sx: 0.15 * bulk, sy: 0.065 * bulk, sz: 0.15 * bulk, px: -0.18 * bulk, py: d1 * 0.74 + 0.15 * bulk }
             );
-            /* Hero J1 slew-ring hex bolts + motor mounting flange + Harting connectors */
-            addBoltRingSpecs(j1AlumHero, baseW * 0.33, d1 * 0.51, 8, Math.max(0.014, 0.022 * bulk));
+            /* Mid/hero J1 slew-ring hex bolts + motor mounting flange + Harting connectors */
+            addBoltRingSpecs(j1BoltMid, baseW * 0.33, d1 * 0.51, 8, Math.max(0.014, 0.022 * bulk));
             j1AlumHero.push(
                 { t: 'chamfer', sx: 0.19 * bulk, sy: 0.032, sz: 0.19 * bulk, px: -0.18 * bulk, py: d1 * 0.74 - 0.10 * bulk }
             );
@@ -9948,6 +9956,7 @@ else boot();
         addMerged(j1Pivot, j1Paint, paintMat, true, false);
         addMerged(j1Pivot, j1Dark, darkMat, false, false);
         addMerged(j1Pivot, j1AlumHero, MAT.alumMach, false, true);
+        addMid(j1Pivot, j1BoltMid, MAT.alumMach);
         if (j1LedHero.length) addMerged(j1Pivot, j1LedHero, MAT.cobotLed, false, true);
 
         /* ---- 3. R-2000iC/210F Articulating J2 Nitrogen Gas-Spring Balancer Cylinder! ---- */
@@ -9986,7 +9995,7 @@ else boot();
         j2Pivot.position.set(a1, d1, 0);
         j1Pivot.add(j2Pivot);
 
-        const j2Paint = [], j2Dark = [], j2AlumHero = [], j2BellowsHero = [], j2LedHero = [];
+        const j2Paint = [], j2Dark = [], j2AlumHero = [], j2BellowsHero = [], j2LedHero = [], j2BoltMid = [];
         if (isCRX) {
             /* Smooth cylindrical cobot J2 tube with rounded shoulder & elbow domes + clean concentric sage LED collars */
             j2Paint.push(
@@ -10016,7 +10025,7 @@ else boot();
                 { sx: 0.016, sy: 0.040, sz: 0.014, px: 0.10, py: a2 * 0.18, pz: 0.10 },
                 { sx: 0.014, sy: 0.034, sz: 0.014, px: -0.10, py: a2 * 0.78, pz: -0.09 }
             );
-            addFaceBoltRingSpecs(j2Dark, 0.10, 0, 0, 0.24, 6, 0.016);
+            addFaceBoltRingSpecs(j2BoltMid, 0.10, 0, 0, 0.24, 6, 0.016);
             j2Dark.push(
                 { t: 'cyl', sx: 0.29, sy: 0.46, sz: 0.29, rx: Math.PI / 2 },
                 /* J2 side-mounted high-torque servo motor + cooling cover */
@@ -10045,8 +10054,8 @@ else boot();
                 { sx: 0.014 * bulk, sy: 0.036 * bulk, sz: 0.012 * bulk, px: armW * 0.50, py: a2 * 0.16, pz: armD * 0.50 },
                 { sx: 0.012 * bulk, sy: 0.030 * bulk, sz: 0.012 * bulk, px: -armW * 0.50, py: a2 * 0.82, pz: -armD * 0.48 }
             );
-            addFaceBoltRingSpecs(j2Dark, armW * 0.48, 0, 0, armD * 0.78, 6, Math.max(0.010, 0.014 * bulk));
-            addFaceBoltRingSpecs(j2Dark, armW * 0.42, 0, a2, armD * 0.70, 6, Math.max(0.009, 0.013 * bulk));
+            addFaceBoltRingSpecs(j2BoltMid, armW * 0.48, 0, 0, armD * 0.78, 6, Math.max(0.010, 0.014 * bulk));
+            addFaceBoltRingSpecs(j2BoltMid, armW * 0.42, 0, a2, armD * 0.70, 6, Math.max(0.009, 0.013 * bulk));
             /* Recessed cast webbing rib + Fanuc αi-series J2 servo motor housing + square encoder cap + RV gearbox flange */
             j2Dark.push(
                 { sx: armW * 0.54, sy: a2 * 0.66, sz: armD * 1.08, py: a2 * 0.48 },
@@ -10079,6 +10088,7 @@ else boot();
         addMerged(j2Pivot, j2Paint, paintMat, true, false);
         addMerged(j2Pivot, j2Dark, darkMat, false, false);
         addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
+        addMid(j2Pivot, j2BoltMid, MAT.alumMach);
         const j2BelM = addMerged(j2Pivot, j2BellowsHero, MAT.bellows, false, true);
         if (j2BelM) bellowsParts.push({ mesh: j2BelM, axis: 2 });
         if (j2LedHero.length) addMerged(j2Pivot, j2LedHero, MAT.cobotLed, false, true);
@@ -10158,7 +10168,7 @@ else boot();
         j3Pivot.position.set(0, a2, isCRX ? 0.085 : 0);
         j2Pivot.add(j3Pivot);
 
-        const j3Paint = [], j3Dark = [], j3AlumHero = [], j3BellowsHero = [], j3LedHero = [];
+        const j3Paint = [], j3Dark = [], j3AlumHero = [], j3BellowsHero = [], j3LedHero = [], j3BoltMid = [], j3DressMid = [];
         if (isCRX) {
             /* Smooth curved CRX forearm tube + rounded J4 inline wrist barrel + crisp cylindrical sage LED ring */
             j3Paint.push(
@@ -10204,7 +10214,7 @@ else boot();
                 { t: 'cyl', sx: fRad * 1.14, sy: 0.022, sz: fRad * 1.14, px: j3OffX, py: d4 * 0.40 },
                 { sx: 0.012 * bulk, sy: 0.028 * bulk, sz: 0.012 * bulk, px: j3OffX + fRad * 0.52, py: d4 * 0.32, pz: fRad * 0.42 }
             );
-            addFaceBoltRingSpecs(j3Dark, fRad * 0.62, j3OffX * 0.2, 0.02, 0.12 * bulk, 6, Math.max(0.009, 0.013 * bulk));
+            addFaceBoltRingSpecs(j3BoltMid, fRad * 0.62, j3OffX * 0.2, 0.02, 0.12 * bulk, 6, Math.max(0.009, 0.013 * bulk));
             j3Dark.push(
                 { t: 'cyl', sx: 0.20 * bulk, sy: 0.34 * bulk, sz: 0.20 * bulk, rx: Math.PI / 2 },
                 /* Fanuc αi-series Side J3 servo motor housing + square rear encoder cap */
@@ -10236,13 +10246,13 @@ else boot();
                         const x0 = j3OffX - 0.095 - sag0, x1 = j3OffX - 0.095 - sag1;
                         const len = Math.hypot(x1 - x0, y1 - y0) + 0.012;
                         const twistZ = 0.045 + Math.sin(tm * Math.PI * 2) * 0.022;
-                        j3Dark.push({
+                        j3DressMid.push({
                             t: 'cylLow', sx: 0.112, sy: len, sz: 0.104,
                             px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
                             rz: -Math.atan2(x1 - x0, y1 - y0),
                         });
                         if (s === 1 || s === 3) {
-                            j3Dark.push(
+                            j3DressMid.push(
                                 { t: 'chamfer', sx: 0.12, sy: 0.042, sz: 0.15, px: x0, py: y0, pz: twistZ },
                                 { t: 'cylLow', sx: 0.13, sy: 0.010, sz: 0.13, px: x0 - 0.006, py: y0 - 0.024, pz: twistZ }
                             );
@@ -10274,13 +10284,13 @@ else boot();
                         const x0 = j3OffX - 0.065 - sag0, x1 = j3OffX - 0.065 - sag1;
                         const len = Math.hypot(x1 - x0, y1 - y0) + 0.010;
                         const twistZ = 0.035 + Math.sin(tm * Math.PI * 2) * 0.018;
-                        j3Dark.push({
+                        j3DressMid.push({
                             t: 'cylLow', sx: 0.086, sy: len, sz: 0.078,
                             px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
                             rz: -Math.atan2(x1 - x0, y1 - y0),
                         });
                         if (s === 1 || s === 3) {
-                            j3Dark.push(
+                            j3DressMid.push(
                                 { t: 'chamfer', sx: 0.09, sy: 0.034, sz: 0.11, px: x0, py: y0, pz: twistZ },
                                 { t: 'cylLow', sx: 0.10, sy: 0.008, sz: 0.10, px: x0 - 0.005, py: y0 - 0.018, pz: twistZ }
                             );
@@ -10311,6 +10321,8 @@ else boot();
         addMerged(j3Pivot, j3Paint, paintMat, true, false);
         addMerged(j3Pivot, j3Dark, darkMat, false, false);
         addMerged(j3Pivot, j3AlumHero, MAT.alumMach, false, true);
+        addMid(j3Pivot, j3BoltMid, MAT.alumMach);
+        addMid(j3Pivot, j3DressMid, MAT.bellows);
         const j3BelM = addMerged(j3Pivot, j3BellowsHero, MAT.bellows, false, true);
         if (j3BelM) bellowsParts.push({ mesh: j3BelM, axis: 3 });
         if (j3LedHero.length) addMerged(j3Pivot, j3LedHero, MAT.cobotLed, false, true);
@@ -11729,10 +11741,11 @@ else boot();
             /* Strict 3-tier LOD + skip expensive mechanism solves on far mobile overview */
             const closeDist = Math.abs(ent.x - rig.target.x);
             const showHero = (inspectTarget && inspectTarget.rb === rb) || (rig.radius <= 11.5 && closeDist < 5.5);
-            const showMid  = showHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+            const showMid  = showHero || !isMobile() || (rig.radius <= 14 && closeDist < 8.0);
             const farMobile = isMobile() && rig.radius > 22 && !showHero;
             if (!farMobile) updateRobotMechanisms(rb);
             setHeroLod(rb, showHero, showMid);
+            if (rb.dressFlex) rb.dressFlex.visible = !isMobile() || showMid;
 
             /* Arm material state */
             const modeKey = tel.down ? 'fault' : (tel.dcsHold || tel.degraded || tel.mode === 'setup' ? 'derate' : (tel.mode === 'starve' ? 'idle' : 'run'));
@@ -11869,9 +11882,10 @@ else boot();
                     if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
                 const showCpHero = (inspectTarget && inspectTarget.rb === cp) || (rig.radius <= 11.5 && closeDist < 5.5);
-                const showCpMid  = showCpHero || (!isMobile() && rig.radius <= 24) || (rig.radius <= 14 && closeDist < 8.0);
+                const showCpMid  = showCpHero || !isMobile() || (rig.radius <= 14 && closeDist < 8.0);
                 if (!(isMobile() && rig.radius > 22 && !showCpHero)) updateRobotMechanisms(cp);
                 setHeroLod(cp, showCpHero, showCpMid);
+                if (cp.dressFlex) cp.dressFlex.visible = !isMobile() || showCpMid;
             }
 
             /* Live-Rotating 180° Rotary Index Turntable (ST02 ASRS), Digital-Twin Hologram (ST08 METRO) & EOL Plunge Gantry (ST09 TEST) */

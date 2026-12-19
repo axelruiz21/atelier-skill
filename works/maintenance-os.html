@@ -8987,6 +8987,30 @@ else boot();
         return tex;
     }
 
+    function makePolyDustTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 128, 128);
+        g.fillStyle = 'rgba(232,238,242,0.18)';
+        g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = 'rgba(255,255,255,0.72)';
+        g.lineWidth = 3;
+        g.strokeRect(2, 2, 124, 124);
+        g.strokeStyle = 'rgba(210,220,226,0.28)';
+        g.lineWidth = 1;
+        g.beginPath(); g.moveTo(8, 18); g.lineTo(120, 42); g.stroke();
+        g.beginPath(); g.moveTo(14, 96); g.lineTo(110, 70); g.stroke();
+        for (let i = 0; i < 70; i++) {
+            const x = (i * 37) % 128, y = (i * 53) % 128;
+            g.fillStyle = 'rgba(90,86,78,' + (0.08 + (i % 5) * 0.03) + ')';
+            g.fillRect(x, y, 1 + (i % 2), 1);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
     function makeMeshTexture() {
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
@@ -9096,8 +9120,9 @@ else boot();
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
         guardPoly: USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ color: 0xd5e0e6, roughness: 0.04, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.40, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.7 })
-            : new THREE.MeshStandardMaterial({ color: 0xc5d2d8, roughness: 0.08, metalness: 0.28, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ map: makePolyDustTex(), color: 0xe7eef2, roughness: 0.05, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.9 })
+            : new THREE.MeshStandardMaterial({ map: makePolyDustTex(), color: 0xd5e0e6, roughness: 0.10, metalness: 0.26, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+        guardReflect: new THREE.MeshBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false }),
         latchWorn: new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.62, metalness: 0.38 }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
@@ -9303,7 +9328,7 @@ else boot();
                 buckets.forEach((specs, matKey) => {
                     if (!specs.length || !MAT[matKey]) return;
                     const m = new THREE.Mesh(mergePrimGeos(specs), MAT[matKey]);
-                    const glassLike = matKey === 'laserGlass' || matKey === 'cleanGlass' || matKey === 'guardPoly';
+                    const glassLike = matKey === 'laserGlass' || matKey === 'cleanGlass' || matKey === 'guardPoly' || matKey === 'guardReflect';
                     m.castShadow = !!castShadow && !glassLike;
                     m.receiveShadow = !glassLike;
                     parent.add(m);
@@ -11138,6 +11163,15 @@ else boot();
             /* Lower polycarbonate kick panel catches the high-bay reflection without hiding the cell */
             sb.add('guardPoly', { sx: CELL_PITCH - 0.28, sy: 0.62, sz: 0.018, px: cx, py: 0.52, pz: 1.70 });
             sb.add('guardPoly', { sx: 0.018, sy: 0.70, sz: 1.55, px: cx - CELL_PITCH * 0.48, py: 0.56, pz: 0.72 });
+            sb.add('guardReflect', { sx: CELL_PITCH - 0.46, sy: 0.50, sz: 0.008, px: cx, py: 0.54, pz: 1.688 });
+            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.018, sz: 0.02, px: cx, py: 0.84, pz: 1.71 });
+            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.018, sz: 0.02, px: cx, py: 0.22, pz: 1.71 });
+            /* Upper poly band: bright rails, dusted pane, and a faint interior reflection */
+            sb.add('guardReflect', { sx: CELL_PITCH - 0.48, sy: 0.48, sz: 0.008, px: cx, py: 1.46, pz: 1.672 });
+            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.016, sz: 0.018, px: cx, py: 1.78, pz: 1.70 });
+            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.016, sz: 0.018, px: cx, py: 1.14, pz: 1.70 });
+            sb.add('alumMach', { sx: 0.016, sy: 0.62, sz: 0.018, px: cx - (CELL_PITCH - 0.30) * 0.5, py: 1.46, pz: 1.70 });
+            sb.add('alumMach', { sx: 0.016, sy: 0.62, sz: 0.018, px: cx + (CELL_PITCH - 0.30) * 0.5, py: 1.46, pz: 1.70 });
 
             /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));

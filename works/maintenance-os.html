@@ -8301,9 +8301,12 @@ else boot();
     sun.shadow.normalBias = 0.014;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xc5d9ee, 0.42);
-    rim.position.set(-18, 15, -14);
+    const rim = new THREE.DirectionalLight(0xd5e4f4, 1.15);
+    rim.position.set(-10, 8.5, -16);
     scene.add(rim);
+    const rimWarm = new THREE.DirectionalLight(0xffe2c4, 0.38);
+    rimWarm.position.set(16, 6.2, 11);
+    scene.add(rimWarm);
 
     /* Dynamic Weld & Plasma Arc Flicker PointLights casting live light onto robot arms, BIW steel & epoxy floor! */
     const flashPlasma = new THREE.PointLight(0x88f2ff, 0, 10.4, 1.7);
@@ -8956,21 +8959,25 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
-        /* Sealed satin epoxy sheen (~0.42 base roughness) */
-        g.fillStyle = '#6c6c6c';
+        /* Tight worn epoxy: low roughness so high-bay pools read wet, with scuff left matte */
+        g.fillStyle = '#3a3a3a';
         g.fillRect(0, 0, 512, 256);
-        /* Subtle specular gloss pools from high-bay wear polishing */
-        for (let i = 0; i < 36; i++) {
-            const x = (i * 89) % 512, y = (i * 53) % 256, r = 24 + (i % 34);
-            const gr = g.createRadialGradient(x, y, 2, x, y, r);
-            gr.addColorStop(0, i % 2 === 0 ? 'rgba(72,72,72,0.5)' : 'rgba(138,138,138,0.4)');
-            gr.addColorStop(1, 'rgba(108,108,108,0)');
-            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        g.strokeStyle = 'rgba(168,168,168,0.55)';
+        g.lineWidth = 1;
+        for (let i = 0; i < 90; i++) {
+            const x = (i * 47) % 512, y = (i * 29) % 256;
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(x + 10 + (i % 18), y + ((i % 5) - 2));
+            g.stroke();
         }
+        /* Narrow polished tracks under the high-bays, not soft blobs */
+        g.fillStyle = 'rgba(28,28,28,0.55)';
+        for (let y = 36; y < 210; y += 42) g.fillRect(0, y, 512, 7);
         /* Rougher scuffed AMR tire lane & matte expansion joints */
-        g.fillStyle = '#b4b4b4';
+        g.fillStyle = '#c8c8c8';
         g.fillRect(0, 220, 512, 20);
-        g.strokeStyle = '#dcdcdc'; g.lineWidth = 2;
+        g.strokeStyle = '#ececec'; g.lineWidth = 2;
         for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
         for (let y = 0; y <= 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
         const tex = new THREE.CanvasTexture(c);
@@ -9057,7 +9064,7 @@ else boot();
     }
 
     const MAT = {
-        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.42, metalness: 0.08 }),
+        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.20, metalness: 0.22, envMapIntensity: 1.15 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
@@ -9989,6 +9996,8 @@ else boot();
         } else {
             /* Machined J1 slew-ring bearing collar */
             j1Dark.push({ t: 'cyl', sx: baseW * 0.74, sy: 0.055, sz: baseW * 0.74, py: d1 * 0.48 });
+            /* Dark joint gap so the ochre silhouette separates at line distance */
+            j1Dark.push({ t: 'cyl', sx: baseW * 0.70, sy: 0.028, sz: baseW * 0.70, py: d1 * 0.46 });
             /* Sculpted chamfered J1 cast turret & forward A1 shoulder clevis cheeks */
             j1Paint.push(
                 { t: 'cyl', sx: baseW * 0.62, sy: d1 * 0.38, sz: baseW * 0.62, py: d1 * 0.68 },
@@ -10159,6 +10168,12 @@ else boot();
                     j2BellowsHero.push({ t: 'torus', sx: 0.22, sy: 0.22, sz: 0.22, pz: bz });
                 });
             }
+        }
+        if (!isCRX) {
+            j2Dark.push(
+                { t: 'cyl', sx: armW * 1.18, sy: 0.034, sz: armW * 1.18, pz: armD * 0.70, rx: Math.PI / 2 },
+                { t: 'cyl', sx: armW * 1.12, sy: 0.030, sz: armW * 1.12, py: a2, pz: 0, rx: Math.PI / 2 }
+            );
         }
         addMerged(j2Pivot, j2Paint, paintMat, true, false);
         addMerged(j2Pivot, j2Dark, darkMat, false, false);
@@ -10426,6 +10441,7 @@ else boot();
             const wRad = isLRM ? 0.062 : 0.132 * bulk;
             j4Paint.push({ t: 'taper', sx: wRad, sy: d4 * 0.46, sz: wRad, py: d4 * 0.23 });
             j4Dark.push({ t: 'cyl', sx: wRad * 1.16, sy: 0.036, sz: wRad * 1.16, py: 0.02 });
+            j4Dark.push({ t: 'cyl', sx: wRad * 1.22, sy: 0.018, sz: wRad * 1.22, py: 0.045 });
             j4BellowsHero.push(
                 { t: 'torus', sx: wRad * 1.25, sy: wRad * 1.25, sz: wRad * 1.1, py: d4 * 0.44, rx: Math.PI / 2 },
                 { t: 'torus', sx: wRad * 1.18, sy: wRad * 1.18, sz: wRad * 1.1, py: d4 * 0.46, rx: Math.PI / 2 }
@@ -10474,6 +10490,7 @@ else boot();
                 { t: 'cyl', sx: wSz * 0.72, sy: wSz * 1.44, sz: wSz * 0.72, rx: Math.PI / 2 }
             );
         }
+        if (!isCRX) j5Dark.push({ t: 'cyl', sx: isLRM ? 0.078 : 0.12 * bulk, sy: 0.02, sz: isLRM ? 0.078 : 0.12 * bulk, py: 0.01 });
         addMerged(j5Pivot, j5Paint, paintMat, true, false);
         addMerged(j5Pivot, j5Dark, darkMat, false, false);
         addMerged(j5Pivot, j5AlumHero, MAT.alumMach, false, true);

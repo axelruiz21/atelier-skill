@@ -196,7 +196,12 @@ gate latches, cuts door seams and vents into the R-30iB cabinets with
 a hanging pendant cable and a lit teach screen, pools the high-bay
 light over darker aisles with haze between the far stations, adds
 dwell, clamp squeeze, servo settle and a small wrist overshoot, and
-drops the overview camera into a lower aisle view.
+drops the overview camera into a lower aisle view. A later look pass
+pulls that overview in so the near cells fill the frame, rims the Fanuc
+ochre and darkens the joint gaps, tightens the worn epoxy specular,
+dusts the polycarbonate and lights its edges, gives weld, laser, paint,
+and metro cells their own process light, and replaces the shared gray
+end-of-arm blocks with distinct tools.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -209,8 +214,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`1.81 ms` avg / `6.7 ms` p95** with `253` draw calls after the
-bay pass; close-up p95 `7.3 ms`), the 3D scene collapses static machinery into merged
+**`2.25 ms` avg / `7.4 ms` p95** with `181` draw calls after the
+look pass; close-up p95 `7.4 ms`), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

@@ -8747,12 +8747,41 @@ else boot();
         c.width = 96; c.height = 96;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(48, 48, 4, 48, 48, 46);
-        gr.addColorStop(0, 'rgba(215,218,224,0.62)');
-        gr.addColorStop(0.45, 'rgba(195,200,208,0.28)');
-        gr.addColorStop(1, 'rgba(180,186,196,0)');
+        gr.addColorStop(0, 'rgba(92,96,104,0.42)');
+        gr.addColorStop(0.45, 'rgba(110,116,124,0.16)');
+        gr.addColorStop(1, 'rgba(120,126,134,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 96, 96);
         return new THREE.CanvasTexture(c);
+    }
+
+    function makeBayWallTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#b7b1a6';
+        g.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 28; i++) {
+            const cx = (i * 97) % 512, cy = (i * 53) % 256, r = 28 + (i % 40);
+            const gr = g.createRadialGradient(cx, cy, 2, cx, cy, r);
+            gr.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.07)' : 'rgba(70,66,60,0.06)');
+            gr.addColorStop(1, 'rgba(183,177,166,0)');
+            g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+        }
+        g.strokeStyle = 'rgba(72,68,62,0.28)';
+        g.lineWidth = 2;
+        for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+        g.fillStyle = 'rgba(58,54,48,0.16)';
+        g.fillRect(0, 214, 512, 42);
+        g.fillStyle = 'rgba(90,86,78,0.22)';
+        g.fillRect(0, 0, 512, 10);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(8, 1);
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return tex;
     }
 
     function makeFloorTexture() {
@@ -8961,6 +8990,7 @@ else boot();
 
     const MAT = {
         floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.46, metalness: 0.07 }),
+        bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
         decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
@@ -9001,9 +9031,9 @@ else boot();
         lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.95, roughness: 0.22 }),
         arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffe29c, transparent: true, opacity: 0.96 }),
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.96 }),
-        plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffa84e, transparent: true, opacity: 0.94 }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xffd66b, transparent: true, opacity: 0.92 }),
-        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xf7b248, transparent: true, opacity: 0.86 }),
+        plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
+        galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffc45a, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x7a8a9c, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         sealerGlow:new THREE.MeshBasicMaterial({ color: 0x5c8594, transparent: true, opacity: 0.72 }),
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
@@ -9026,9 +9056,9 @@ else boot();
         dcsHold:   new THREE.MeshBasicMaterial({ color: 0xc98a28, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }),
         focusRing: new THREE.MeshBasicMaterial({ color: 0x181b1f, transparent: true, opacity: 0.72, side: THREE.DoubleSide }),
         focusFlt:  new THREE.MeshBasicMaterial({ color: 0xa33226, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
-        spark:     new THREE.MeshBasicMaterial({ color: 0xffffff }),
-        smoke:     new THREE.MeshBasicMaterial({ map: SMOKE_TEX, transparent: true, opacity: 0.46, depthWrite: false, side: THREE.DoubleSide }),
-        kerfTrail: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.90 }),
+        spark:     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
+        smoke:     new THREE.MeshBasicMaterial({ map: SMOKE_TEX, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
+        kerfTrail: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
     };
 
     /* Floor-painted station bay stencil texture generator (cached per station label) */
@@ -9363,6 +9393,12 @@ else boot();
     apron.position.y = -0.01;
     scene.add(apron);
 
+    /* Rear insulated bay wall closes the cutaway so the pale void no longer reads as unfinished space */
+    const bayWall = new THREE.Mesh(new THREE.PlaneGeometry(96, 7.1), MAT.bayWall);
+    bayWall.position.set(0, 3.52, -5.62);
+    bayWall.receiveShadow = true;
+    scene.add(bayWall);
+
     /* ---- Dynamic Line State in 3D ---- */
     let builtKey = '';
     let stationEntries = [];
@@ -9446,7 +9482,7 @@ else boot();
         sm.vz = (Math.random() - 0.5) * 0.14;
         sm.hx = hx; sm.hy = hy; sm.hz = hz;
         sm.age = 0; sm.life = 1.45 + Math.random() * 0.65;
-        sm.sz = 0.22 + Math.random() * 0.18;
+        sm.sz = 0.14 + Math.random() * 0.10;
     }
 
     const MAX_KERFS = 48;
@@ -11574,12 +11610,12 @@ else boot();
                     _v3c.subVectors(_v3b, _v3);
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
-                    const rad = (ent.prog === 'PRESS' ? 0.032 : 0.020) * flk;
+                    const rad = (ent.prog === 'PRESS' ? 0.078 : 0.062) * flk;
                     ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
                     ent.worldBeam.scale.set(rad, dist, rad);
                     ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c.normalize());
                     ent.worldKerf.position.copy(_v3b);
-                    ent.worldKerf.scale.set(0.15 * flk, 0.065 * flk, 0.15 * flk);
+                    ent.worldKerf.scale.set(0.078 * flk, 0.036 * flk, 0.078 * flk);
 
                     /* Dynamic flickering arc point lights bouncing off nearby robot, BIW steel & epoxy floor! */
                     if (allowDynLights && ent.prog === 'PRESS' && !plasmaLit) {
@@ -11755,8 +11791,8 @@ else boot();
                 if (Math.abs(sp.vy) < 0.35) sp.vy = 0;
             }
             const lifeFrac = 1 - sp.age / sp.life;
-            const szS = (0.018 + lifeFrac * 0.034);
-            _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q.identity(), _s.set(szS, szS, szS * 2.2));
+            const szS = (0.012 + lifeFrac * 0.022);
+            _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q.identity(), _s.set(szS, szS * 0.55, szS * 4.4));
             sparkInst.setMatrixAt(s, _m4);
             if (sp.kind === 1) _cTmp.setRGB(0.55 + 0.45 * lifeFrac, 0.92, 1.0);
             else _cTmp.setRGB(1.0, 0.55 + 0.35 * lifeFrac, 0.18 + 0.25 * lifeFrac);
@@ -11785,7 +11821,7 @@ else boot();
             sm.y += (sm.vy + (sm.hy - sm.y) * 0.85 * pull) * clampedDt;
             sm.z += (sm.vz + (sm.hz - sm.z) * 0.55 * pull) * clampedDt;
             const lifeFrac = 1 - sm.age / sm.life;
-            const sc = sm.sz * (0.7 + (1 - lifeFrac) * 1.6);
+            const sc = sm.sz * (0.42 + (1 - lifeFrac) * 0.85);
             _m4.compose(_v3.set(sm.x, sm.y, sm.z), camera.quaternion, _s.set(sc, sc, 1));
             smokeInst.setMatrixAt(s, _m4);
         }

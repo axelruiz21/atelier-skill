@@ -9684,6 +9684,21 @@ else boot();
         }
     }
 
+    /* Bolt circle on a vertical casting face (axis along Z) so joint bosses read as fastened, not smooth tubes. */
+    function addFaceBoltRingSpecs(arr, r, px, py, pz, count, sz) {
+        for (let b = 0; b < count; b++) {
+            const ang = (b / count) * Math.PI * 2 + Math.PI / count;
+            arr.push({
+                t: 'cylLow',
+                sx: sz, sy: sz * 0.48, sz: sz,
+                px: px + Math.cos(ang) * r,
+                py: py + Math.sin(ang) * r,
+                pz,
+                rx: Math.PI / 2,
+            });
+        }
+    }
+
     function buildIsoFlangeSpecs(radius, thickness) {
         const specs = [
             { t: 'cyl', sx: radius * 2, sy: thickness, sz: radius * 2, py: thickness * 0.5 },
@@ -9781,6 +9796,13 @@ else boot();
                 { t: 'chamfer', sx: 0.16 * bulk, sy: 0.20 * bulk, sz: 0.26 * bulk, px: -baseW * 0.44, py: riserH + 0.18 * bulk }
             );
             addBoltRingSpecs(baseAlumHero, baseW * 0.44, riserH + 0.078, 8, Math.max(0.022, 0.034 * bulk));
+            /* Always-visible anchor bolt washers + cast panel break so the pedestal is not a smooth drum */
+            addBoltRingSpecs(baseDark, baseW * 0.44, riserH + 0.076, 8, Math.max(0.016, 0.024 * bulk));
+            baseDark.push(
+                { t: 'cyl', sx: baseW * 0.70, sy: 0.012, sz: baseW * 0.70, py: riserH + 0.07 + d1 * 0.18 },
+                { sx: 0.018 * bulk, sy: 0.036 * bulk, sz: 0.014 * bulk, px: baseW * 0.34, py: riserH + 0.07 + d1 * 0.22, pz: baseW * 0.18 },
+                { sx: 0.016 * bulk, sy: 0.028 * bulk, sz: 0.014 * bulk, px: -baseW * 0.30, py: riserH + 0.07 + d1 * 0.30, pz: -baseW * 0.16 }
+            );
             /* Rear cable gland + pneumatic air manifold on hero LOD */
             baseAlumHero.push(
                 { t: 'cylLow', sx: 0.045 * bulk, sy: 0.08 * bulk, sz: 0.045 * bulk, px: -baseW * 0.52, py: riserH + 0.15 * bulk, pz: -0.06 * bulk, rz: Math.PI / 2 },
@@ -9850,6 +9872,14 @@ else boot();
                 { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz: -0.14 * bulk },
                 { t: 'chamfer', sx: 0.20 * bulk, sy: 0.24 * bulk, sz: 0.08 * bulk, px: a1, py: d1, pz:  0.14 * bulk }
             );
+            /* Cast panel break, slew-ring bolts, and chipped ochre edges */
+            j1Dark.push(
+                { t: 'cyl', sx: baseW * 0.64, sy: 0.012, sz: baseW * 0.64, py: d1 * 0.58 },
+                { t: 'chamfer', sx: Math.max(0.16, a1 + 0.14 * bulk), sy: 0.018, sz: 0.26 * bulk, px: a1 * 0.38, py: d1 - 0.08 * bulk },
+                { sx: 0.014 * bulk, sy: 0.032 * bulk, sz: 0.012 * bulk, px: baseW * 0.30, py: d1 * 0.72, pz: 0.04 * bulk },
+                { sx: 0.012 * bulk, sy: 0.026 * bulk, sz: 0.012 * bulk, px: -baseW * 0.22, py: d1 * 0.80, pz: -0.06 * bulk }
+            );
+            addBoltRingSpecs(j1Dark, baseW * 0.33, d1 * 0.51, 8, Math.max(0.012, 0.018 * bulk));
             /* Fanuc αi-series J1 vertical servo motor body + square encoder cap + orange power/pulsecoder connectors */
             j1Dark.push(
                 { t: 'chamfer', sx: 0.16 * bulk, sy: 0.24 * bulk, sz: 0.16 * bulk, px: -0.18 * bulk, py: d1 * 0.74 },
@@ -9939,6 +9969,14 @@ else boot();
                 { t: 'chamfer', sx: 0.14, sy: a2 * 0.88, sz: 0.06, py: a2 * 0.48, pz:  0.12 }
             );
             j2Dark.push(
+                { sx: 0.224, sy: 0.012, sz: 0.194, py: a2 * 0.30 },
+                { sx: 0.224, sy: 0.012, sz: 0.194, py: a2 * 0.68 },
+                { sx: 0.012, sy: a2 * 0.70, sz: 0.196, px: 0.112, py: a2 * 0.48 },
+                { sx: 0.016, sy: 0.040, sz: 0.014, px: 0.10, py: a2 * 0.18, pz: 0.10 },
+                { sx: 0.014, sy: 0.034, sz: 0.014, px: -0.10, py: a2 * 0.78, pz: -0.09 }
+            );
+            addFaceBoltRingSpecs(j2Dark, 0.10, 0, 0, 0.24, 6, 0.016);
+            j2Dark.push(
                 { t: 'cyl', sx: 0.29, sy: 0.46, sz: 0.29, rx: Math.PI / 2 },
                 /* J2 side-mounted high-torque servo motor + cooling cover */
                 { t: 'cyl', sx: 0.19, sy: 0.30, sz: 0.19, pz: -0.34, rx: Math.PI / 2 },
@@ -9958,6 +9996,16 @@ else boot();
                 { t: 'cyl', sx: armW * 1.38, sy: armD * 1.45, sz: armW * 1.38, rx: Math.PI / 2 },
                 { t: 'cyl', sx: armW * 1.18, sy: armD * 1.30, sz: armW * 1.18, py: a2, rx: Math.PI / 2 }
             );
+            /* Panel breaks, side bolt circles, and edge wear on the ochre lower-arm casting */
+            j2Dark.push(
+                { sx: armW * 1.02, sy: 0.012, sz: armD * 1.05, py: a2 * 0.28 },
+                { sx: armW * 1.02, sy: 0.012, sz: armD * 1.05, py: a2 * 0.70 },
+                { sx: 0.010, sy: a2 * 0.68, sz: armD * 1.06, px: armW * 0.50, py: a2 * 0.48 },
+                { sx: 0.014 * bulk, sy: 0.036 * bulk, sz: 0.012 * bulk, px: armW * 0.50, py: a2 * 0.16, pz: armD * 0.50 },
+                { sx: 0.012 * bulk, sy: 0.030 * bulk, sz: 0.012 * bulk, px: -armW * 0.50, py: a2 * 0.82, pz: -armD * 0.48 }
+            );
+            addFaceBoltRingSpecs(j2Dark, armW * 0.48, 0, 0, armD * 0.78, 6, Math.max(0.010, 0.014 * bulk));
+            addFaceBoltRingSpecs(j2Dark, armW * 0.42, 0, a2, armD * 0.70, 6, Math.max(0.009, 0.013 * bulk));
             /* Recessed cast webbing rib + Fanuc αi-series J2 servo motor housing + square encoder cap + RV gearbox flange */
             j2Dark.push(
                 { sx: armW * 0.54, sy: a2 * 0.66, sz: armD * 1.08, py: a2 * 0.48 },
@@ -10009,30 +10057,33 @@ else boot();
         let dressFlex = null;
         if (!isCRX && !isP250) {
             dressFlex = new THREE.Group();
-            const dR = isLRM ? 0.020 : 0.044 * bulk;
-            const dX = isLRM ? -0.068 : -0.135 * bulk;
-            const dZ = isLRM ? 0.042 : 0.098 * bulk;
+            const dR = isLRM ? 0.028 : 0.062 * bulk;
+            const dX = isLRM ? -0.072 : -0.142 * bulk;
+            const dZ = isLRM ? 0.046 : 0.104 * bulk;
             const catSpecs = [];
             const clampSpecs = [];
-            const segs = 6;
+            const segs = 8;
             for (let s = 0; s < segs; s++) {
                 const t0 = s / segs, t1 = (s + 1) / segs, tm = (t0 + t1) * 0.5;
-                /* Smooth catenary arch sagging outward near mid-span and tucking into clamps at ends */
-                const sag0 = Math.sin(t0 * Math.PI) * 0.075 * bulk;
-                const sag1 = Math.sin(t1 * Math.PI) * 0.075 * bulk;
+                /* Deeper catenary sag at mid-span, with twist so the bundle is not a stiff rod */
+                const sag0 = Math.sin(t0 * Math.PI) * 0.145 * bulk;
+                const sag1 = Math.sin(t1 * Math.PI) * 0.145 * bulk;
                 const y0 = t0 * a2 * 0.96 + 0.02, y1 = t1 * a2 * 0.96 + 0.02;
                 const x0 = dX - sag0, x1 = dX - sag1;
                 const dy = y1 - y0, dx = x1 - x0;
-                const len = Math.hypot(dx, dy) + 0.012;
+                const len = Math.hypot(dx, dy) + 0.014;
                 const rz = -Math.atan2(dx, dy);
-                const twistZ = dZ + Math.sin(tm * Math.PI * 2) * 0.018 * bulk;
-                catSpecs.push({ t: 'cylLow', sx: dR, sy: len, sz: dR, px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ, rz });
-                if (s === 1 || s === 4) {
-                    clampSpecs.push({ t: 'chamfer', sx: dR * 1.8, sy: 0.032 * bulk, sz: dR * 1.8, px: x0, py: y0, pz: twistZ });
+                const twistZ = dZ + Math.sin(tm * Math.PI * 2.0) * 0.034 * bulk;
+                const rx = Math.sin(tm * Math.PI) * 0.18;
+                catSpecs.push({ t: 'cylLow', sx: dR, sy: len, sz: dR * 0.92, px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ, rz, rx });
+                if (s === 1 || s === 4 || s === 6) {
+                    clampSpecs.push({ t: 'chamfer', sx: dR * 2.05, sy: 0.038 * bulk, sz: dR * 2.05, px: x0, py: y0, pz: twistZ });
+                    /* Soft contact shadow under each saddle clamp */
+                    catSpecs.push({ t: 'cylLow', sx: dR * 2.3, sy: 0.010, sz: dR * 2.3, px: x0 - 0.006, py: y0 - 0.022 * bulk, pz: twistZ });
                 }
             }
             addMerged(dressFlex, catSpecs, MAT.bellows, false, false);
-            addMerged(dressFlex, clampSpecs, MAT.alumMach, false, true);
+            addMerged(dressFlex, clampSpecs, MAT.alumMach, false, false);
             j2Pivot.add(dressFlex);
             midParts.push(dressFlex);
         }
@@ -10082,6 +10133,11 @@ else boot();
                 { t: 'chamfer', sx: 0.20, sy: 0.28, sz: 0.28, py: 0.04 },
                 { t: 'chamfer', sx: 0.15, sy: d4 * 0.96, sz: 0.14, py: d4 * 0.48 }
             );
+            j3Dark.push(
+                { sx: 0.154, sy: 0.012, sz: 0.144, py: d4 * 0.28 },
+                { sx: 0.154, sy: 0.012, sz: 0.144, py: d4 * 0.70 },
+                { sx: 0.014, sy: 0.034, sz: 0.012, px: 0.07, py: d4 * 0.16, pz: 0.07 }
+            );
             /* Upper parallel leveling tie-rod running parallel above the boom to keep J4 wrist vertical! */
             j3Dark.push(
                 { t: 'cyl', sx: 0.25, sy: 0.40, sz: 0.25, rx: Math.PI / 2 },
@@ -10103,6 +10159,13 @@ else boot();
                 { t: 'taper', sx: fRad * 1.15, sy: d4 * 0.54, sz: fRad * 1.15, px: j3OffX, py: d4 * 0.27 }
             );
             j3Dark.push(
+                { t: 'chamfer', sx: Math.max(0.12 * bulk, a3 + 0.12 * bulk), sy: 0.014, sz: 0.20 * bulk, px: j3OffX * 0.5, py: 0.02 },
+                { t: 'cyl', sx: fRad * 1.18, sy: 0.012, sz: fRad * 1.18, px: j3OffX, py: d4 * 0.18 },
+                { t: 'cyl', sx: fRad * 1.12, sy: 0.012, sz: fRad * 1.12, px: j3OffX, py: d4 * 0.40 },
+                { sx: 0.012 * bulk, sy: 0.028 * bulk, sz: 0.012 * bulk, px: j3OffX + fRad * 0.52, py: d4 * 0.32, pz: fRad * 0.42 }
+            );
+            addFaceBoltRingSpecs(j3Dark, fRad * 0.62, j3OffX * 0.2, 0.02, 0.12 * bulk, 6, Math.max(0.009, 0.013 * bulk));
+            j3Dark.push(
                 { t: 'cyl', sx: 0.20 * bulk, sy: 0.34 * bulk, sz: 0.20 * bulk, rx: Math.PI / 2 },
                 /* Fanuc αi-series Side J3 servo motor housing + square rear encoder cap */
                 { t: 'chamfer', sx: 0.145 * bulk, sy: 0.19 * bulk, sz: 0.145 * bulk, pz: 0.21 * bulk, rx: Math.PI / 2 },
@@ -10122,8 +10185,30 @@ else boot();
                     { t: 'cyl', sx: 0.115, sy: 0.24, sz: 0.115, px: j3OffX + 0.04, py: -0.34, pz:  0.09 },
                     { t: 'cyl', sx: 0.125, sy: 0.26, sz: 0.125, px: j3OffX - 0.09, py: -0.35 }
                 );
-                /* Tightly seated corrugated dresspack conduit + dual machined saddle clamps along forearm */
-                j3Dark.push({ t: 'cylLow', sx: 0.048, sy: d4 * 0.50, sz: 0.048, px: j3OffX - 0.095, py: d4 * 0.27, pz: 0.045, rz: 0.03 });
+                /* Sagging, twisted forearm dresspack with saddle clamps and clamp shadows */
+                {
+                    const fSegs = 5;
+                    for (let s = 0; s < fSegs; s++) {
+                        const t0 = s / fSegs, t1 = (s + 1) / fSegs, tm = (t0 + t1) * 0.5;
+                        const sag0 = Math.sin(t0 * Math.PI) * 0.048;
+                        const sag1 = Math.sin(t1 * Math.PI) * 0.048;
+                        const y0 = d4 * (0.08 + t0 * 0.44), y1 = d4 * (0.08 + t1 * 0.44);
+                        const x0 = j3OffX - 0.095 - sag0, x1 = j3OffX - 0.095 - sag1;
+                        const len = Math.hypot(x1 - x0, y1 - y0) + 0.012;
+                        const twistZ = 0.045 + Math.sin(tm * Math.PI * 2) * 0.022;
+                        j3Dark.push({
+                            t: 'cylLow', sx: 0.060, sy: len, sz: 0.056,
+                            px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
+                            rz: -Math.atan2(x1 - x0, y1 - y0),
+                        });
+                        if (s === 1 || s === 3) {
+                            j3Dark.push(
+                                { t: 'chamfer', sx: 0.12, sy: 0.042, sz: 0.15, px: x0, py: y0, pz: twistZ },
+                                { t: 'cylLow', sx: 0.13, sy: 0.010, sz: 0.13, px: x0 - 0.006, py: y0 - 0.024, pz: twistZ }
+                            );
+                        }
+                    }
+                }
                 j3AlumHero.push(
                     { t: 'chamfer', sx: 0.11, sy: 0.045, sz: 0.15, px: j3OffX - 0.055, py: d4 * 0.15, pz: 0.03 },
                     { t: 'chamfer', sx: 0.11, sy: 0.045, sz: 0.15, px: j3OffX - 0.055, py: d4 * 0.40, pz: 0.03 }
@@ -10137,9 +10222,31 @@ else boot();
                 /* M-710iC SIGNATURE: Twin Inline Rear J4/J5 Servo Pack + Tightly Clamped Forearm Corrugated Dresspack */
                 j3Dark.push(
                     { t: 'cyl', sx: 0.10, sy: 0.22, sz: 0.10, px: j3OffX, py: -0.22, pz: -0.065 },
-                    { t: 'cyl', sx: 0.10, sy: 0.22, sz: 0.10, px: j3OffX, py: -0.22, pz:  0.065 },
-                    { t: 'cylLow', sx: 0.036, sy: d4 * 0.46, sz: 0.036, px: j3OffX - 0.065, py: d4 * 0.25, pz: 0.035, rz: 0.04 }
+                    { t: 'cyl', sx: 0.10, sy: 0.22, sz: 0.10, px: j3OffX, py: -0.22, pz:  0.065 }
                 );
+                {
+                    const fSegs = 5;
+                    for (let s = 0; s < fSegs; s++) {
+                        const t0 = s / fSegs, t1 = (s + 1) / fSegs, tm = (t0 + t1) * 0.5;
+                        const sag0 = Math.sin(t0 * Math.PI) * 0.036;
+                        const sag1 = Math.sin(t1 * Math.PI) * 0.036;
+                        const y0 = d4 * (0.08 + t0 * 0.42), y1 = d4 * (0.08 + t1 * 0.42);
+                        const x0 = j3OffX - 0.065 - sag0, x1 = j3OffX - 0.065 - sag1;
+                        const len = Math.hypot(x1 - x0, y1 - y0) + 0.010;
+                        const twistZ = 0.035 + Math.sin(tm * Math.PI * 2) * 0.018;
+                        j3Dark.push({
+                            t: 'cylLow', sx: 0.046, sy: len, sz: 0.042,
+                            px: (x0 + x1) * 0.5, py: (y0 + y1) * 0.5, pz: twistZ,
+                            rz: -Math.atan2(x1 - x0, y1 - y0),
+                        });
+                        if (s === 1 || s === 3) {
+                            j3Dark.push(
+                                { t: 'chamfer', sx: 0.09, sy: 0.034, sz: 0.11, px: x0, py: y0, pz: twistZ },
+                                { t: 'cylLow', sx: 0.10, sy: 0.008, sz: 0.10, px: x0 - 0.005, py: y0 - 0.018, pz: twistZ }
+                            );
+                        }
+                    }
+                }
                 j3AlumHero.push(
                     { t: 'chamfer', sx: 0.085, sy: 0.035, sz: 0.11, px: j3OffX - 0.035, py: d4 * 0.16, pz: 0.02 },
                     { t: 'chamfer', sx: 0.085, sy: 0.035, sz: 0.11, px: j3OffX - 0.035, py: d4 * 0.36, pz: 0.02 }
@@ -11331,10 +11438,11 @@ else boot();
         /* 3. Dynamic Catenary Cable Dresspack Sag, Bow & Twist tracking J2, J3 & J4 */
         if (rb.dressFlex) {
             const rz4 = rb.j4Pivot ? rb.j4Pivot.rotation.y : 0;
-            rb.dressFlex.scale.x = 1 + Math.min(0.32, Math.abs(rz2) * 0.24 + Math.abs(rz3) * 0.11);
-            rb.dressFlex.scale.z = 1 + Math.sin(rz2 * 1.4) * 0.08;
-            rb.dressFlex.rotation.z = -rz2 * 0.14;
-            rb.dressFlex.rotation.y = Math.max(-0.22, Math.min(0.22, rz4 * 0.14));
+            rb.dressFlex.scale.x = 1 + Math.min(0.42, Math.abs(rz2) * 0.30 + Math.abs(rz3) * 0.14);
+            rb.dressFlex.scale.z = 1 + Math.sin(rz2 * 1.4) * 0.12;
+            rb.dressFlex.rotation.z = -rz2 * 0.20;
+            rb.dressFlex.rotation.y = Math.max(-0.30, Math.min(0.30, rz4 * 0.20));
+            rb.dressFlex.rotation.x = Math.sin(rz2 * 1.1) * 0.08;
         }
         /* 4. Live Rubber Bellows Accordion Compression tracking Joint Flex */
         if (rb.bellowsParts && rb.bellowsParts.length) {

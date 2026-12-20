@@ -209,7 +209,14 @@ weld cell, a torque nest and fastener tray at assembly, masking posts
 and a paint skid, datum balls on the metro plinth, probe pins and a
 reject tray at test, and a shipping nest at pack. Blanks shuttle into
 those nests, and a carried part stays in the gripper until the robot
-places it.
+places it. A realism pass then stamps flanges and holes into the
+carried blanks, opens the fixture clamps and locators before a lift,
+sets contact shadows under the nests, totes, and stands, and runs a
+cable tray, busway, and air drops over the aisle. Stack lights wash
+the nearby guards, hero robots pick up joint grease and a worn ISO
+plate, carried parts lag the wrist, and weld, laser, paint, and press
+cells keep their own process wear. The epoxy floor reflects the
+high-bays more strongly as the camera closes in.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -222,8 +229,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`1.76 ms` avg / `8.2 ms` p95** with `184` draw calls after the
-cell pass; close-up p95 `9.0 ms`), the 3D scene collapses static machinery into merged
+**`1.85 ms` avg / `7.2 ms` p95** with `182` draw calls after the
+realism pass), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

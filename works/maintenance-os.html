@@ -9090,7 +9090,9 @@ else boot();
     }
 
     const MAT = {
-        floor:     new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.20, metalness: 0.22, envMapIntensity: 1.15 }),
+        floor:     (!isMobile() && USE_PHYS)
+            ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.13, metalness: 0.30, clearcoat: 0.78, clearcoatRoughness: 0.10, envMapIntensity: 1.55 })
+            : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.16, metalness: 0.28, envMapIntensity: 1.42 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
@@ -9135,6 +9137,11 @@ else boot();
         skuC:      new THREE.MeshStandardMaterial({ color: 0xdad4c6, roughness: 0.42, metalness: 0.38 }),
         skuCoat:   new THREE.MeshStandardMaterial({ color: 0x6e7e8e, roughness: 0.22, metalness: 0.56 }),
         lampOff:   new THREE.MeshStandardMaterial({ color: 0x525a63, roughness: 0.55, metalness: 0.18 }),
+        grease:    new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: 0.38, metalness: 0.22 }),
+        stackWash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+        wetSheen:  new THREE.MeshBasicMaterial({ color: 0xd5dde6, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
+        robotSheen:new THREE.MeshBasicMaterial({ color: 0x1a1e24, transparent: true, opacity: 0.22, depthWrite: false }),
+        wallShade: new THREE.MeshBasicMaterial({ color: 0x1c2128, transparent: true, opacity: 0.28, depthWrite: false }),
         lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.65, roughness: 0.22 }),
         lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.75, roughness: 0.22 }),
         lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.95, roughness: 0.22 }),
@@ -9381,14 +9388,24 @@ else boot();
     ]);
     const STAMPED_BLANK_GEO = mergePrimGeos([
         { sx: 0.70, sy: 0.016, sz: 0.50, py: 0.008 },
-        { sx: 0.66, sy: 0.012, sz: 0.055, py: 0.020, pz: -0.21 },
-        { sx: 0.66, sy: 0.012, sz: 0.055, py: 0.020, pz:  0.21 },
-        { sx: 0.07, sy: 0.018, sz: 0.44, px: -0.30, py: 0.016 },
-        { sx: 0.07, sy: 0.018, sz: 0.44, px:  0.30, py: 0.016 },
-        { t: 'cylLow', sx: 0.16, sy: 0.018, sz: 0.16, py: 0.022 },
-        { sx: 0.20, sy: 0.012, sz: 0.12, py: 0.020, pz: 0.02 },
-        { t: 'cylLow', sx: 0.045, sy: 0.014, sz: 0.045, px: -0.22, py: 0.020, pz: 0.14 },
-        { t: 'cylLow', sx: 0.045, sy: 0.014, sz: 0.045, px:  0.22, py: 0.020, pz: -0.14 },
+        { sx: 0.66, sy: 0.014, sz: 0.062, py: 0.022, pz: -0.21 },
+        { sx: 0.66, sy: 0.014, sz: 0.062, py: 0.022, pz:  0.21 },
+        { sx: 0.078, sy: 0.022, sz: 0.44, px: -0.30, py: 0.018 },
+        { sx: 0.078, sy: 0.022, sz: 0.44, px:  0.30, py: 0.018 },
+        { t: 'cylLow', sx: 0.16, sy: 0.020, sz: 0.16, py: 0.024 },
+        { sx: 0.22, sy: 0.014, sz: 0.13, py: 0.022, pz: 0.02 },
+        { sx: 0.48, sy: 0.010, sz: 0.028, py: 0.020, pz: -0.08 },
+        { sx: 0.48, sy: 0.010, sz: 0.028, py: 0.020, pz:  0.10 },
+        { t: 'cylLow', sx: 0.062, sy: 0.012, sz: 0.062, px: -0.20, py: 0.022, pz: 0.12 },
+        { t: 'cylLow', sx: 0.062, sy: 0.012, sz: 0.062, px:  0.20, py: 0.022, pz: -0.12 },
+        { t: 'cylLow', sx: 0.050, sy: 0.012, sz: 0.050, px: -0.08, py: 0.022, pz: -0.14 },
+        { t: 'cylLow', sx: 0.050, sy: 0.012, sz: 0.050, px:  0.10, py: 0.022, pz:  0.15 },
+    ]);
+    const STAMPED_HOLE_GEO = mergePrimGeos([
+        { t: 'cylLow', sx: 0.034, sy: 0.018, sz: 0.034, px: -0.20, py: 0.024, pz: 0.12 },
+        { t: 'cylLow', sx: 0.034, sy: 0.018, sz: 0.034, px:  0.20, py: 0.024, pz: -0.12 },
+        { t: 'cylLow', sx: 0.026, sy: 0.018, sz: 0.026, px: -0.08, py: 0.024, pz: -0.14 },
+        { t: 'cylLow', sx: 0.026, sy: 0.018, sz: 0.026, px:  0.10, py: 0.024, pz:  0.15 },
     ]);
     const BIW_UPPER_GEO = mergePrimGeos([
         { sx: 0.46,  sy: 0.04,  sz: 0.045, px: -0.02, py: 0.31, pz: -0.26 },
@@ -9729,7 +9746,12 @@ else boot();
     let enclosureCapGroup = null;
     let infeedParts = [];
     let cellFlowBlank = null;
+    let cellFlowHoles = null;
     let cellFlowPack = null;
+    let locatorInst = null;
+    let stackWashInst = null;
+    let wetSheenInst = null;
+    let robotSheenInst = null;
     let andonBoardTex = null, andonBoardCtx = null, lastAndonTick = -9;
 
     /* Scratch objects (zero per-frame allocations) */
@@ -9741,6 +9763,7 @@ else boot();
     const _zAxis = new THREE.Vector3(0, 0, 1);
     const _yAxis = new THREE.Vector3(0, 1, 0);
     const _v3c = new THREE.Vector3();
+    const _washCol = new THREE.Color();
 
     /* ---- Build Reusable Merged 3D EOAT Assembly + Process Effect Node ---- */
     function buildEoatMesh(kind) {
@@ -9761,6 +9784,8 @@ else boot();
             heldMesh.scale.set(0.78, 0.78, 0.78);
             heldMesh.position.set(0, 0.34, 0);
             heldMesh.visible = false;
+            heldMesh.userData.base = heldMesh.position.clone();
+            heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.slateDark));
             g.add(heldMesh);
         } else if (kind === 'jawGripper') {
             addM(EOAT_GEOS.jawGripper.body, MAT.steelDark);
@@ -9768,6 +9793,8 @@ else boot();
             heldMesh.scale.set(0.62, 0.62, 0.62);
             heldMesh.position.set(0, 0.30, 0);
             heldMesh.visible = false;
+            heldMesh.userData.base = heldMesh.position.clone();
+            heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.slateDark));
             g.add(heldMesh);
         } else if (kind === 'plasma') {
             addM(EOAT_GEOS.plasma.body, MAT.slateDark);
@@ -9787,6 +9814,8 @@ else boot();
             heldMesh.scale.set(0.70, 0.70, 0.70);
             heldMesh.position.set(0, 0.22, 0.10);
             heldMesh.visible = false;
+            heldMesh.userData.base = heldMesh.position.clone();
+            heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.slateDark));
             g.add(heldMesh);
         } else if (kind === 'hemRoller') {
             addM(EOAT_GEOS.hemRoller.body, MAT.steel);
@@ -9800,6 +9829,8 @@ else boot();
             heldMesh.scale.set(0.64, 0.64, 0.64);
             heldMesh.position.set(0, 0.20, 0.08);
             heldMesh.visible = false;
+            heldMesh.userData.base = heldMesh.position.clone();
+            heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.slateDark));
             g.add(heldMesh);
         } else if (kind === 'fiberLaser') {
             addM(EOAT_GEOS.fiberLaser.body, MAT.cabinet);
@@ -9907,6 +9938,7 @@ else boot();
             heldMesh.scale.set(0.72, 0.72, 0.72);
             heldMesh.position.set(0, 0.32, 0);
             heldMesh.visible = false;
+            heldMesh.userData.base = heldMesh.position.clone();
             g.add(heldMesh);
         }
         return { group: g, fxMesh, kerfMesh, heldMesh, weldJaw, tcp, kind };
@@ -10096,6 +10128,12 @@ else boot();
             { q: 'id',   px: 0, py: riserH + Math.max(0.16, d1 * 0.26), pz: baseW * 0.37, w: 0.15 * Math.max(0.75, bulk), h: 0.13 * Math.max(0.75, bulk) },
             { q: 'zero', px: baseW * 0.37, py: riserH + Math.max(0.16, d1 * 0.26), pz: 0, ry: Math.PI / 2, w: 0.14 * Math.max(0.75, bulk), h: 0.12 * Math.max(0.75, bulk) },
         ]);
+        /* Worn ISO plate: chipped corners and a grease wipe across the hero nameplate */
+        addMerged(root, [
+            { sx: 0.028 * Math.max(0.75, bulk), sy: 0.010, sz: 0.006, px: -0.052 * Math.max(0.75, bulk), py: riserH + Math.max(0.16, d1 * 0.26) + 0.048, pz: baseW * 0.37 + 0.006 },
+            { sx: 0.022 * Math.max(0.75, bulk), sy: 0.008, sz: 0.006, px: 0.048 * Math.max(0.75, bulk), py: riserH + Math.max(0.16, d1 * 0.26) - 0.046, pz: baseW * 0.37 + 0.006 },
+            { sx: 0.070 * Math.max(0.75, bulk), sy: 0.008, sz: 0.004, px: 0.006, py: riserH + Math.max(0.16, d1 * 0.26) - 0.012, pz: baseW * 0.37 + 0.007 },
+        ], MAT.latchWorn, false, true);
 
         /* ---- 2. J1 Turntable Pivot (Published D1 + A1 Forward Clevis Offset) ---- */
         const j1Pivot = new THREE.Group();
@@ -10300,6 +10338,14 @@ else boot();
         addMerged(j2Pivot, j2Dark, darkMat, false, false);
         addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
         addMid(j2Pivot, j2BoltMid, MAT.alumMach);
+        if (!isCRX && !isM410) {
+            const greaseW = isP250 ? 0.16 : (isLRM ? 0.11 : 0.22 * bulk);
+            addMerged(j2Pivot, [
+                { t: 'cyl', sx: greaseW, sy: 0.016, sz: greaseW, pz: greaseW * 0.62, rx: Math.PI / 2 },
+                { t: 'cyl', sx: greaseW * 0.86, sy: 0.014, sz: greaseW * 0.86, py: a2, rx: Math.PI / 2 },
+                { sx: greaseW * 0.42, sy: 0.012, sz: 0.018, py: a2 * 0.18, pz: greaseW * 0.55 },
+            ], MAT.grease, false, true);
+        }
         const j2BelM = addMerged(j2Pivot, j2BellowsHero, MAT.bellows, false, true);
         if (j2BelM) bellowsParts.push({ mesh: j2BelM, axis: 2 });
         if (j2LedHero.length) addMerged(j2Pivot, j2LedHero, MAT.cobotLed, false, true);
@@ -10809,6 +10855,37 @@ else boot();
             sb.add('steel', { sx: 0.06, sy: 0.32, sz: 0.06, px: cx + 1.28, py: 1.24, pz: -0.22 });
             sb.add('hazard', { sx: 0.22, sy: 0.05, sz: 0.12, px: cx + 1.28, py: 1.40, pz: -0.22 });
         }
+        /* Localized process wear stays on the fixture, not a wash across the whole cell */
+        if (prog === 'WELD') {
+            [[-0.22, 0.18], [0.18, -0.12], [0.06, 0.28], [-0.34, -0.22], [0.30, 0.08], [-0.08, -0.30]].forEach(([dx, dz], wi) => {
+                sb.add(wi % 2 ? 'copper' : 'slateDark', { sx: 0.07, sy: 0.016, sz: 0.055, px: cx + dx, py: CONV_Y + 0.058, pz: CONV_Z + dz });
+            });
+        } else if (prog === 'LASER') {
+            sb.add('slateDark', { sx: 0.78, sy: 0.012, sz: 0.12, px: cx - 1.08, py: 0.812, pz: 1.26 });
+            sb.add('latchWorn', { sx: 0.36, sy: 0.012, sz: 0.22, px: cx - 1.18, py: 0.816, pz: 1.36 });
+            sb.add('slateDark', { sx: 0.22, sy: 0.012, sz: 0.28, px: cx - 0.90, py: 0.816, pz: 1.16 });
+        } else if (prog === 'PAINT') {
+            sb.add('skuC', { sx: 0.62, sy: 0.012, sz: 0.28, px: cx - 0.22, py: 0.020, pz: CONV_Z + 0.82 });
+            sb.add('skuC', { sx: 0.34, sy: 0.012, sz: 0.40, px: cx + 0.52, py: 0.020, pz: CONV_Z + 0.72 });
+            sb.add('cabinet', { sx: 0.28, sy: 0.36, sz: 0.012, px: cx - 0.55, py: 1.28, pz: CONV_Z + 0.80 });
+        } else if (prog === 'PRESS') {
+            sb.add('latchWorn', { sx: 0.72, sy: 0.012, sz: 0.32, px: cx - 0.08, py: CONV_Y + 0.078, pz: CONV_Z + 0.08 });
+            sb.add('slateDark', { sx: 0.34, sy: 0.012, sz: 0.20, px: cx + 0.28, py: CONV_Y + 0.080, pz: CONV_Z - 0.10 });
+            sb.add('latchWorn', { sx: 0.28, sy: 0.012, sz: 0.42, px: cx - 1.16, py: 1.055, pz: 1.20 });
+        }
+    }
+
+    function cellContactPads(prog, cx) {
+        if (prog === 'DOCK') return [[cx + 1.12, 1.34, 1.18, 0.82], [cx + 1.12, 0.92, 0.98, 0.64], [cx + 1.28, -0.22, 0.50, 0.42], [cx - 1.18, 1.22, 0.52, 0.70]];
+        if (prog === 'ASRS') return [[cx + 1.05, 1.30, 0.82, 0.64], [cx + 1.52, 1.30, 0.56, 0.62], [cx - 1.32, 0.62, 0.48, 0.42], [cx + 1.05, 1.30, 0.62, 0.48]];
+        if (prog === 'PRESS') return [[cx + 1.12, 1.24, 1.04, 0.74], [cx + 1.22, 1.52, 0.66, 0.52], [cx - 1.24, -0.18, 0.50, 0.42], [cx - 1.16, 1.20, 0.56, 0.42]];
+        if (prog === 'LASER') return [[cx - 1.08, 1.26, 1.08, 0.74], [cx + 1.22, 1.16, 0.50, 0.42], [cx, CONV_Z + 0.66, 1.10, 0.42], [cx - 1.08, 1.26, 0.70, 0.48]];
+        if (prog === 'WELD') return [[cx, CONV_Z, 1.35, 0.95], [cx + 1.26, -0.12, 0.50, 0.42], [cx - 0.78, 1.28, 0.28, 0.28], [cx + 0.78, 0.16, 0.28, 0.28]];
+        if (prog === 'ASSY') return [[cx + 1.06, 1.24, 1.00, 0.68], [cx + 1.08, 1.54, 0.62, 0.42], [cx + 1.28, -0.28, 0.50, 0.42], [cx + 1.06, 1.24, 0.70, 0.46]];
+        if (prog === 'PAINT') return [[cx - 1.08, 1.26, 0.82, 0.56], [cx - 1.20, 1.20, 0.50, 0.42], [cx + 1.22, 1.30, 0.42, 0.52], [cx - 0.10, CONV_Z, 1.40, 0.85]];
+        if (prog === 'METRO' || prog === 'VISION') return [[cx, 0.70, 1.55, 1.20], [cx + 1.22, 1.20, 0.50, 0.42], [cx - 1.16, 1.22, 0.56, 0.42], [cx, 1.22, 0.90, 0.36]];
+        if (prog === 'TEST') return [[cx - 1.04, 1.24, 0.96, 0.66], [cx + 1.18, 1.28, 0.60, 0.46], [cx + 1.22, -0.20, 0.50, 0.42], [cx - 1.04, 1.24, 0.64, 0.42]];
+        return [[cx + 1.08, 1.28, 1.20, 0.86], [cx - 1.16, 1.22, 0.74, 0.52], [cx + 1.28, -0.22, 0.50, 0.42], [cx + 1.08, 1.28, 0.78, 0.52]];
     }
 
     /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
@@ -10834,7 +10911,12 @@ else boot();
         amrFleet = [];
         infeedParts = [];
         cellFlowBlank = null;
+        cellFlowHoles = null;
         cellFlowPack = null;
+        locatorInst = null;
+        stackWashInst = null;
+        wetSheenInst = null;
+        robotSheenInst = null;
 
         const n = gates.length;
         const totalLen = n * CELL_PITCH;
@@ -10945,6 +11027,27 @@ else boot();
         sb.add('galv', { sx: totalLen + 1.5, sy: 0.09, sz: 0.03, py: 2.99, pz: CAB_Z + 0.18 });
         sb.add('galv', { sx: totalLen + 1.5, sy: 0.09, sz: 0.03, py: 2.99, pz: CAB_Z + 0.52 });
         sb.add('galv', { t: 'cyl', sx: 0.34, sy: totalLen + 2.0, sz: 0.34, py: 4.55, pz: -2.95, rz: Math.PI / 2 });
+        /* Aisle cable tray, busway, hangers, and compressed-air drops stay high so the phone overview stays open */
+        const aisleTrayZ = 2.08;
+        sb.add('galv', { sx: totalLen + 1.4, sy: 0.045, sz: 0.26, py: 3.78, pz: aisleTrayZ });
+        sb.add('galv', { sx: totalLen + 1.4, sy: 0.07, sz: 0.025, py: 3.82, pz: aisleTrayZ - 0.12 });
+        sb.add('galv', { sx: totalLen + 1.4, sy: 0.07, sz: 0.025, py: 3.82, pz: aisleTrayZ + 0.12 });
+        sb.add('cable', { sx: totalLen + 1.1, sy: 0.018, sz: 0.05, py: 3.84, pz: aisleTrayZ - 0.04 });
+        sb.add('cable', { sx: totalLen + 1.1, sy: 0.018, sz: 0.04, py: 3.84, pz: aisleTrayZ + 0.05 });
+        sb.add('slateDark', { sx: totalLen + 1.2, sy: 0.08, sz: 0.10, py: 4.08, pz: 1.78 });
+        sb.add('copper', { sx: totalLen + 1.0, sy: 0.018, sz: 0.018, py: 4.10, pz: 1.78 });
+        for (let hi = 0; hi <= n; hi += 2) {
+            const hx = -lineHalfSpan + hi * CELL_PITCH;
+            sb.add('galv', { sx: 0.03, sy: 1.35, sz: 0.03, px: hx, py: 4.52, pz: aisleTrayZ });
+            sb.add('galv', { sx: 0.16, sy: 0.03, sz: 0.03, px: hx, py: 3.86, pz: aisleTrayZ });
+            sb.add('steelDark', { t: 'cylLow', sx: 0.028, sy: 1.55, sz: 0.028, px: hx + 0.18, py: 3.05, pz: aisleTrayZ - 0.02 });
+            sb.add('fanucRun', { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px: hx + 0.18, py: 2.30, pz: aisleTrayZ - 0.02 });
+        }
+        const wallShade = new THREE.Mesh(GEO.plane, MAT.wallShade);
+        wallShade.scale.set(totalLen + 2.4, 1.35, 1);
+        wallShade.position.set(0, 2.55, -5.48);
+        wallShade.renderOrder = 1;
+        worldGroup.add(wallShade);
 
         /* Suspended Overhead Line Andon Scoreboard (live 1Hz canvas texture) */
         if (!andonBoardTex) {
@@ -10961,6 +11064,11 @@ else boot();
         andonFace.scale.set(2.96, 0.72, 1);
         andonFace.position.set(0, 4.58, 1.93);
         worldGroup.add(andonFace);
+        const andonWash = new THREE.Mesh(GEO.plane, MAT.stackWash);
+        andonWash.scale.set(3.55, 1.15, 1);
+        andonWash.position.set(0, 4.52, 1.62);
+        andonWash.renderOrder = 2;
+        worldGroup.add(andonWash);
 
         /* Factory Floor Life (detail LOD — culled on far mobile overview): bollards, pallet jacks, totes */
         const lifeBatch = createStaticBatch();
@@ -10998,7 +11106,7 @@ else boot();
         worldGroup.add(craneGroup);
 
         /* 3. Instanced Contact Shadows & Perimeter Light Curtains + Guard Posts */
-        const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 4);
+        const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 8);
         const lightCurtainInst = new THREE.InstancedMesh(GEO.box, MAT.hazard, (n + 1) * 2);
         let aoi = 0, lci = 0;
 
@@ -11055,6 +11163,10 @@ else boot();
             const companionAoIndex = aoi;
             _m4.compose(_v3.set(cx, 0.004, ROB_Z), _q, _s.set(0.001, 0.001, 1));
             aoInst.setMatrixAt(aoi++, _m4);
+            cellContactPads(prog, cx).forEach((pad) => {
+                _m4.compose(_v3.set(pad[0], 0.007, pad[1]), _q, _s.set(pad[2], pad[3], 1));
+                aoInst.setMatrixAt(aoi++, _m4);
+            });
 
             /* ---- Primary Articulated 6-Axis (+ Optional 7th-Axis) Fanuc Robot ---- */
             const robot = buildFanuc3D(fam, prog, st.rm.n, {
@@ -11134,6 +11246,7 @@ else boot();
                 const blank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
                 blank.scale.set(0.82, 0.82, 0.82);
                 blank.position.set(cx + 0.95, 0.77, -3.4);
+                blank.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.slateDark));
                 worldGroup.add(blank);
                 infeedParts.push({ mesh: blank, x: cx + 0.95, z0: -3.85, z1: -2.15, speed: 0.42 });
             } else if (spec.turntable) {
@@ -11367,12 +11480,12 @@ else boot();
                 clampL.scale.set(0.18, 0.06, 0.12);
                 clampR.scale.set(0.18, 0.06, 0.12);
             } else {
-                clampL.scale.set(0.001, 0.001, 0.001);
-                clampR.scale.set(0.001, 0.001, 0.001);
+                clampL.scale.set(0.16, 0.055, 0.12);
+                clampR.scale.set(0.16, 0.055, 0.12);
             }
             clampL.position.set(cx, 0.88, CONV_Z - 0.50);
             clampR.position.set(cx, 0.88, CONV_Z + 0.50);
-            if (!quietClamp) detailLodGroup.add(clampL, clampR);
+            detailLodGroup.add(clampL, clampR);
 
             /* Detailed Fanuc R-30iB Plus Controller Cabinet (Doors, Vents, Fan Grille, Rotary Disconnect + Coiled Teach Pendant Cable!) */
             const cabX = cx - 0.85;
@@ -11547,6 +11660,57 @@ else boot();
         cellFlowBlank.frustumCulled = false;
         cellFlowBlank.castShadow = false;
         worldGroup.add(cellFlowBlank);
+        cellFlowHoles = new THREE.InstancedMesh(STAMPED_HOLE_GEO, MAT.slateDark, n);
+        cellFlowHoles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        cellFlowHoles.frustumCulled = false;
+        worldGroup.add(cellFlowHoles);
+        locatorInst = new THREE.InstancedMesh(GEO.cylLow, MAT.alumMach, n * 2);
+        locatorInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        locatorInst.frustumCulled = false;
+        worldGroup.add(locatorInst);
+        stackWashInst = new THREE.InstancedMesh(GEO.plane, MAT.stackWash, n * 2);
+        stackWashInst.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3);
+        stackWashInst.frustumCulled = false;
+        stackWashInst.renderOrder = 2;
+        for (let wi = 0; wi < n; wi++) {
+            const wx = x0 + wi * CELL_PITCH - CELL_PITCH * 0.5 + 0.08;
+            _m4.compose(_v3.set(wx, 2.15, -2.02), _q.identity(), _s.set(0.72, 0.95, 1));
+            stackWashInst.setMatrixAt(wi * 2, _m4);
+            _m4.compose(_v3.set(x0 + wi * CELL_PITCH, 1.42, 1.64), _q.identity(), _s.set(CELL_PITCH - 0.55, 0.55, 1));
+            stackWashInst.setMatrixAt(wi * 2 + 1, _m4);
+            stackWashInst.setColorAt(wi * 2, _washCol.setHex(0x2ea05b));
+            stackWashInst.setColorAt(wi * 2 + 1, _washCol.setHex(0x2ea05b));
+        }
+        stackWashInst.instanceMatrix.needsUpdate = true;
+        if (stackWashInst.instanceColor) stackWashInst.instanceColor.needsUpdate = true;
+        worldGroup.add(stackWashInst);
+        wetSheenInst = new THREE.InstancedMesh(GEO.plane, MAT.wetSheen, bayCount * 2 + 4);
+        let wetI = 0;
+        for (let b = 0; b < bayCount; b++) {
+            const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
+            [-1.6, 1.55].forEach((lz) => {
+                _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+                _m4.compose(_v3.set(bx, 0.016, lz), _q, _s.set(1.15, 4.6, 1));
+                wetSheenInst.setMatrixAt(wetI++, _m4);
+            });
+        }
+        for (let k = 0; k < 4; k++) {
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+            _m4.compose(_v3.set(-lineHalfSpan + 2.2 + k * (totalLen / 3.2), 0.017, 2.35), _q, _s.set(2.4, 1.5, 1));
+            wetSheenInst.setMatrixAt(wetI++, _m4);
+        }
+        wetSheenInst.instanceMatrix.needsUpdate = true;
+        wetSheenInst.renderOrder = 1;
+        worldGroup.add(wetSheenInst);
+        robotSheenInst = new THREE.InstancedMesh(GEO.plane, MAT.robotSheen, n);
+        for (let ri = 0; ri < n; ri++) {
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+            _m4.compose(_v3.set(x0 + ri * CELL_PITCH, 0.015, ROB_Z + 0.55), _q, _s.set(1.15, 1.85, 1));
+            robotSheenInst.setMatrixAt(ri, _m4);
+        }
+        robotSheenInst.instanceMatrix.needsUpdate = true;
+        robotSheenInst.renderOrder = 1;
+        worldGroup.add(robotSheenInst);
         cellFlowPack = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, MAT.skuCoat);
         cellFlowPack.scale.set(0.92, 0.92, 0.92);
         cellFlowPack.visible = false;
@@ -12153,6 +12317,7 @@ else boot();
             ip.mesh.position.z = ip.z0 + (ip.z1 - ip.z0) * frac;
         }
         if (detailLodGroup) detailLodGroup.visible = !(isMobile() && rig.radius > 24);
+        if (locatorInst) locatorInst.visible = !(isMobile() && rig.radius > 16);
 
         /* 3. Update All 6-Axis (+ 7th-Axis RTU / Dual-Arm / ATC) Robots, Clamps, Physics Sparks, Extraction Smoke & Dynamic Arc Lights */
         const focusSt = B.activeRobotStation(gates, mtr);
@@ -12218,8 +12383,8 @@ else boot();
                 const phaseKey = (tel.phase || '') + ':' + (tel.holding ? 1 : 0) + ':' + (tel.working ? 1 : 0);
                 if (rb._phaseKey !== phaseKey) {
                     rb._phaseKey = phaseKey;
-                    rb._dwellUntil = L.sim + (tel.holding || tel.working ? 0.16 : 0.08);
-                    rb._settleUntil = L.sim + 0.42;
+                    rb._dwellUntil = L.sim + (tel.holding || tel.working ? 0.20 : 0.12);
+                    rb._settleUntil = L.sim + 0.55;
                 }
                 const dwelling = !tel.down && !tel.dcsHold && L.sim < (rb._dwellUntil || 0);
                 const qUse = dwelling ? rb._qHold : tel.q;
@@ -12228,8 +12393,8 @@ else boot();
                 }
                 let wristRing = 0;
                 if (!tel.down && !tel.dcsHold && L.sim < (rb._settleUntil || 0)) {
-                    const age = 0.42 - ((rb._settleUntil || 0) - L.sim);
-                    wristRing = Math.sin(age * 26) * Math.exp(-age * 7.5) * 0.048;
+                    const age = 0.55 - ((rb._settleUntil || 0) - L.sim);
+                    wristRing = Math.sin(age * 22) * Math.exp(-age * 5.2) * 0.092;
                 }
                 rb.j1Pivot.rotation.y = qUse[0];
                 rb.j2Pivot.rotation.z = -qUse[1];
@@ -12240,7 +12405,12 @@ else boot();
             }
             /* Actuating pneumatic fixture clamps swing shut, squeeze past seat, then settle */
             if (ent.clampL && ent.clampR) {
-                const clamped = !!(m && m.busy && !tel.holding);
+                const carries = ent.prog === 'DOCK' || ent.prog === 'ASRS' || ent.prog === 'PRESS' || ent.prog === 'PACK'
+                    || ent.prog === 'ROBOT' || ent.prog === 'GANTRY' || ent.prog === 'CNC' || ent.prog === 'KITT';
+                /* Carry cells open the clamps and drop the locators before the lift; process cells stay shut while the part is seated */
+                const clamped = carries
+                    ? !!(m && m.busy && !tel.holding && tel.phase !== 'PICK')
+                    : !!(m && m.busy);
                 if (clamped && !ent._wasClamped) ent._squeezeUntil = L.sim + 0.22;
                 ent._wasClamped = clamped;
                 const squeezing = clamped && L.sim < (ent._squeezeUntil || 0);
@@ -12248,6 +12418,22 @@ else boot();
                 const tgtAng = clamped ? (-0.07 * Math.sin(squeezeU * Math.PI)) : 0.72;
                 ent.clampL.rotation.x += (tgtAng - ent.clampL.rotation.x) * Math.min(1, clampedDt * 11);
                 ent.clampR.rotation.x += (-tgtAng - ent.clampR.rotation.x) * Math.min(1, clampedDt * 11);
+                ent._locatorShut = (ent._locatorShut || 0) + ((clamped ? 1 : 0) - (ent._locatorShut || 0)) * Math.min(1, clampedDt * 10);
+                if (locatorInst) {
+                    const locY = 1.06 - ent._locatorShut * 0.12;
+                    const locH = 0.16 + ent._locatorShut * 0.05;
+                    _m4.compose(_v3.set(ent.x - 0.28, locY, CONV_Z - 0.22), _q.identity(), _s.set(0.046, locH, 0.046));
+                    locatorInst.setMatrixAt(i * 2, _m4);
+                    _m4.compose(_v3.set(ent.x + 0.28, locY, CONV_Z + 0.22), _q.identity(), _s.set(0.046, locH, 0.046));
+                    locatorInst.setMatrixAt(i * 2 + 1, _m4);
+                }
+            }
+            if (stackWashInst && ent._washMode !== ent.lastMatMode) {
+                ent._washMode = ent.lastMatMode;
+                const washHex = ent.lastMatMode === 'fault' ? 0xe03b2b : (ent.lastMatMode === 'derate' ? 0xe69f28 : (ent.lastMatMode === 'idle' ? 0x6d7680 : 0x2ea05b));
+                stackWashInst.setColorAt(i * 2, _washCol.setHex(washHex));
+                stackWashInst.setColorAt(i * 2 + 1, _washCol.setHex(washHex));
+                stackWashInst.userData.dirty = true;
             }
             /* Strict 3-tier LOD + skip expensive mechanism solves on far mobile overview */
             const closeDist = Math.abs(ent.x - rig.target.x);
@@ -12404,6 +12590,17 @@ else boot();
                 if (actTool.heldMesh.visible && !fastenerPick) {
                     actTool.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
                 }
+                const heldBase = actTool.heldMesh.userData.base;
+                if (heldBase && actTool.heldMesh.visible) {
+                    const settling = L.sim < (rb._settleUntil || 0);
+                    const age = settling ? (0.55 - ((rb._settleUntil || 0) - L.sim)) : 1;
+                    const lag = settling
+                        ? Math.sin(age * 14) * Math.exp(-age * 4.2) * 0.030
+                        : Math.sin(L.sim * 6.4 + i) * 0.005;
+                    actTool.heldMesh.position.set(heldBase.x + lag * 0.40, heldBase.y - Math.abs(lag) * 0.85, heldBase.z - lag * 0.22);
+                } else if (heldBase) {
+                    actTool.heldMesh.position.copy(heldBase);
+                }
             }
             if (tel.holding && actTool.fxMesh) {
                 actTool.fxMesh.visible = false;
@@ -12471,6 +12668,7 @@ else boot();
                     _m4.compose(_v3.set(xFlow, yFlow, nestZ), _q.identity(), _s.set(0.86, 0.86, 0.86));
                 }
                 cellFlowBlank.setMatrixAt(i, _m4);
+                if (cellFlowHoles) cellFlowHoles.setMatrixAt(i, _m4);
                 if (ent.prog === 'PACK' && cellFlowPack) {
                     const packHidden = !!(tel.holding);
                     cellFlowPack.visible = !packHidden;
@@ -12516,6 +12714,20 @@ else boot();
             }
         }
         if (cellFlowBlank) cellFlowBlank.instanceMatrix.needsUpdate = true;
+        if (cellFlowHoles) cellFlowHoles.instanceMatrix.needsUpdate = true;
+        if (locatorInst) locatorInst.instanceMatrix.needsUpdate = true;
+        if (stackWashInst && stackWashInst.userData.dirty && stackWashInst.instanceColor) {
+            stackWashInst.instanceColor.needsUpdate = true;
+            stackWashInst.userData.dirty = false;
+        }
+        const nearCam = Math.max(0.28, Math.min(1, (18 - rig.radius) / 11));
+        MAT.wetSheen.opacity = 0.08 + nearCam * 0.24;
+        MAT.robotSheen.opacity = 0.10 + nearCam * 0.22;
+        /* Phone overview keeps the cheaper floor; wet cards come up as the camera closes in */
+        const showWet = !isMobile() || rig.radius <= 11.8;
+        if (wetSheenInst) wetSheenInst.visible = showWet;
+        if (robotSheenInst) robotSheenInst.visible = showWet;
+        if (cellFlowHoles) cellFlowHoles.visible = showWet;
 
         /* 4. In-Transit & Exiting Automotive BIW Skillet Parts on Conveyor */
         for (let k = 0; k < L.inTransit.length && partIdx < MAX_PARTS; k++) {

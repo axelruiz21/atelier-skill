@@ -216,7 +216,15 @@ cable tray, busway, and air drops over the aisle. Stack lights wash
 the nearby guards, hero robots pick up joint grease and a worn ISO
 plate, carried parts lag the wrist, and weld, laser, paint, and press
 cells keep their own process wear. The epoxy floor reflects the
-high-bays more strongly as the camera closes in.
+high-bays more strongly as the camera closes in. A high-leverage
+pass then replaces pale block blanks with formed body panels for each
+cell, clears the hero close-up so the robot and fixture fill the frame,
+darkens the bay so the high-bays carve the robots out, shows weld arc
+and sparks, laser plume, and paint mist lighting the fixture, closes
+cups and jaws on the part, strengthens the wet-floor reflection of
+robots and lights, sets rear machines and a darker wall behind the
+cells, builds the guarding as steel and tinted glass, and moves the
+conveyor rollers, belt, and stops with the blank.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -229,8 +237,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`1.85 ms` avg / `7.2 ms` p95** with `182` draw calls after the
-realism pass), the 3D scene collapses static machinery into merged
+**`2.38 ms` avg / `7.1 ms` p95** with `204` draw calls after the
+high-leverage pass), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

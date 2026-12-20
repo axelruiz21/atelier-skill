@@ -9728,6 +9728,8 @@ else boot();
     let detailLodGroup = null;
     let enclosureCapGroup = null;
     let infeedParts = [];
+    let cellFlowBlank = null;
+    let cellFlowPack = null;
     let andonBoardTex = null, andonBoardCtx = null, lastAndonTick = -9;
 
     /* Scratch objects (zero per-frame allocations) */
@@ -9756,15 +9758,15 @@ else boot();
             addM(EOAT_GEOS.vacuumSpider.frame, MAT.alumMach);
             addM(EOAT_GEOS.vacuumSpider.cups, MAT.cabinet);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
-            heldMesh.scale.set(0.52, 0.52, 0.52);
-            heldMesh.position.set(0, 0.24, 0);
+            heldMesh.scale.set(0.78, 0.78, 0.78);
+            heldMesh.position.set(0, 0.34, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'jawGripper') {
             addM(EOAT_GEOS.jawGripper.body, MAT.steelDark);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
-            heldMesh.scale.set(0.38, 0.38, 0.38);
-            heldMesh.position.set(0, 0.22, 0);
+            heldMesh.scale.set(0.62, 0.62, 0.62);
+            heldMesh.position.set(0, 0.30, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         } else if (kind === 'plasma') {
@@ -9781,6 +9783,11 @@ else boot();
             kerfMesh.position.set(0, 0.68, 0);
             kerfMesh.visible = false;
             g.add(kerfMesh);
+            heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
+            heldMesh.scale.set(0.70, 0.70, 0.70);
+            heldMesh.position.set(0, 0.22, 0.10);
+            heldMesh.visible = false;
+            g.add(heldMesh);
         } else if (kind === 'hemRoller') {
             addM(EOAT_GEOS.hemRoller.body, MAT.steel);
             fxMesh = new THREE.Mesh(GEO.ring, MAT.lampDer);
@@ -9789,6 +9796,11 @@ else boot();
             fxMesh.position.set(0, 0.30, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
+            heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.skuA);
+            heldMesh.scale.set(0.64, 0.64, 0.64);
+            heldMesh.position.set(0, 0.20, 0.08);
+            heldMesh.visible = false;
+            g.add(heldMesh);
         } else if (kind === 'fiberLaser') {
             addM(EOAT_GEOS.fiberLaser.body, MAT.cabinet);
             addM(EOAT_GEOS.fiberLaser.tip, MAT.copper);
@@ -9840,6 +9852,11 @@ else boot();
             fxMesh.position.set(0, 0.42, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
+            heldMesh = new THREE.Mesh(GEO.cylLow, MAT.alumMach);
+            heldMesh.scale.set(0.042, 0.085, 0.042);
+            heldMesh.position.set(0, 0.50, 0);
+            heldMesh.visible = false;
+            g.add(heldMesh);
         } else if (kind === 'sprRiveter') {
             addM(EOAT_GEOS.sprRiveter.body, MAT.slate);
             addM(EOAT_GEOS.sprRiveter.die, MAT.steel);
@@ -9887,8 +9904,8 @@ else boot();
         } else {
             addM(EOAT_GEOS.forkPack.body, MAT.steel);
             heldMesh = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, MAT.skuCoat);
-            heldMesh.scale.set(0.44, 0.44, 0.44);
-            heldMesh.position.set(0, 0.24, 0);
+            heldMesh.scale.set(0.72, 0.72, 0.72);
+            heldMesh.position.set(0, 0.32, 0);
             heldMesh.visible = false;
             g.add(heldMesh);
         }
@@ -10660,6 +10677,140 @@ else boot();
         };
     }
 
+    /* Aisle-visible station hardware. Static pieces merge into the line batch. */
+    function addCellProcessHardware(sb, prog, cx) {
+        const nest = (x, z, w, d) => {
+            sb.add('slate', { sx: 0.10, sy: 0.82, sz: 0.10, px: x - w * 0.42, py: 0.41, pz: z - d * 0.38 });
+            sb.add('slate', { sx: 0.10, sy: 0.82, sz: 0.10, px: x + w * 0.42, py: 0.41, pz: z - d * 0.38 });
+            sb.add('slate', { sx: 0.10, sy: 0.82, sz: 0.10, px: x - w * 0.42, py: 0.41, pz: z + d * 0.38 });
+            sb.add('slate', { sx: 0.10, sy: 0.82, sz: 0.10, px: x + w * 0.42, py: 0.41, pz: z + d * 0.38 });
+            sb.add('slateDark', { sx: w, sy: 0.07, sz: d, px: x, py: 0.86, pz: z });
+            sb.add('steel', { sx: w - 0.08, sy: 0.022, sz: d - 0.08, px: x, py: 0.91, pz: z });
+        };
+        const pin = (x, z, h) => {
+            sb.add('alumMach', { t: 'cylLow', sx: 0.034, sy: h, sz: 0.034, px: x, py: 0.92 + h * 0.5, pz: z });
+        };
+        const stand = (x, z, h) => {
+            sb.add('slateDark', { sx: 0.16, sy: 0.06, sz: 0.16, px: x, py: 0.03, pz: z });
+            sb.add('slate', { sx: 0.12, sy: h, sz: 0.12, px: x, py: h * 0.5, pz: z });
+            sb.add('steelDark', { sx: 0.36, sy: 0.05, sz: 0.28, px: x, py: h + 0.03, pz: z });
+        };
+        if (prog === 'DOCK') {
+            nest(cx + 1.12, 1.34, 1.02, 0.68);
+            pin(cx + 0.74, 1.10, 0.22); pin(cx + 1.50, 1.10, 0.22);
+            pin(cx + 0.74, 1.56, 0.22); pin(cx + 1.50, 1.56, 0.22);
+            sb.add('toteBin', { sx: 0.92, sy: 0.10, sz: 0.58, px: cx + 1.12, py: 0.78, pz: 0.92 });
+            [0, 1, 2, 3].forEach((k) => {
+                sb.add('skuA', { sx: 0.74, sy: 0.016, sz: 0.48, px: cx + 1.12, py: 0.86 + k * 0.032, pz: 0.92 });
+            });
+            [-1.28, -1.08].forEach((dx) => {
+                sb.add('archSteel', { sx: 0.06, sy: 1.35, sz: 0.06, px: cx + dx, py: 0.68, pz: 1.22 });
+            });
+            sb.add('steelDark', { sx: 0.36, sy: 0.05, sz: 0.62, px: cx - 1.18, py: 1.32, pz: 1.22 });
+            stand(cx + 1.28, -0.22, 0.92);
+            [-0.10, 0.10].forEach((dz) => {
+                sb.add('cabinet', { t: 'cylLow', sx: 0.09, sy: 0.06, sz: 0.09, px: cx + 1.28, py: 1.02, pz: -0.22 + dz });
+            });
+        } else if (prog === 'ASRS') {
+            nest(cx + 1.05, 1.30, 0.70, 0.56);
+            nest(cx + 1.52, 1.30, 0.48, 0.56);
+            sb.add('tslot', { sx: 1.15, sy: 0.05, sz: 0.05, px: cx + 1.26, py: 1.02, pz: 1.58 });
+            sb.add('toteBin', { sx: 0.58, sy: 0.22, sz: 0.44, px: cx + 1.05, py: 1.06, pz: 1.30 });
+            sb.add('skuB', { sx: 0.42, sy: 0.024, sz: 0.32, px: cx + 1.05, py: 1.20, pz: 1.30 });
+            pin(cx + 0.78, 1.08, 0.18); pin(cx + 1.32, 1.52, 0.18);
+            stand(cx - 1.32, 0.62, 0.86);
+            sb.add('toteBin', { sx: 0.34, sy: 0.28, sz: 0.28, px: cx - 1.32, py: 1.08, pz: 0.62 });
+        } else if (prog === 'PRESS') {
+            nest(cx + 1.12, 1.24, 0.92, 0.62);
+            [-0.55, 0.55].forEach((dx) => {
+                sb.add('archSteel', { sx: 0.10, sy: 0.78, sz: 0.10, px: cx + dx, py: 1.16, pz: CONV_Z + 0.66 });
+                sb.add('fanucRun', { sx: 0.22, sy: 0.07, sz: 0.14, px: cx + dx, py: 1.48, pz: CONV_Z + 0.54 });
+            });
+            sb.add('slateDark', { sx: 0.58, sy: 0.42, sz: 0.46, px: cx + 1.22, py: 0.98, pz: 1.52 });
+            sb.add('steelDark', { sx: 0.48, sy: 0.05, sz: 0.36, px: cx + 1.22, py: 1.22, pz: 1.52 });
+            sb.add('steel', { sx: 0.46, sy: 0.12, sz: 0.30, px: cx - 1.16, py: 0.98, pz: 1.20 });
+            pin(cx + 0.76, 1.02, 0.20); pin(cx + 1.46, 1.46, 0.20);
+            stand(cx - 1.24, -0.18, 1.02);
+            sb.add('copper', { t: 'cylLow', sx: 0.08, sy: 0.16, sz: 0.08, px: cx - 1.24, py: 1.16, pz: -0.18 });
+        } else if (prog === 'LASER') {
+            nest(cx - 1.08, 1.26, 0.96, 0.62);
+            sb.add('copper', { sx: 0.82, sy: 0.04, sz: 0.46, px: cx - 1.08, py: 0.78, pz: 1.26 });
+            pin(cx - 1.42, 1.04, 0.22); pin(cx - 0.74, 1.04, 0.22);
+            pin(cx - 1.42, 1.48, 0.22); pin(cx - 0.74, 1.48, 0.22);
+            sb.add('slateDark', { sx: 1.05, sy: 0.08, sz: 0.36, px: cx, py: 0.68, pz: CONV_Z + 0.66 });
+            stand(cx + 1.22, 1.16, 0.96);
+            [-0.09, 0, 0.09].forEach((dx) => {
+                sb.add('copper', { t: 'cylLow', sx: 0.045, sy: 0.16, sz: 0.045, px: cx + 1.22 + dx, py: 1.10, pz: 1.16 });
+            });
+        } else if (prog === 'WELD') {
+            [[-0.78, 0.16], [0.78, 0.16], [-0.78, 1.28], [0.78, 1.28]].forEach(([dx, z]) => {
+                sb.add('archSteel', { sx: 0.10, sy: 1.15, sz: 0.10, px: cx + dx, py: 1.28, pz: z });
+                sb.add('alumMach', { t: 'cylLow', sx: 0.04, sy: 0.22, sz: 0.04, px: cx + dx, py: 1.92, pz: z });
+                sb.add('copper', { sx: 0.16, sy: 0.05, sz: 0.10, px: cx + dx, py: 1.72, pz: z });
+            });
+            sb.add('copper', { sx: 1.15, sy: 0.045, sz: 0.10, px: cx, py: 0.84, pz: CONV_Z - 0.46 });
+            stand(cx + 1.26, -0.12, 1.08);
+            sb.add('steel', { t: 'cyl', sx: 0.22, sy: 0.12, sz: 0.22, px: cx + 1.26, py: 1.20, pz: -0.12 });
+            sb.add('copper', { t: 'cylLow', sx: 0.06, sy: 0.10, sz: 0.06, px: cx + 1.26, py: 1.30, pz: -0.12 });
+        } else if (prog === 'ASSY') {
+            nest(cx + 1.06, 1.24, 0.88, 0.58);
+            sb.add('steel', { t: 'cylLow', sx: 0.11, sy: 0.08, sz: 0.11, px: cx + 0.82, py: 0.98, pz: 1.24 });
+            sb.add('steel', { t: 'cylLow', sx: 0.11, sy: 0.08, sz: 0.11, px: cx + 1.28, py: 0.98, pz: 1.24 });
+            sb.add('toteBin', { sx: 0.56, sy: 0.10, sz: 0.36, px: cx + 1.08, py: 0.94, pz: 1.54 });
+            [0, 1, 2, 3, 4, 5].forEach((k) => {
+                sb.add('alumMach', { t: 'cylLow', sx: 0.034, sy: 0.05, sz: 0.034, px: cx + 0.90 + (k % 3) * 0.12, py: 1.02, pz: 1.46 + Math.floor(k / 3) * 0.12 });
+            });
+            stand(cx + 1.28, -0.28, 1.02);
+            [-0.08, 0.08].forEach((dx) => {
+                sb.add('steelDark', { t: 'cylLow', sx: 0.05, sy: 0.18, sz: 0.05, px: cx + 1.28 + dx, py: 1.16, pz: -0.28 });
+            });
+        } else if (prog === 'PAINT') {
+            sb.add('slate', { sx: 1.35, sy: 0.08, sz: 0.18, px: cx - 0.10, py: 0.68, pz: CONV_Z - 0.66 });
+            sb.add('slate', { sx: 1.35, sy: 0.08, sz: 0.18, px: cx - 0.10, py: 0.68, pz: CONV_Z + 0.66 });
+            [-0.55, 0.55].forEach((dx) => {
+                sb.add('tslot', { sx: 0.06, sy: 0.95, sz: 0.06, px: cx + dx, py: 1.18, pz: CONV_Z + 0.74 });
+                sb.add('cabinet', { sx: 0.22, sy: 0.05, sz: 0.14, px: cx + dx, py: 1.62, pz: CONV_Z + 0.64 });
+            });
+            stand(cx - 1.20, 1.20, 0.98);
+            sb.add('alumMach', { t: 'cylLow', sx: 0.16, sy: 0.10, sz: 0.16, px: cx - 1.20, py: 1.12, pz: 1.20 });
+            sb.add('toteBin', { sx: 0.28, sy: 0.40, sz: 0.20, px: cx + 1.22, py: 1.08, pz: 1.16 });
+            sb.add('toteBin', { sx: 0.28, sy: 0.40, sz: 0.20, px: cx + 1.22, py: 1.08, pz: 1.44 });
+            nest(cx - 1.08, 1.26, 0.70, 0.48);
+        } else if (prog === 'METRO' || prog === 'VISION') {
+            [[-0.70, 0.18], [0.70, 0.18], [-0.70, 1.22], [0.70, 1.22]].forEach(([dx, z]) => {
+                sb.add('granite', { sx: 0.12, sy: 0.28, sz: 0.12, px: cx + dx, py: 0.96, pz: z });
+                pin(cx + dx, z, 0.16);
+                sb.add('alumMach', { t: 'dome', sx: 0.08, sy: 0.08, sz: 0.08, px: cx + dx, py: 1.16, pz: z });
+            });
+            stand(cx + 1.22, 1.20, 0.92);
+            sb.add('alumMach', { t: 'dome', sx: 0.13, sy: 0.13, sz: 0.13, px: cx + 1.22, py: 1.08, pz: 1.20 });
+            sb.add('granite', { sx: 0.48, sy: 0.06, sz: 0.36, px: cx - 1.16, py: 0.92, pz: 1.22 });
+        } else if (prog === 'TEST') {
+            nest(cx - 1.04, 1.24, 0.86, 0.56);
+            [-0.28, 0, 0.28].forEach((dx) => {
+                [-0.14, 0.14].forEach((dz) => {
+                    sb.add('steel', { t: 'cylLow', sx: 0.024, sy: 0.16, sz: 0.024, px: cx - 1.04 + dx, py: 1.02, pz: 1.24 + dz });
+                });
+            });
+            sb.add('toteBin', { sx: 0.54, sy: 0.16, sz: 0.40, px: cx + 1.18, py: 0.94, pz: 1.28 });
+            sb.add('fanucFlt', { sx: 0.48, sy: 0.03, sz: 0.05, px: cx + 1.18, py: 1.04, pz: 1.28 });
+            stand(cx + 1.22, -0.20, 0.98);
+            sb.add('slateDark', { sx: 0.22, sy: 0.14, sz: 0.10, px: cx + 1.22, py: 1.12, pz: -0.20 });
+        } else {
+            nest(cx + 1.08, 1.28, 1.08, 0.74);
+            [-0.36, 0.36].forEach((dx) => {
+                sb.add('steelDark', { sx: 0.08, sy: 0.07, sz: 0.78, px: cx + 1.08 + dx, py: 0.98, pz: 1.28 });
+            });
+            sb.add('toteBin', { sx: 0.66, sy: 0.12, sz: 0.46, px: cx - 1.16, py: 0.90, pz: 1.22 });
+            [-1.28, -1.02].forEach((dx) => {
+                sb.add('archSteel', { sx: 0.06, sy: 1.05, sz: 0.06, px: cx + dx, py: 0.52, pz: 1.22 });
+            });
+            stand(cx + 1.28, -0.22, 1.05);
+            sb.add('steel', { sx: 0.06, sy: 0.32, sz: 0.06, px: cx + 1.28, py: 1.24, pz: -0.22 });
+            sb.add('hazard', { sx: 0.22, sy: 0.05, sz: 0.12, px: cx + 1.28, py: 1.40, pz: -0.22 });
+        }
+    }
+
     /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
     function stationCellSpec(prog, idx) {
         if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null,            tag: '7-AXIS RTU · VACUUM INFEED' };
@@ -10682,6 +10833,8 @@ else boot();
         pickTargets = [];
         amrFleet = [];
         infeedParts = [];
+        cellFlowBlank = null;
+        cellFlowPack = null;
 
         const n = gates.length;
         const totalLen = n * CELL_PITCH;
@@ -11184,16 +11337,42 @@ else boot();
             worldGroup.add(focusRing);
 
             /* Workholding Fixture + Actuating Pneumatic Clamping Arms straddling the conveyor */
-            [-0.58, 0.58].forEach(jz => {
-                sb.add('slate', { sx: 0.14, sy: 0.82, sz: 0.10, px: cx, py: 0.41, pz: CONV_Z + jz });
-            });
-            const clampL = new THREE.Mesh(GEO.box, MAT.fanucRun);
-            clampL.scale.set(0.22, 0.075, 0.18);
+            addCellProcessHardware(sb, prog, cx);
+            const quietClamp = prog === 'DOCK' || prog === 'PAINT' || prog === 'METRO' || prog === 'VISION' || prog === 'PACK';
+            if (!quietClamp) {
+                [-0.58, 0.58].forEach(jz => {
+                    sb.add('slate', { sx: 0.14, sy: 0.82, sz: 0.10, px: cx, py: 0.41, pz: CONV_Z + jz });
+                });
+            } else if (prog === 'PACK') {
+                [-0.46, 0.46].forEach(jz => {
+                    sb.add('steelDark', { sx: 0.08, sy: 0.18, sz: 0.08, px: cx, py: 0.86, pz: CONV_Z + jz });
+                });
+            } else if (prog === 'DOCK') {
+                [-0.36, 0.36].forEach(jz => {
+                    sb.add('cabinet', { t: 'cylLow', sx: 0.08, sy: 0.05, sz: 0.08, px: cx, py: 0.84, pz: CONV_Z + jz });
+                });
+            }
+            const clampL = new THREE.Mesh(GEO.box, prog === 'WELD' ? MAT.copper : MAT.fanucRun);
+            const clampR = new THREE.Mesh(GEO.box, prog === 'WELD' ? MAT.copper : MAT.fanucRun);
+            if (prog === 'PRESS') {
+                clampL.scale.set(0.34, 0.08, 0.16);
+                clampR.scale.set(0.34, 0.08, 0.16);
+            } else if (prog === 'WELD') {
+                clampL.scale.set(0.14, 0.10, 0.26);
+                clampR.scale.set(0.14, 0.10, 0.26);
+            } else if (prog === 'LASER' || prog === 'TEST') {
+                clampL.scale.set(0.10, 0.05, 0.22);
+                clampR.scale.set(0.10, 0.05, 0.22);
+            } else if (prog === 'ASSY') {
+                clampL.scale.set(0.18, 0.06, 0.12);
+                clampR.scale.set(0.18, 0.06, 0.12);
+            } else {
+                clampL.scale.set(0.001, 0.001, 0.001);
+                clampR.scale.set(0.001, 0.001, 0.001);
+            }
             clampL.position.set(cx, 0.88, CONV_Z - 0.50);
-            const clampR = new THREE.Mesh(GEO.box, MAT.fanucRun);
-            clampR.scale.set(0.22, 0.075, 0.18);
             clampR.position.set(cx, 0.88, CONV_Z + 0.50);
-            detailLodGroup.add(clampL, clampR);
+            if (!quietClamp) detailLodGroup.add(clampL, clampR);
 
             /* Detailed Fanuc R-30iB Plus Controller Cabinet (Doors, Vents, Fan Grille, Rotary Disconnect + Coiled Teach Pendant Cable!) */
             const cabX = cx - 0.85;
@@ -11361,6 +11540,17 @@ else boot();
                 lastSubTxt: '',
             });
         });
+
+        /* Moving blanks shuttle into each cell nest; hidden while a carry robot holds the part. */
+        cellFlowBlank = new THREE.InstancedMesh(STAMPED_BLANK_GEO, MAT.skuA, n);
+        cellFlowBlank.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        cellFlowBlank.frustumCulled = false;
+        cellFlowBlank.castShadow = false;
+        worldGroup.add(cellFlowBlank);
+        cellFlowPack = new THREE.Mesh(BIW_LOWER_SPATTER_GEO, MAT.skuCoat);
+        cellFlowPack.scale.set(0.92, 0.92, 0.92);
+        cellFlowPack.visible = false;
+        worldGroup.add(cellFlowPack);
 
         /* Flush all static merged machinery + instanced decals & rear guard panels */
         sb.flush(worldGroup, true);
@@ -12146,7 +12336,7 @@ else boot();
             /* World-Space Volumetric Laser/Plasma/Galvo Beam + Physics Sparks, Rising Extraction Smoke, Cooling Kerf & Dynamic Flash! */
             if (ent.worldBeam && ent.worldKerf) {
                 const beamSrc = (ent.prog === 'WELD' && ent.companion && rb.activeTool === 'A') ? ent.companion : rb;
-                const beamActive = fxActive && (ent.prog === 'LASER' || (ent.prog === 'PRESS' && actTool.kind === 'plasma') || ent.prog === 'WELD');
+                const beamActive = fxActive && !tel.holding && (ent.prog === 'LASER' || (ent.prog === 'PRESS' && actTool.kind === 'plasma') || ent.prog === 'WELD');
                 ent.worldBeam.visible = beamActive;
                 if (ent.worldHalo) ent.worldHalo.visible = beamActive;
                 ent.worldKerf.visible = beamActive;
@@ -12207,8 +12397,17 @@ else boot();
                 }
             }
             if (actTool.heldMesh) {
-                actTool.heldMesh.visible = !!tel.holding && !atcSwapping;
-                if (actTool.heldMesh.visible) actTool.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
+                const fastenerPick = ent.prog === 'ASSY' && actTool.kind === 'nutrunner';
+                actTool.heldMesh.visible = fastenerPick
+                    ? (!!tel.working && !tel.down && !atcSwapping)
+                    : (!!tel.holding && !atcSwapping);
+                if (actTool.heldMesh.visible && !fastenerPick) {
+                    actTool.heldMesh.material = tel.sku === 'B' ? MAT.skuB : (tel.sku === 'C' ? MAT.skuC : MAT.skuA);
+                }
+            }
+            if (tel.holding && actTool.fxMesh) {
+                actTool.fxMesh.visible = false;
+                if (actTool.kerfMesh) actTool.kerfMesh.visible = false;
             }
 
             /* Companion Coordinated Robots (ST05 Dual-Arm Galvo Welder, ST06 CRX Cobot, ST08 Overhead Vision Robot) */
@@ -12232,6 +12431,9 @@ else boot();
                     cp.toolA.fxMesh.visible = cpFx && cp.toolA.kind !== 'galvoLaser';
                     if (cp.toolA.kerfMesh) cp.toolA.kerfMesh.visible = false;
                 }
+                if (cp.toolA.heldMesh) {
+                    cp.toolA.heldMesh.visible = ent.prog === 'ASSY' && cpFx && Math.sin(tPhase * 1.6) > -0.15;
+                }
                 const showCpHero = (inspectTarget && inspectTarget.rb === cp) || (rig.radius <= 11.5 && closeDist < 5.5);
                 const showCpMid  = showCpHero || !isMobile() || (rig.radius <= 11.8 && closeDist < 8.0);
                 if (!(isMobile() && rig.radius > 22 && !showCpHero)) updateRobotMechanisms(cp);
@@ -12250,6 +12452,38 @@ else boot();
             if (ent.eolHead) {
                 const targetY = (tel.working && !tel.down) ? 1.30 : 1.92;
                 ent.eolHead.position.y += (targetY - ent.eolHead.position.y) * Math.min(1, dt * 6);
+            }
+
+            /* Cell part travels into the station nest, then hides while a carry robot holds it. */
+            if (cellFlowBlank) {
+                const carries = ent.prog === 'DOCK' || ent.prog === 'ASRS' || ent.prog === 'PRESS' || ent.prog === 'PACK'
+                    || ent.prog === 'ROBOT' || ent.prog === 'GANTRY' || ent.prog === 'CNC' || ent.prog === 'KITT';
+                const nestDx = ent.prog === 'LASER' || ent.prog === 'PAINT' || ent.prog === 'TEST' ? -1.06 : 1.06;
+                const nestZ = ent.prog === 'DOCK' ? 1.36 : 1.28;
+                const park = !!(m && m.busy);
+                const hidden = (carries && tel.holding) || ent.prog === 'PACK';
+                const uFlow = (L.sim * 0.22 + i * 0.17) % 1;
+                const xFlow = park ? (ent.x + nestDx) : (ent.x - 1.28 + uFlow * (nestDx + 1.28));
+                const yFlow = 0.94 + (park ? 0 : Math.sin(uFlow * Math.PI) * 0.015);
+                if (hidden) {
+                    _m4.compose(_v3.set(0, -4, 0), _q.identity(), _s.set(0.001, 0.001, 0.001));
+                } else {
+                    _m4.compose(_v3.set(xFlow, yFlow, nestZ), _q.identity(), _s.set(0.86, 0.86, 0.86));
+                }
+                cellFlowBlank.setMatrixAt(i, _m4);
+                if (ent.prog === 'PACK' && cellFlowPack) {
+                    const packHidden = !!(tel.holding);
+                    cellFlowPack.visible = !packHidden;
+                    if (!packHidden) {
+                        const packPark = !!(m && m.busy);
+                        const uPack = (L.sim * 0.18 + 0.4) % 1;
+                        cellFlowPack.position.set(
+                            packPark ? ent.x + 1.06 : ent.x - 1.20 + uPack * 2.26,
+                            0.98,
+                            1.30
+                        );
+                    }
+                }
             }
 
             /* Seated BIW Skillet Part in station fixture while working / blocked / down */
@@ -12281,6 +12515,7 @@ else boot();
                 }
             }
         }
+        if (cellFlowBlank) cellFlowBlank.instanceMatrix.needsUpdate = true;
 
         /* 4. In-Transit & Exiting Automotive BIW Skillet Parts on Conveyor */
         for (let k = 0; k < L.inTransit.length && partIdx < MAX_PARTS; k++) {

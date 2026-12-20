@@ -201,7 +201,15 @@ pulls that overview in so the near cells fill the frame, rims the Fanuc
 ochre and darkens the joint gaps, tightens the worn epoxy specular,
 dusts the polycarbonate and lights its edges, gives weld, laser, paint,
 and metro cells their own process light, and replaces the shared gray
-end-of-arm blocks with distinct tools.
+end-of-arm blocks with distinct tools. A cell pass then gives each
+station its own fixtures: pick nests and blank stacks at the dock,
+kit totes at the store, trim dies and a scrap bin at the press, a
+copper cutting nest at the laser, geo pins and a tip dresser at the
+weld cell, a torque nest and fastener tray at assembly, masking posts
+and a paint skid, datum balls on the metro plinth, probe pins and a
+reject tray at test, and a shipping nest at pack. Blanks shuttle into
+those nests, and a carried part stays in the gripper until the robot
+places it.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -214,8 +222,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`2.25 ms` avg / `7.4 ms` p95** with `181` draw calls after the
-look pass; close-up p95 `7.4 ms`), the 3D scene collapses static machinery into merged
+**`1.76 ms` avg / `8.2 ms` p95** with `184` draw calls after the
+cell pass; close-up p95 `9.0 ms`), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

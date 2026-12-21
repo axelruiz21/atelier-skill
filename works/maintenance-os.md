@@ -214,7 +214,7 @@ carried blanks, opens the fixture clamps and locators before a lift,
 sets contact shadows under the nests, totes, and stands, and runs a
 cable tray, busway, and air drops over the aisle. Stack lights wash
 the nearby guards, hero robots pick up joint grease and a worn ISO
-plate, carried parts lag the wrist, and weld, laser, paint, and press
+plate, carried parts stay seated in the gripper, and weld, laser, paint, and press
 cells keep their own process wear. The epoxy floor reflects the
 high-bays more strongly as the camera closes in. A high-leverage
 pass then replaces pale block blanks with formed body panels for each
@@ -229,7 +229,10 @@ slab in front of the cell. A light restore then returns the bay,
 floor, and parts to the earlier light level, so the line stays bright
 while the formed panels, hero framing, sparks, plume, mist, gripper
 motion, and guarding still read. The close-up glass keeps a slight
-tint and a visible frame while the cell stays readable.
+tint and a visible frame while the cell stays readable. A later part
+pass seats every carried and conveyed panel level on the belt, fixture,
+or gripper, with even scale and orientation. Parts on the conveyor
+travel with the belt.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -242,8 +245,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`5.82 ms` avg / `10.5 ms` p95** with `191` draw calls after the
-light restore), the 3D scene collapses static machinery into merged
+**`5.21 ms` avg / `10.1 ms` p95** with `186` draw calls after the
+part pass), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

@@ -8244,6 +8244,11 @@ else boot();
     const CELL_PITCH = 3.6;
     const CONV_Z = 0.72;
     const CONV_Y = 0.76;
+    /* Belt surface speed matches a part crossing one cell in TRANSIT_TIME. */
+    const BELT_SPEED = CELL_PITCH / TRANSIT_TIME;
+    const BELT_SEAT = CONV_Y + 0.017;
+    const NEST_SEAT = 0.923;
+    const PART_SCALE = 1.24;
     const ROB_Z = -0.96;
     const CAB_Z = -2.52;
 
@@ -9956,14 +9961,15 @@ else boot();
         if (formed) {
             p.userData.panel.geometry = panelGeoFor(prog || 'DOCK');
             p.userData.panel.material = MAT.panelSteel;
-            p.userData.panel.scale.set(scale * 1.34, scale * 1.28, scale * 1.34);
-            p.userData.panel.rotation.set(0.46, 0.18, 0.02);
-            p.userData.panel.position.y = 0.16;
+            const panelScale = scale * PART_SCALE;
+            p.userData.panel.scale.set(panelScale, panelScale, panelScale);
+            p.userData.panel.rotation.set(0, 0, 0);
+            p.userData.panel.position.y = 0;
             if (p.userData.holes) {
                 p.userData.holes.geometry = holeGeoFor(prog || 'DOCK');
-                p.userData.holes.scale.set(scale * 1.34, scale * 1.28, scale * 1.34);
-                p.userData.holes.rotation.set(0.46, 0.18, 0.02);
-                p.userData.holes.position.y = 0.16;
+                p.userData.holes.scale.set(panelScale, panelScale, panelScale);
+                p.userData.holes.rotation.set(0, 0, 0);
+                p.userData.holes.position.y = 0;
             }
             p.userData.upper.visible = false;
             p.userData.lower.visible = false;
@@ -10108,7 +10114,8 @@ else boot();
             addM(EOAT_GEOS.vacuumSpider.frame, MAT.steelDark);
             cupMesh = addM(EOAT_GEOS.vacuumSpider.cups, MAT.cupRubber);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-            heldMesh.scale.set(1.48, 1.22, 1.48);
+            heldMesh.scale.set(1.32, 1.32, 1.32);
+            heldMesh.rotation.set(0, 0, 0);
             heldMesh.position.set(0, 0.26, 0);
             heldMesh.visible = false;
             heldMesh.userData.base = heldMesh.position.clone();
@@ -10124,7 +10131,8 @@ else boot();
             jawR.position.set(0.16, 0.24, 0);
             g.add(jawL, jawR);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-            heldMesh.scale.set(1.36, 1.16, 1.36);
+            heldMesh.scale.set(1.28, 1.28, 1.28);
+            heldMesh.rotation.set(0, 0, 0);
             heldMesh.position.set(0, 0.28, 0);
             heldMesh.visible = false;
             heldMesh.userData.base = heldMesh.position.clone();
@@ -10145,8 +10153,9 @@ else boot();
             kerfMesh.visible = false;
             g.add(kerfMesh);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-            heldMesh.scale.set(1.34, 1.14, 1.34);
-            heldMesh.position.set(0, 0.22, 0.10);
+            heldMesh.scale.set(1.26, 1.26, 1.26);
+            heldMesh.rotation.set(0, 0, 0);
+            heldMesh.position.set(0, 0.22, 0);
             heldMesh.visible = false;
             heldMesh.userData.base = heldMesh.position.clone();
             heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.panelHole));
@@ -10160,8 +10169,9 @@ else boot();
             fxMesh.visible = false;
             g.add(fxMesh);
             heldMesh = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-            heldMesh.scale.set(1.32, 1.12, 1.32);
-            heldMesh.position.set(0, 0.20, 0.08);
+            heldMesh.scale.set(1.24, 1.24, 1.24);
+            heldMesh.rotation.set(0, 0, 0);
+            heldMesh.position.set(0, 0.20, 0);
             heldMesh.visible = false;
             heldMesh.userData.base = heldMesh.position.clone();
             heldMesh.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.panelHole));
@@ -11020,7 +11030,8 @@ else boot();
         toolA.group.scale.setScalar(isLRM || isCRX ? 1.32 : 1.55);
         if (toolA.heldMesh && toolA.kind !== 'nutrunner' && toolA.kind !== 'forkPack') {
             toolA.heldMesh.geometry = panelGeoFor(prog);
-            toolA.heldMesh.scale.set(0.92, 0.96, 0.92);
+            toolA.heldMesh.scale.set(1.18, 1.18, 1.18);
+            toolA.heldMesh.rotation.set(0, 0, 0);
             if (toolA.heldMesh.children[0]) toolA.heldMesh.children[0].geometry = holeGeoFor(prog);
         }
         j6Pivot.add(toolA.group);
@@ -11031,7 +11042,8 @@ else boot();
             toolB.group.scale.setScalar(isLRM || isCRX ? 1.32 : 1.55);
             if (toolB.heldMesh && toolB.kind !== 'nutrunner' && toolB.kind !== 'forkPack') {
                 toolB.heldMesh.geometry = panelGeoFor(prog);
-                toolB.heldMesh.scale.set(0.92, 0.96, 0.92);
+                toolB.heldMesh.scale.set(1.18, 1.18, 1.18);
+                toolB.heldMesh.rotation.set(0, 0, 0);
                 if (toolB.heldMesh.children[0]) toolB.heldMesh.children[0].geometry = holeGeoFor(prog);
             }
             toolB.group.visible = false;
@@ -11092,8 +11104,9 @@ else boot();
             sb.add('toteBin', { sx: 0.92, sy: 0.10, sz: 0.58, px: cx + 1.12, py: 0.78, pz: 0.92 });
             [0, 1, 2].forEach((k) => {
                 const stacked = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-                stacked.scale.set(0.96, 1.02, 0.96);
-                stacked.position.set(cx + 1.12, 0.84 + k * 0.055, 0.92);
+                stacked.scale.set(0.96, 0.96, 0.96);
+                stacked.rotation.set(0, 0, 0);
+                stacked.position.set(cx + 1.12, 0.832 + k * 0.055, 0.92);
                 stacked.castShadow = true;
                 stacked.add(new THREE.Mesh(HOLE_BLANK_GEO, MAT.panelHole));
                 worldGroup.add(stacked);
@@ -11103,9 +11116,9 @@ else boot();
             });
             sb.add('fixtureMatte', { sx: 0.42, sy: 0.04, sz: 0.52, px: cx - 1.18, py: 1.30, pz: 1.22 });
             const dockBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-            dockBlank.scale.set(0.78, 0.86, 0.78);
-            dockBlank.position.set(cx - 1.18, 1.33, 1.22);
-            dockBlank.rotation.y = 0.18;
+            dockBlank.scale.set(0.82, 0.82, 0.82);
+            dockBlank.position.set(cx - 1.18, 1.322, 1.22);
+            dockBlank.rotation.set(0, 0, 0);
             dockBlank.castShadow = true;
             const dockHoles = new THREE.Mesh(HOLE_BLANK_GEO, MAT.panelHole);
             dockHoles.scale.copy(dockBlank.scale);
@@ -11123,8 +11136,9 @@ else boot();
             sb.add('tslot', { sx: 1.15, sy: 0.05, sz: 0.05, px: cx + 1.26, py: 1.02, pz: 1.58 });
             sb.add('toteBin', { sx: 0.58, sy: 0.22, sz: 0.44, px: cx + 1.05, py: 1.06, pz: 1.30 });
             const asrsDoor = new THREE.Mesh(PANEL_DOOR_GEO, MAT.panelSteel);
-            asrsDoor.scale.set(0.72, 0.70, 0.72);
-            asrsDoor.position.set(cx + 1.05, 1.18, 1.30);
+            asrsDoor.scale.set(0.78, 0.78, 0.78);
+            asrsDoor.rotation.set(0, 0, 0);
+            asrsDoor.position.set(cx + 1.05, NEST_SEAT, 1.30);
             asrsDoor.castShadow = true;
             worldGroup.add(asrsDoor);
             pin(cx + 0.78, 1.08, 0.18); pin(cx + 1.32, 1.52, 0.18);
@@ -11634,16 +11648,18 @@ else boot();
                 [0.45, 1.05, 1.65].forEach(ry => {
                     sb.add('steelDark', { sx: 0.86, sy: 0.04, sz: 0.74, px: cx - 0.95, py: ry, pz: -3.30 });
                     const rackBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-                    rackBlank.scale.set(0.90, 1.0, 0.90);
-                    rackBlank.position.set(cx - 0.95, ry + 0.03, -3.30);
+                    rackBlank.scale.set(0.90, 0.90, 0.90);
+                    rackBlank.rotation.set(0, 0, 0);
+                    rackBlank.position.set(cx - 0.95, ry + 0.026, -3.30);
                     rackBlank.castShadow = true;
                     rackBlank.add(new THREE.Mesh(HOLE_BLANK_GEO, MAT.panelHole));
                     worldGroup.add(rackBlank);
                 });
                 /* Live advancing blank traveling down infeed conveyor */
                 const blank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-                blank.scale.set(0.88, 1.0, 0.88);
-                blank.position.set(cx + 0.95, 0.77, -3.4);
+                blank.scale.set(0.88, 0.88, 0.88);
+                blank.rotation.set(0, 0, 0);
+                blank.position.set(cx + 0.95, 0.776, -3.4);
                 blank.add(new THREE.Mesh(STAMPED_HOLE_GEO, MAT.panelHole));
                 worldGroup.add(blank);
                 infeedParts.push({ mesh: blank, x: cx + 0.95, z0: -3.85, z1: -2.15, speed: 0.42 });
@@ -11655,13 +11671,15 @@ else boot();
                 [0.55, 1.35, 2.15, 2.95].forEach(ry => {
                     sb.add('steelDark', { sx: 2.66, sy: 0.05, sz: 0.84, px: cx - 0.15, py: ry, pz: -3.45 });
                     const rackDoor = new THREE.Mesh(PANEL_DOOR_GEO, MAT.panelSteel);
-                    rackDoor.scale.set(0.82, 1.0, 0.82);
-                    rackDoor.position.set(cx - 0.80, ry + 0.03, -3.45);
+                    rackDoor.scale.set(0.82, 0.82, 0.82);
+                    rackDoor.rotation.set(0, 0, 0);
+                    rackDoor.position.set(cx - 0.80, ry + 0.026, -3.45);
                     rackDoor.castShadow = true;
                     worldGroup.add(rackDoor);
                     const rackBlankB = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
-                    rackBlankB.scale.set(0.86, 1.0, 0.86);
-                    rackBlankB.position.set(cx + 0.50, ry + 0.03, -3.45);
+                    rackBlankB.scale.set(0.86, 0.86, 0.86);
+                    rackBlankB.rotation.set(0, 0, 0);
+                    rackBlankB.position.set(cx + 0.50, ry + 0.026, -3.45);
                     rackBlankB.castShadow = true;
                     worldGroup.add(rackBlankB);
                 });
@@ -11750,6 +11768,7 @@ else boot();
                 /* Moving component tray on side belt feeder */
                 const trayP = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
                 trayP.scale.set(0.42, 0.42, 0.42);
+                trayP.rotation.set(0, 0, 0);
                 trayP.position.set(cx - 1.15, 0.84, -3.4);
                 worldGroup.add(trayP);
                 infeedParts.push({ mesh: trayP, x: cx - 1.15, z0: -3.70, z1: -2.05, speed: 0.55 });
@@ -11816,8 +11835,9 @@ else boot();
                 [0.45, 1.25, 2.05].forEach(ry => {
                     sb.add('steelDark', { sx: 1.56, sy: 0.05, sz: 0.94, px: cx - 0.40, py: ry, pz: -3.30 });
                     const packedHood = new THREE.Mesh(PANEL_HOOD_GEO, MAT.skuCoat);
-                    packedHood.scale.set(0.92, 0.78, 0.92);
-                    packedHood.position.set(cx - 0.40, ry + 0.03, -3.30);
+                    packedHood.scale.set(0.92, 0.92, 0.92);
+                    packedHood.rotation.set(0, 0, 0);
+                    packedHood.position.set(cx - 0.40, ry + 0.026, -3.30);
                     packedHood.castShadow = true;
                     worldGroup.add(packedHood);
                 });
@@ -12808,7 +12828,8 @@ else boot();
         }
         if (rollerInst && rollerMatrices.length && Math.abs(L.beltPos - lastBeltPos) > 0.0005) {
             lastBeltPos = L.beltPos;
-            const rollAng = L.beltPos * 0.16;
+            const beltTravel = L.beltPos * (BELT_SPEED / 34);
+            const rollAng = beltTravel / 0.065;
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), Math.PI / 2);
             _spinQ.setFromAxisAngle(_zAxis, rollAng);
             _q.multiply(_spinQ);
@@ -12818,9 +12839,10 @@ else boot();
             }
             rollerInst.instanceMatrix.needsUpdate = true;
         }
-        if (beltMesh) beltMesh.position.x = ((L.beltPos * 0.35) % 0.26) - 0.13;
+        if (beltMesh) beltMesh.position.x = 0;
         if (beltCleatInst && beltCleatX.length) {
-            const shift = ((L.beltPos * 0.42) % 0.52);
+            const beltTravel = L.beltPos * (BELT_SPEED / 34);
+            const shift = beltTravel % 0.52;
             for (let c = 0; c < beltCleatX.length; c++) {
                 _m4.compose(_v3.set(beltCleatX[c] + shift, CONV_Y + 0.008, CONV_Z), _q.identity(), _s.set(0.055, 0.016, 0.80));
                 beltCleatInst.setMatrixAt(c, _m4);
@@ -12846,8 +12868,11 @@ else boot();
         }
         for (let f = 0; f < infeedParts.length; f++) {
             const ip = infeedParts[f];
-            const frac = (L.sim * ip.speed + f * 0.37) % 1;
-            ip.mesh.position.z = ip.z0 + (ip.z1 - ip.z0) * frac;
+            const beltTravel = L.beltPos * (BELT_SPEED / 34);
+            const span = Math.max(0.2, ip.z1 - ip.z0);
+            const frac = ((beltTravel / span) + f * 0.37) % 1;
+            ip.mesh.position.z = ip.z0 + span * frac;
+            ip.mesh.rotation.set(0, 0, 0);
         }
         if (detailLodGroup) detailLodGroup.visible = !(isMobile() && rig.radius > 24);
         if (locatorInst) locatorInst.visible = !(isMobile() && rig.radius > 16);
@@ -13167,16 +13192,8 @@ else boot();
                 }
                 if (inspectTarget && inspectTarget.rb === rb) actTool.heldMesh.visible = false;
                 const heldBase = actTool.heldMesh.userData.base;
-                if (heldBase && actTool.heldMesh.visible) {
-                    const settling = L.sim < (rb._settleUntil || 0);
-                    const age = settling ? (0.55 - ((rb._settleUntil || 0) - L.sim)) : 1;
-                    const lag = settling
-                        ? Math.sin(age * 14) * Math.exp(-age * 4.2) * 0.030
-                        : Math.sin(L.sim * 6.4 + i) * 0.005;
-                    actTool.heldMesh.position.set(heldBase.x + lag * 0.40, heldBase.y - Math.abs(lag) * 0.85, heldBase.z - lag * 0.22);
-                } else if (heldBase) {
-                    actTool.heldMesh.position.copy(heldBase);
-                }
+                if (heldBase) actTool.heldMesh.position.copy(heldBase);
+                actTool.heldMesh.rotation.set(0, 0, 0);
             }
             if (tel.holding && actTool.fxMesh) {
                 actTool.fxMesh.visible = false;
@@ -13235,26 +13252,21 @@ else boot();
                 const nestZ = ent.prog === 'DOCK' ? 1.36 : 1.28;
                 const nearCell = rig.radius < 7.4 && Math.abs(rig.target.x - ent.x) < 2.6;
                 const heroHold = !!(inspectTarget && inspectTarget.entry === ent && ent.prog === 'PRESS');
-                const park = heroHold || !!(m && m.busy) || !!tel.working || nearCell;
+                const park = heroHold || !!(m && m.busy) || !!tel.working;
                 const hidden = !heroHold && (ent.prog === 'PACK' || ((carries && tel.holding) && !nearCell));
-                const uFlow = (L.sim * 0.22 + i * 0.17) % 1;
+                const beltTravel = L.beltPos * (BELT_SPEED / 34);
+                const span = Math.max(0.5, nestDx + 1.28);
+                const uFlow = ((beltTravel / span) + i * 0.27) % 1;
                 const kindNow = panelKindFor(ent.prog);
                 const heroDoor = !!(inspectTarget && ent.prog === 'PRESS' && kindNow === 'door');
-                const xFlow = park ? (ent.x + nestDx) : (ent.x - 1.28 + uFlow * (nestDx + 1.28));
-                    const yFlow = (park ? (heroDoor ? 1.28 : 1.34) : 0.98) + (park ? 0 : Math.sin(uFlow * Math.PI) * 0.015);
-                const zFlow = heroDoor ? 1.08 : nestZ;
+                const xFlow = park ? (ent.x + nestDx) : (ent.x - 1.28 + uFlow * span);
+                const yFlow = park ? NEST_SEAT : BELT_SEAT;
+                const zFlow = park ? nestZ : CONV_Z;
                 if (hidden) {
                     _m4.compose(_v3.set(0, -4, 0), _q.identity(), _s.set(0.001, 0.001, 0.001));
                 } else {
-                    const yaw = heroDoor
-                        ? -0.22
-                        : (ent.prog === 'PRESS' && kindNow === 'door' ? -0.18 : (kindNow === 'fender' ? 0.42 : (kindNow === 'hood' ? 0.22 : (kindNow === 'door' ? 0.16 : 0.10))));
-                    /* Aisle cameras look from +Z, so the parked panel tips toward the lens. */
-                    const pitch = heroDoor ? 0.44 : (kindNow === 'fender' ? 0.42 : (kindNow === 'door' ? 0.40 : 0.42));
-                    _eu.set(park ? pitch : 0, park ? yaw : 0, park ? 0.03 : 0);
-                    _q.setFromEuler(_eu);
-                    const parkScale = heroDoor ? 1.46 : (park ? 1.48 : 1.22);
-                    _m4.compose(_v3.set(xFlow, yFlow, zFlow), _q, _s.set(parkScale, parkScale, parkScale));
+                    _q.identity();
+                    _m4.compose(_v3.set(xFlow, yFlow, zFlow), _q, _s.set(PART_SCALE, PART_SCALE, PART_SCALE));
                 }
                 const kind = panelKindFor(ent.prog);
                 const hideM = new THREE.Matrix4().compose(_v3c.set(0, -4, 0), _q.identity(), _s.set(0.001, 0.001, 0.001));
@@ -13282,11 +13294,14 @@ else boot();
                     cellFlowPack.visible = !packHidden;
                     if (!packHidden) {
                         const packPark = !!(m && m.busy);
-                        const uPack = (L.sim * 0.18 + 0.4) % 1;
+                        const beltTravel = L.beltPos * (BELT_SPEED / 34);
+                        const uPack = (beltTravel / 2.26) % 1;
+                        cellFlowPack.rotation.set(0, 0, 0);
+                        cellFlowPack.scale.set(0.92, 0.92, 0.92);
                         cellFlowPack.position.set(
                             packPark ? ent.x + 1.06 : ent.x - 1.20 + uPack * 2.26,
-                            0.98,
-                            1.30
+                            packPark ? NEST_SEAT : BELT_SEAT,
+                            packPark ? 1.28 : CONV_Z
                         );
                     }
                 }
@@ -13294,10 +13309,10 @@ else boot();
 
             /* Seated BIW Skillet Part in station fixture while working / blocked / down */
             const closeNest = rig.radius < 7.4 && Math.abs(rig.target.x - ent.x) < 2.6;
-            if (m && m.busy && !tel.holding && partIdx < MAX_PARTS && !closeNest && !(inspectTarget && inspectTarget.entry === ent && ent.prog === 'PRESS')) {
+            if (m && m.busy && !tel.holding && partIdx < MAX_PARTS && !closeNest && !cellFlowBlank && !(inspectTarget && inspectTarget.entry === ent && ent.prog === 'PRESS')) {
                 const p = partPool[partIdx++];
                 p.visible = true;
-                p.position.set(ent.x, CONV_Y + 0.03, CONV_Z);
+                p.position.set(ent.x, BELT_SEAT, CONV_Z);
                 const coated = i >= Math.floor(stationEntries.length * 0.62);
                 const sm = coated ? MAT.skuCoat : (m.busy.sku === 'B' ? MAT.skuB : (m.busy.sku === 'C' ? MAT.skuC : MAT.skuA));
                 const scB = m.busy.sku === 'B' ? 1.12 : (m.busy.sku === 'C' ? 0.88 : 1.0);
@@ -13308,7 +13323,15 @@ else boot();
                 for (let qi = 0; qi < m.queue.length && partIdx < MAX_PARTS; qi++) {
                     const p = partPool[partIdx++];
                     p.visible = true;
-                    p.position.set(ent.x - 1.05 - qi * 0.85, CONV_Y + 0.03, CONV_Z);
+                    const holdX = ent.x - 1.05 - qi * 0.85;
+                    const beltTravel = L.beltPos * (BELT_SPEED / 34);
+                    const qp = m.queue[qi];
+                    if (qp._rideX == null) qp._rideX = holdX - 1.35;
+                    if (qp._rideBelt == null) qp._rideBelt = beltTravel;
+                    const rideDx = Math.max(0, beltTravel - qp._rideBelt);
+                    qp._rideBelt = beltTravel;
+                    qp._rideX = Math.min(holdX, qp._rideX + rideDx);
+                    p.position.set(qp._rideX, BELT_SEAT, CONV_Z);
                     const qSku = m.queue[qi].sku;
                     const coated = i > Math.floor(stationEntries.length * 0.62);
                     const sm = coated ? MAT.skuCoat : (qSku === 'B' ? MAT.skuB : (qSku === 'C' ? MAT.skuC : MAT.skuA));
@@ -13351,7 +13374,7 @@ else boot();
             const frac = Math.max(0, Math.min(1, tr.elapsed / Math.max(0.01, tr.dur)));
             const p = partPool[partIdx++];
             p.visible = true;
-            p.position.set(fromE.x + (toE.x - fromE.x) * frac, CONV_Y + 0.03, CONV_Z);
+            p.position.set(fromE.x + (toE.x - fromE.x) * frac, BELT_SEAT, CONV_Z);
             const coated = tr.fromI >= Math.floor(stationEntries.length * 0.62);
             const sm = coated ? MAT.skuCoat : (tr.part.sku === 'B' ? MAT.skuB : (tr.part.sku === 'C' ? MAT.skuC : MAT.skuA));
             dressConveyorPart(p, tr.fromI, fromE.prog, sm, 1, tr.fromI >= 3);
@@ -13363,7 +13386,7 @@ else boot();
             const frac = Math.max(0, Math.min(1, ex.elapsed / Math.max(0.01, ex.dur)));
             const p = partPool[partIdx++];
             p.visible = true;
-            p.position.set(fromE.x + 1.1 + frac * 1.9, CONV_Y + 0.03, CONV_Z);
+            p.position.set(fromE.x + 1.1 + ex.elapsed * BELT_SPEED, BELT_SEAT, CONV_Z);
             dressConveyorPart(p, 99, 'PACK', MAT.skuCoat, 1, true);
         }
         for (let k = partIdx; k < MAX_PARTS; k++) partPool[k].visible = false;

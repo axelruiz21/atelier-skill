@@ -8263,7 +8263,7 @@ else boot();
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping !== undefined ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.82;
+    renderer.toneMappingExposure = 0.90;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -8276,17 +8276,17 @@ else boot();
     }
 
     const scene = new THREE.Scene();
-    const BG_COL = 0x1c1b19;
+    const BG_COL = 0xe4dfd6;
     scene.background = new THREE.Color(BG_COL);
-    scene.fog = new THREE.FogExp2(0x181714, 0.034);
+    scene.fog = new THREE.FogExp2(0xd5d0c6, 0.0165);
 
     const camera = new THREE.PerspectiveCamera(36, 1960 / 1260, 0.15, 150);
 
     /* ---- Physically Based High-Bay Factory Lighting (Cooler 5600K LED + Skylight Bounce + Soft PCF Shadows) ---- */
-    const hemi = new THREE.HemisphereLight(0xc5ced8, 0x1c1a18, 0.10);
+    const hemi = new THREE.HemisphereLight(0xeef3f8, 0x8f8a80, 0.48);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff4e4, 3.15);
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.05);
     sun.position.set(14, 28, 16);
     sun.castShadow = true;
     const shSize = isMobile() ? 1024 : 2048;
@@ -8301,7 +8301,7 @@ else boot();
     sun.shadow.normalBias = 0.014;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xd5e4f4, 0.62);
+    const rim = new THREE.DirectionalLight(0xd5e4f4, 1.15);
     rim.position.set(-10, 8.5, -16);
     scene.add(rim);
     const rimWarm = new THREE.DirectionalLight(0xffe2c4, 0.38);
@@ -8320,7 +8320,7 @@ else boot();
     try {
         const pmrem = new THREE.PMREMGenerator(renderer);
         const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x2a2824);
+        envScene.background = new THREE.Color(0xdcd9d1);
         /* Six linear 5600K LED high-bay light fixtures overhead for realistic specular streaks on clearcoat & brushed steel */
         const ledMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff, side: THREE.DoubleSide });
         for (let lx = -10; lx <= 10; lx += 4) {
@@ -8346,12 +8346,12 @@ else boot();
         /* Sealed epoxy concrete floor bounce */
         const floorBounce = new THREE.Mesh(
             new THREE.PlaneGeometry(24, 24),
-            new THREE.MeshBasicMaterial({ color: 0x3e3c38, side: THREE.DoubleSide })
+            new THREE.MeshBasicMaterial({ color: 0xb6b0a4, side: THREE.DoubleSide })
         );
         floorBounce.position.set(0, -4, 0); floorBounce.rotation.x = -Math.PI / 2;
         envScene.add(floorBounce);
         scene.environment = pmrem.fromScene(envScene, 0.028).texture;
-        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.70;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.48;
         pmrem.dispose();
     } catch (_) {}
 
@@ -8362,7 +8362,7 @@ else boot();
         let rtScene = null, rtBloomA = null, rtBloomB = null, pw = 0, ph = 0;
 
         const bloomExtractMat = new THREE.ShaderMaterial({
-            uniforms: { tDiffuse: { value: null }, uThresh: { value: 1.82 } },
+            uniforms: { tDiffuse: { value: null }, uThresh: { value: 1.48 } },
             vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
             fragmentShader: `
                 uniform sampler2D tDiffuse; uniform float uThresh; varying vec2 vUv;
@@ -8821,9 +8821,9 @@ else boot();
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(64, 64, 6, 64, 78, 62);
-        gr.addColorStop(0, 'rgba(255,255,255,0.88)');
-        gr.addColorStop(0.38, 'rgba(236,242,246,0.46)');
-        gr.addColorStop(0.72, 'rgba(220,228,234,0.16)');
+        gr.addColorStop(0, 'rgba(255,255,255,0.96)');
+        gr.addColorStop(0.42, 'rgba(236,242,246,0.72)');
+        gr.addColorStop(0.78, 'rgba(220,228,234,0.28)');
         gr.addColorStop(1, 'rgba(210,218,224,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
@@ -8834,7 +8834,7 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = '#161513';
+        g.fillStyle = '#b7b1a6';
         g.fillRect(0, 0, 512, 256);
         for (let i = 0; i < 28; i++) {
             const cx = (i * 97) % 512, cy = (i * 53) % 256, r = 28 + (i % 40);
@@ -8863,18 +8863,18 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 1024; c.height = 512;
         const g = c.getContext('2d');
-        /* Sealed satin epoxy, one continuous tone so the wet reflection stays unbroken */
-        g.fillStyle = '#161513';
+        /* Sealed satin epoxy concrete base (restrained archival neutral) */
+        g.fillStyle = '#a39c8e';
         g.fillRect(0, 0, 1024, 512);
-        /* Soft aisle falloff, kept close to the epoxy so it does not split into color bands */
+        /* Service aisles stay close to the epoxy so the floor does not read as a dark band */
         const aisleRear = g.createLinearGradient(0, 0, 0, 78);
-        aisleRear.addColorStop(0, 'rgba(28,27,24,0.22)');
-        aisleRear.addColorStop(1, 'rgba(28,27,24,0)');
+        aisleRear.addColorStop(0, 'rgba(36,34,30,0.48)');
+        aisleRear.addColorStop(1, 'rgba(42,40,36,0)');
         g.fillStyle = aisleRear;
         g.fillRect(0, 0, 1024, 78);
         const aisleFront = g.createLinearGradient(0, 430, 0, 512);
-        aisleFront.addColorStop(0, 'rgba(28,27,24,0)');
-        aisleFront.addColorStop(1, 'rgba(24,23,21,0.22)');
+        aisleFront.addColorStop(0, 'rgba(42,40,36,0)');
+        aisleFront.addColorStop(1, 'rgba(32,30,27,0.50)');
         g.fillStyle = aisleFront;
         g.fillRect(0, 430, 1024, 82);
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
@@ -8899,10 +8899,10 @@ else boot();
         g.fillStyle = aoGrad;
         g.fillRect(0, 170, 1024, 190);
 
-        /* Recessed conveyor pit, kept within the same wet epoxy so it does not read as a separate band */
-        g.fillStyle = '#161513';
+        /* Recessed honed concrete conveyor pit lane */
+        g.fillStyle = '#918a7c';
         g.fillRect(0, 260, 1024, 86);
-        g.strokeStyle = 'rgba(42,44,46,0.28)'; g.lineWidth = 2;
+        g.strokeStyle = 'rgba(52,56,62,0.52)'; g.lineWidth = 3;
         g.strokeRect(0, 260, 1024, 86);
 
         /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
@@ -8931,7 +8931,7 @@ else boot();
         g.fillRect(0, 420, 1024, 8);
         g.fillRect(0, 498, 1024, 6);
         /* Faint tire-crossing wear chips on aisle stripes */
-        g.fillStyle = '#3a3834';
+        g.fillStyle = '#a39c8e';
         for (let w = 0; w < 65; w++) {
             const wx = (w * 157 + 19) % 1020;
             g.fillRect(wx, 420 + (w % 4), 4 + (w % 9), 3);
@@ -8975,7 +8975,7 @@ else boot();
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
         /* Tight worn epoxy: low roughness so high-bay pools read wet, with scuff left matte */
-        g.fillStyle = '#2c2c2c';
+        g.fillStyle = '#3a3a3a';
         g.fillRect(0, 0, 512, 256);
         g.strokeStyle = 'rgba(168,168,168,0.55)';
         g.lineWidth = 1;
@@ -8986,13 +8986,13 @@ else boot();
             g.lineTo(x + 10 + (i % 18), y + ((i % 5) - 2));
             g.stroke();
         }
-        /* Broad polished field so the wet epoxy stays continuous under the high-bays */
-        g.fillStyle = 'rgba(18,18,18,0.28)';
-        g.fillRect(0, 24, 512, 190);
-        /* Keep the aisle as wet as the cell pads so the reflection does not break into a matte band */
-        g.fillStyle = '#3a3a3a';
+        /* Narrow polished tracks under the high-bays, not soft blobs */
+        g.fillStyle = 'rgba(28,28,28,0.55)';
+        for (let y = 36; y < 210; y += 42) g.fillRect(0, y, 512, 7);
+        /* Rougher scuffed AMR tire lane & matte expansion joints */
+        g.fillStyle = '#c8c8c8';
         g.fillRect(0, 220, 512, 20);
-        g.strokeStyle = '#6a6a6a'; g.lineWidth = 2;
+        g.strokeStyle = '#ececec'; g.lineWidth = 2;
         for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
         for (let y = 0; y <= 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
         const tex = new THREE.CanvasTexture(c);
@@ -9105,8 +9105,8 @@ else boot();
 
     const MAT = {
         floor:     (!isMobile() && USE_PHYS)
-            ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.06, metalness: 0.48, clearcoat: 0.92, clearcoatRoughness: 0.04, envMapIntensity: 1.28 })
-            : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.08, metalness: 0.40, envMapIntensity: 1.12 }),
+            ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.13, metalness: 0.30, clearcoat: 0.78, clearcoatRoughness: 0.10, envMapIntensity: 1.55 })
+            : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.16, metalness: 0.28, envMapIntensity: 1.42 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
         ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
@@ -9115,10 +9115,10 @@ else boot();
         archBeam:  new THREE.MeshStandardMaterial({ color: 0x48505a, roughness: 0.42, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.56 }),
         slate:     new THREE.MeshStandardMaterial({ color: 0x46505b, roughness: 0.42, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.56 }),
         slateDark: new THREE.MeshStandardMaterial({ color: 0x2f363f, roughness: 0.48, roughnessMap: CAST_ROUGH_TEX, normalMap: CAST_NORM_TEX, normalScale: normScaleCast, metalness: 0.48 }),
-        fixtureMatte: new THREE.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.82, metalness: 0.06 }),
+        fixtureMatte: new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
         steel:     new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.28, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.78 }),
-        rollerSteel:new THREE.MeshStandardMaterial({ color: 0x3e4852, roughness: 0.52, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.38 }),
-        steelDark: new THREE.MeshStandardMaterial({ color: 0x5a646e, roughness: 0.52, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.38 }),
+        rollerSteel:new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
+        steelDark: new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
         galv:      new THREE.MeshStandardMaterial({ map: GALV_TEX, roughness: 0.36, metalness: 0.72 }),
         tslot:     new THREE.MeshStandardMaterial({ map: TSLOT_TEX, roughness: 0.30, metalness: 0.78 }),
         alumMach:  new THREE.MeshStandardMaterial({ color: 0xd4dbe3, roughness: 0.22, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.86 }),
@@ -9129,8 +9129,8 @@ else boot();
         screen:    new THREE.MeshStandardMaterial({ color: 0x1e2e3a, emissive: 0x226486, emissiveIntensity: 0.92, roughness: 0.20 }),
         teachScreen: new THREE.MeshStandardMaterial({ map: makeTeachScreenTex(), emissive: 0x3d8eae, emissiveIntensity: 1.35, emissiveMap: makeTeachScreenTex(), roughness: 0.18, metalness: 0.08 }),
         ledFixture:new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xeef5ff, emissiveIntensity: 2.15, roughness: 0.25 }),
-        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
-        bayHaze:   new THREE.MeshBasicMaterial({ map: makeHazeTex(), transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+        bayHaze:   new THREE.MeshBasicMaterial({ map: makeHazeTex(), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
         fanucRun:  makeFanucPaintMat(0xc9a03c, 0.30, 0.24),
         fanucIdle: makeFanucPaintMat(0xc4ad72, 0.38, 0.18),
         fanucDer:  makeFanucPaintMat(0xbe8a32, 0.34, 0.22),
@@ -9140,27 +9140,27 @@ else boot();
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
         guardPoly: USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ map: makePolyDustTex(), color: 0xc5d2d6, roughness: 0.42, metalness: 0.0, clearcoat: 0.0, clearcoatRoughness: 0.8, transparent: true, opacity: 0.016, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.0 })
-            : new THREE.MeshStandardMaterial({ map: makePolyDustTex(), color: 0xc5d2d6, roughness: 0.22, metalness: 0.0, transparent: true, opacity: 0.018, side: THREE.DoubleSide, depthWrite: false }),
-        guardReflect: new THREE.MeshBasicMaterial({ color: 0xd5e2e6, transparent: true, opacity: 0.006, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ map: makePolyDustTex(), color: 0xe7eef2, roughness: 0.05, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.9 })
+            : new THREE.MeshStandardMaterial({ map: makePolyDustTex(), color: 0xd5e0e6, roughness: 0.10, metalness: 0.26, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
+        guardReflect: new THREE.MeshBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false }),
         latchWorn: new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.62, metalness: 0.38 }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
         firstAid:  new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.42, metalness: 0.08 }),
         toteBin: new THREE.MeshStandardMaterial({ color: 0x505a65, roughness: 0.54, metalness: 0.16 }),
-        skuA:      new THREE.MeshStandardMaterial({ color: 0x8b98a4, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.68 }),
-        skuB:      new THREE.MeshStandardMaterial({ color: 0x3a444c, roughness: 0.48, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.52 }),
-        skuC:      new THREE.MeshStandardMaterial({ color: 0x565248, roughness: 0.58, metalness: 0.14 }),
+        skuA:      new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.30, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.70 }),
+        skuB:      new THREE.MeshStandardMaterial({ color: 0x8994a1, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64 }),
+        skuC:      new THREE.MeshStandardMaterial({ color: 0xdad4c6, roughness: 0.42, metalness: 0.38 }),
         cupRubber: new THREE.MeshStandardMaterial({ color: 0x0e1114, roughness: 0.86, metalness: 0.04 }),
-        skuCoat:   new THREE.MeshStandardMaterial({ color: 0x3e4a52, roughness: 0.52, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.42 }),
-        panelSteel:new THREE.MeshStandardMaterial({ color: 0x3c464e, roughness: 0.38, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64, envMapIntensity: 0.48 }),
-        panelCoat: new THREE.MeshStandardMaterial({ color: 0x364249, roughness: 0.46, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.46 }),
-        panelHole: new THREE.MeshStandardMaterial({ color: 0x07090b, roughness: 0.92, metalness: 0.02 }),
+        skuCoat:   new THREE.MeshStandardMaterial({ color: 0x6e7e8e, roughness: 0.22, metalness: 0.56 }),
+        panelSteel:new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.30, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.70, envMapIntensity: 1.15 }),
+        panelCoat: new THREE.MeshStandardMaterial({ color: 0x8994a1, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64 }),
+        panelHole: new THREE.MeshStandardMaterial({ color: 0x2a3036, roughness: 0.72, metalness: 0.18 }),
         lampOff:   new THREE.MeshStandardMaterial({ color: 0x525a63, roughness: 0.55, metalness: 0.18 }),
         grease:    new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: 0.38, metalness: 0.22 }),
-        stackWash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-        wetSheen:  new THREE.MeshBasicMaterial({ color: 0x8aa0aa, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
-        robotSheen:new THREE.MeshBasicMaterial({ color: 0x8a6840, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+        stackWash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+        wetSheen:  new THREE.MeshBasicMaterial({ color: 0xd5dde6, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
+        robotSheen:new THREE.MeshBasicMaterial({ color: 0x1a1e24, transparent: true, opacity: 0.22, depthWrite: false }),
         wallShade: new THREE.MeshBasicMaterial({ color: 0x1c2128, transparent: true, opacity: 0.28, depthWrite: false }),
         lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.65, roughness: 0.22 }),
         lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.75, roughness: 0.22 }),
@@ -9173,7 +9173,7 @@ else boot();
         galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
         galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false }),
         plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
-        paintMist: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xe7eef2, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }),
+        paintMist: new THREE.MeshBasicMaterial({ color: 0x5d7c90, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false }),
         beltRubber:new THREE.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.92, metalness: 0.02 }),
         stopSteel: new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.34, metalness: 0.62 }),
         laserPlume:new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
@@ -9186,11 +9186,11 @@ else boot();
         scanBeam:  new THREE.MeshBasicMaterial({ color: 0x2e9e8b, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false }),
         holoWire:  new THREE.MeshBasicMaterial({ color: 0x2b8f7d, wireframe: true, transparent: true, opacity: 0.52 }),
         laserGlass:USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ color: 0xb7c2be, roughness: 0.46, metalness: 0.0, clearcoat: 0.0, clearcoatRoughness: 0.8, transparent: true, opacity: 0.018, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.0 })
-            : new THREE.MeshStandardMaterial({ color: 0xb7c2be, roughness: 0.24, metalness: 0.0, transparent: true, opacity: 0.016, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ color: 0x1e423a, roughness: 0.08, metalness: 0.10, clearcoat: 0.82, clearcoatRoughness: 0.08, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+            : new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.12, metalness: 0.26, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
         cleanGlass:USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ color: 0xc5d0d4, roughness: 0.44, metalness: 0.0, clearcoat: 0.0, clearcoatRoughness: 0.8, transparent: true, opacity: 0.018, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.0 })
-            : new THREE.MeshStandardMaterial({ color: 0xc5d0d4, roughness: 0.22, metalness: 0.0, transparent: true, opacity: 0.016, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ color: 0x93a5b5, roughness: 0.07, metalness: 0.08, clearcoat: 0.85, clearcoatRoughness: 0.06, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+            : new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
         cobotWhite:USE_PHYS
             ? new THREE.MeshPhysicalMaterial({ color: 0xeeebe3, roughness: 0.32, metalness: 0.05, clearcoat: 0.52, clearcoatRoughness: 0.20 })
             : new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.36, metalness: 0.06 }),
@@ -10243,7 +10243,7 @@ else boot();
             addM(EOAT_GEOS.ecobell.body, MAT.steel);
             addM(EOAT_GEOS.ecobell.bell, MAT.alumMach);
             fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
-            fxMesh.scale.set(0.62, 0.78, 0.62);
+            fxMesh.scale.set(1.15, 1.42, 1.15);
             fxMesh.position.set(0, 0.56, 0);
             fxMesh.rotation.x = Math.PI;
             fxMesh.visible = false;
@@ -12009,9 +12009,9 @@ else boot();
                 cellGlow.position.set(cx, 1.42, CONV_Z);
                 cellGlow.scale.set(0.08, 0.72, 0.08);
             } else if (prog === 'PAINT') {
-                cellGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xeef3f5, transparent: true, opacity: 0.78, depthWrite: false }));
+                cellGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0x7d90a2, transparent: true, opacity: 0.86, depthWrite: false }));
                 cellGlow.position.set(cx - 1.06, 1.50, 1.22);
-                cellGlow.scale.set(1.55, 1.08, 1);
+                cellGlow.scale.set(1.72, 1.22, 1);
                 paintMistWorld = cellGlow;
             } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
                 cellGlow = new THREE.Mesh(GEO.plane, MAT.cellMetro);
@@ -12241,10 +12241,10 @@ else boot();
     function setPreset(name) {
         if (name !== 'inspect' && inspectTarget) exitRobotInspect(true);
         if (!inspectTarget) {
-            MAT.guardPoly.opacity = isMobile() ? 0.018 : 0.014;
-            MAT.cleanGlass.opacity = isMobile() ? 0.018 : 0.014;
-            MAT.laserGlass.opacity = isMobile() ? 0.020 : 0.016;
-            MAT.guardReflect.opacity = 0.006;
+            MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
+            MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
+            MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
+            MAT.guardReflect.opacity = 0.10;
         }
         rig.preset = name;
         rig.walkT = 0;
@@ -12371,10 +12371,10 @@ else boot();
         if (enclosureCapGroup) enclosureCapGroup.visible = true;
         if (rearPanelInst) rearPanelInst.visible = true;
         if (guardPolyInst) guardPolyInst.visible = true;
-        MAT.guardPoly.opacity = isMobile() ? 0.018 : 0.014;
-        MAT.guardReflect.opacity = 0.006;
-        MAT.laserGlass.opacity = isMobile() ? 0.020 : 0.016;
-        MAT.cleanGlass.opacity = isMobile() ? 0.018 : 0.014;
+        MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
+        MAT.guardReflect.opacity = 0.10;
+        MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
+        MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
         if (labelsHost) labelsHost.style.display = '';
         if (btnInspectRobot) { btnInspectRobot.classList.remove('is-on'); btnInspectRobot.setAttribute('aria-pressed', 'false'); }
         if (specCard) specCard.classList.remove('is-open');
@@ -12426,23 +12426,23 @@ else boot();
         if (!entry) return;
         if (inspectTarget) exitRobotInspect(true);
         else {
-            MAT.guardPoly.opacity = isMobile() ? 0.018 : 0.014;
-            MAT.cleanGlass.opacity = isMobile() ? 0.018 : 0.014;
-            MAT.laserGlass.opacity = isMobile() ? 0.020 : 0.016;
+            MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
+            MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
+            MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
         }
         rig.autoOrbit = false;
         if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
         rig.preset = 'closeup';
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === 'closeup'));
         B.setInspectCell(entry.roomN, false);
-        /* Slight tint and frame thickness, camera still outside the pane so the cell stays readable. */
-        MAT.guardPoly.opacity = isMobile() ? 0.028 : 0.022;
-        MAT.cleanGlass.opacity = isMobile() ? 0.028 : 0.022;
-        MAT.laserGlass.opacity = isMobile() ? 0.030 : 0.024;
-        MAT.guardReflect.opacity = 0.0;
-        MAT.guardPoly.envMapIntensity = 0;
-        MAT.cleanGlass.envMapIntensity = 0;
-        MAT.laserGlass.envMapIntensity = 0;
+        /* Guarding keeps its tint and frame thickness, and the cell stays readable in the bay light. */
+        MAT.guardPoly.opacity = isMobile() ? 0.28 : 0.32;
+        MAT.cleanGlass.opacity = isMobile() ? 0.16 : 0.18;
+        MAT.laserGlass.opacity = isMobile() ? 0.18 : 0.20;
+        MAT.guardReflect.opacity = 0.08;
+        if (MAT.guardPoly.envMapIntensity !== undefined) MAT.guardPoly.envMapIntensity = 1.2;
+        if (MAT.cleanGlass.envMapIntensity !== undefined) MAT.cleanGlass.envMapIntensity = 1.0;
+        if (MAT.laserGlass.envMapIntensity !== undefined) MAT.laserGlass.envMapIntensity = 1.0;
         const nestDx = entry.prog === 'PAINT' || entry.prog === 'TEST' ? -1.08 : (entry.prog === 'LASER' ? -0.62 : (entry.prog === 'WELD' ? 0.38 : (entry.prog === 'PRESS' ? 1.46 : 1.08)));
         /* Close enough that flanges, holes, and the shaped edge read, with the whole robot still in frame. */
         const closeTgt = _v3b.set(entry.x + nestDx * 0.58, 1.28, 0.62);
@@ -13005,7 +13005,7 @@ else boot();
                 } else if (ent.prog === 'PAINT') {
                     const pulse = 0.94 + 0.10 * Math.sin(L.sim * 1.6 + i);
                     ent.cellGlow.scale.set(1.72 * pulse, 1.22 * pulse, 1);
-                    if (ent.cellGlow.material) ent.cellGlow.material.opacity = 0.92;
+                    if (ent.cellGlow.material) ent.cellGlow.material.opacity = 0.88;
                     ent.cellGlow.position.set(ent.x - 1.06, 1.52 + 0.04 * Math.sin(L.sim * 1.3 + i), 1.22);
                     ent.cellGlow.visible = true;
                     if ((tel.working || !!(m && m.busy)) && (!isMobile() || rig.radius < 8.2)) {
@@ -13060,7 +13060,7 @@ else boot();
                 } else if (fxActive && actTool.kind === 'ecobell') {
                     const puff = 0.96 + 0.22 * Math.sin(L.sim * 6.4 + i);
                     actTool.fxMesh.visible = true;
-                    actTool.fxMesh.scale.set(0.62 * puff, 0.78 * puff, 0.62 * puff);
+                    actTool.fxMesh.scale.set(1.15 * puff, 1.42 * puff, 1.15 * puff);
                 }
             }
             /* World-Space Volumetric Laser/Plasma/Galvo Beam + Physics Sparks, Rising Extraction Smoke, Cooling Kerf & Dynamic Flash! */

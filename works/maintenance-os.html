@@ -8783,12 +8783,105 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
-        const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(255,248,232,0.55)');
-        gr.addColorStop(0.38, 'rgba(244,236,214,0.22)');
-        gr.addColorStop(1, 'rgba(244,236,214,0)');
+        const gr = g.createRadialGradient(64, 64, 2, 64, 64, 54);
+        gr.addColorStop(0, 'rgba(255,250,230,1)');
+        gr.addColorStop(0.16, 'rgba(255,240,200,0.94)');
+        gr.addColorStop(0.38, 'rgba(255,222,156,0.46)');
+        gr.addColorStop(0.68, 'rgba(255,214,140,0.10)');
+        gr.addColorStop(1, 'rgba(255,214,140,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    function makeGlassStreakTex() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 32;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 256, 32);
+        const gr = g.createLinearGradient(0, 0, 0, 32);
+        gr.addColorStop(0, 'rgba(255,253,246,0)');
+        gr.addColorStop(0.22, 'rgba(255,252,244,0)');
+        gr.addColorStop(0.22, 'rgba(48,58,70,0.82)');
+        gr.addColorStop(0.34, 'rgba(214,230,242,0.98)');
+        gr.addColorStop(0.50, 'rgba(255,255,255,1)');
+        gr.addColorStop(0.66, 'rgba(214,230,242,0.98)');
+        gr.addColorStop(0.78, 'rgba(48,58,70,0.74)');
+        gr.addColorStop(0.78, 'rgba(255,252,244,0)');
+        gr.addColorStop(1, 'rgba(255,253,246,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 256, 32);
+        const fade = g.createLinearGradient(0, 0, 256, 0);
+        fade.addColorStop(0, 'rgba(0,0,0,1)');
+        fade.addColorStop(0.08, 'rgba(0,0,0,0)');
+        fade.addColorStop(0.92, 'rgba(0,0,0,0)');
+        fade.addColorStop(1, 'rgba(0,0,0,1)');
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = fade;
+        g.fillRect(0, 0, 256, 32);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    function makeOilFilmTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(64, 68, 6, 64, 64, 60);
+        gr.addColorStop(0, 'rgba(46,36,24,0.20)');
+        gr.addColorStop(0.42, 'rgba(62,50,34,0.12)');
+        gr.addColorStop(0.74, 'rgba(82,68,48,0.05)');
+        gr.addColorStop(1, 'rgba(92,82,64,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 128, 128);
+        g.fillStyle = 'rgba(255,246,214,0.96)';
+        g.beginPath();
+        g.ellipse(46, 46, 50, 16, -0.38, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(255,250,236,0.88)';
+        g.beginPath();
+        g.ellipse(78, 78, 36, 11, 0.32, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(196,158,96,0.72)';
+        g.beginPath();
+        g.ellipse(58, 62, 54, 22, -0.12, 0, Math.PI * 2);
+        g.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    function makeWispTex() {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 160;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 96, 160);
+        /* Short fume: a gray wisp that widens as it rises, so it reads against the lit bay. */
+        for (let i = 0; i < 28; i++) {
+            const t = i / 27;
+            const y = 150 - t * 128;
+            const x = 46 + Math.sin(t * 5.2) * (3 + t * 10);
+            const rx = 5.5 + t * 11;
+            const ry = 7 + t * 5;
+            const edge = g.createRadialGradient(x, y, 1, x, y, rx);
+            edge.addColorStop(0, 'rgba(118,126,132,' + (0.42 - t * 0.16).toFixed(3) + ')');
+            edge.addColorStop(0.55, 'rgba(156,164,170,' + (0.34 - t * 0.14).toFixed(3) + ')');
+            edge.addColorStop(1, 'rgba(176,184,190,0)');
+            g.fillStyle = edge;
+            g.beginPath();
+            g.ellipse(x, y, rx, ry, 0.15, 0, Math.PI * 2);
+            g.fill();
+            const core = g.createRadialGradient(x, y, 0.5, x, y, rx * 0.42);
+            core.addColorStop(0, 'rgba(214,220,224,' + (0.78 - t * 0.38).toFixed(3) + ')');
+            core.addColorStop(1, 'rgba(198,206,210,0)');
+            g.fillStyle = core;
+            g.beginPath();
+            g.ellipse(x, y, rx * 0.42, ry * 0.55, 0.1, 0, Math.PI * 2);
+            g.fill();
+        }
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
@@ -8871,17 +8964,26 @@ else boot();
         /* Sealed satin epoxy concrete base (restrained archival neutral) */
         g.fillStyle = '#a39c8e';
         g.fillRect(0, 0, 1024, 512);
-        /* Service aisles stay close to the epoxy so the floor does not read as a dark band */
+        /* Aisle edges stay close to the slab tone so the bay keeps the restored light */
         const aisleRear = g.createLinearGradient(0, 0, 0, 78);
-        aisleRear.addColorStop(0, 'rgba(36,34,30,0.48)');
-        aisleRear.addColorStop(1, 'rgba(42,40,36,0)');
+        aisleRear.addColorStop(0, 'rgba(92,86,76,0.16)');
+        aisleRear.addColorStop(1, 'rgba(92,86,76,0)');
         g.fillStyle = aisleRear;
         g.fillRect(0, 0, 1024, 78);
         const aisleFront = g.createLinearGradient(0, 430, 0, 512);
-        aisleFront.addColorStop(0, 'rgba(42,40,36,0)');
-        aisleFront.addColorStop(1, 'rgba(32,30,27,0.50)');
+        aisleFront.addColorStop(0, 'rgba(92,86,76,0)');
+        aisleFront.addColorStop(1, 'rgba(86,80,70,0.18)');
         g.fillStyle = aisleFront;
         g.fillRect(0, 430, 1024, 82);
+        /* Aisle wear: polished traffic bands, not a dark wash */
+        g.fillStyle = 'rgba(168,160,146,0.28)';
+        g.fillRect(0, 436, 1024, 18);
+        g.fillRect(0, 472, 1024, 12);
+        g.fillStyle = 'rgba(120,112,100,0.16)';
+        for (let s = 0; s < 40; s++) {
+            const sx = (s * 89 + 11) % 1020;
+            g.fillRect(sx, 438 + (s % 7), 18 + (s % 11), 2);
+        }
         /* Subtle sealed-epoxy tonal trowel clouding & aggregate */
         for (let i = 0; i < 48; i++) {
             const cx = (i * 173) % 1024, cy = (i * 97) % 512, r = 36 + (i % 55);
@@ -8910,13 +9012,20 @@ else boot();
         g.strokeStyle = 'rgba(52,56,62,0.52)'; g.lineWidth = 3;
         g.strokeRect(0, 260, 1024, 86);
 
-        /* Saw-cut concrete slab expansion joints + subtle bevel shadow */
-        g.strokeStyle = 'rgba(36,32,28,0.82)';
-        g.lineWidth = 4;
+        /* Saw-cut concrete slab expansion joints, with a chipped lip on the aisle side */
+        g.strokeStyle = 'rgba(42,36,30,0.96)';
+        g.lineWidth = 7;
         for (let x = 0; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
         for (let y = 0; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
-        g.strokeStyle = 'rgba(232,226,214,0.42)'; g.lineWidth = 1;
+        g.strokeStyle = 'rgba(214,206,192,0.55)'; g.lineWidth = 1;
         for (let x = 2; x <= 1024; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+        for (let y = 2; y <= 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
+        g.fillStyle = 'rgba(74,68,60,0.35)';
+        for (let j = 0; j < 28; j++) {
+            const jx = (j * 128 + 18 + (j % 5) * 7) % 1024;
+            const jy = ((j * 37) % 4) * 128 + 40;
+            g.fillRect(jx, jy, 5 + (j % 4), 2);
+        }
 
         /* Subtle dark rubber forklift / AMR tire tracks along front logistics lane */
         g.fillStyle = 'rgba(28,26,22,0.24)';
@@ -8959,6 +9068,13 @@ else boot();
         g.textAlign = 'center';
         g.fillText('AMR LOGISTICS LANE  ·  KEEP CLEAR', 256, 460);
         g.fillText('AMR LOGISTICS LANE  ·  KEEP CLEAR', 768, 460);
+        /* Cross-hatch at the aisle mouth so the overview reads as a marked plant floor */
+        g.strokeStyle = 'rgba(168,132,52,0.55)';
+        g.lineWidth = 3;
+        for (let hx = 40; hx < 1024; hx += 180) {
+            g.beginPath(); g.moveTo(hx, 404); g.lineTo(hx + 28, 432); g.stroke();
+            g.beginPath(); g.moveTo(hx + 14, 404); g.lineTo(hx + 42, 432); g.stroke();
+        }
 
         /* Subtle robot zone dashed boundary */
         g.strokeStyle = 'rgba(184,122,36,0.34)';
@@ -8979,8 +9095,8 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
-        /* Tight worn epoxy: low roughness so high-bay pools read wet, with scuff left matte */
-        g.fillStyle = '#3a3a3a';
+        /* Dry slab: higher roughness so joints and aisle wear read; oil patches stay separate */
+        g.fillStyle = '#9a9a9a';
         g.fillRect(0, 0, 512, 256);
         g.strokeStyle = 'rgba(168,168,168,0.55)';
         g.lineWidth = 1;
@@ -8991,9 +9107,9 @@ else boot();
             g.lineTo(x + 10 + (i % 18), y + ((i % 5) - 2));
             g.stroke();
         }
-        /* Narrow polished tracks under the high-bays, not soft blobs */
-        g.fillStyle = 'rgba(28,28,28,0.55)';
-        for (let y = 36; y < 210; y += 42) g.fillRect(0, y, 512, 7);
+        /* Aisle wear stays a touch smoother than the field, still dry */
+        g.fillStyle = 'rgba(120,120,120,0.45)';
+        g.fillRect(0, 214, 512, 28);
         /* Rougher scuffed AMR tire lane & matte expansion joints */
         g.fillStyle = '#c8c8c8';
         g.fillRect(0, 220, 512, 20);
@@ -9004,6 +9120,164 @@ else boot();
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.repeat.set(4, 1);
+        return tex;
+    }
+
+    function makeBeltTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#121416';
+        g.fillRect(0, 0, 256, 64);
+        for (let x = 0; x < 256; x += 10) {
+            g.fillStyle = '#2c3136';
+            g.fillRect(x, 0, 4, 64);
+            g.fillStyle = '#3a4046';
+            g.fillRect(x + 4, 0, 1, 64);
+        }
+        g.fillStyle = 'rgba(150,154,158,0.28)';
+        for (let y = 8; y < 64; y += 12) g.fillRect(0, y, 256, 1);
+        g.fillStyle = 'rgba(186,176,160,0.22)';
+        g.fillRect(0, 26, 256, 8);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(28, 1);
+        tex.anisotropy = 4;
+        return tex;
+    }
+    const BELT_TEX = makeBeltTexture();
+    function makeRollerTex() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#c5ced6';
+        g.fillRect(0, 0, 64, 64);
+        /* A dark key and a worn land so a turning roller is readable past the side rail */
+        g.fillStyle = '#1c2329';
+        g.fillRect(6, 0, 10, 64);
+        g.fillStyle = '#f4f7f8';
+        g.fillRect(18, 0, 4, 64);
+        g.fillStyle = 'rgba(36,40,44,0.62)';
+        g.fillRect(0, 0, 64, 6);
+        g.fillRect(0, 58, 64, 6);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        return tex;
+    }
+    const ROLLER_TEX = makeRollerTex();
+
+    function makePanelFilmTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 128, 128);
+        /* Slight press-oil film: a warm skin shift, a few islands, and one sheen streak. */
+        g.fillStyle = 'rgba(196,176,142,0.22)';
+        g.fillRect(0, 0, 128, 128);
+        const islands = [[36, 44, 28, 13], [80, 72, 24, 11], [56, 90, 32, 12], [94, 38, 18, 9]];
+        islands.forEach((p, i) => {
+            const gr = g.createRadialGradient(p[0], p[1], 1, p[0], p[1], p[2]);
+            gr.addColorStop(0, 'rgba(52,42,28,' + (0.58 - i * 0.04).toFixed(2) + ')');
+            gr.addColorStop(0.55, 'rgba(78,64,44,0.28)');
+            gr.addColorStop(1, 'rgba(70,58,40,0)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.ellipse(p[0], p[1], p[2], p[3], -0.3 + i * 0.2, 0, Math.PI * 2);
+            g.fill();
+        });
+        g.fillStyle = 'rgba(255,246,214,0.62)';
+        g.beginPath();
+        g.ellipse(60, 56, 48, 7, -0.42, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(232,220,190,0.34)';
+        g.beginPath();
+        g.ellipse(72, 76, 34, 5, 0.18, 0, Math.PI * 2);
+        g.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+
+    function makePanelOilMap() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        /* Skin stays cool steel; oil reads as a few warm islands and one thin sheen, not a brown wash. */
+        g.fillStyle = '#e6e9ec';
+        g.fillRect(0, 0, 256, 256);
+        const islands = [
+            [48, 44, 34, 16, -0.35],
+            [168, 36, 30, 14, 0.28],
+            [214, 108, 32, 15, -0.18],
+            [86, 132, 36, 16, 0.42],
+            [176, 186, 34, 15, 0.12],
+            [42, 196, 28, 13, -0.5],
+            [128, 78, 22, 11, 0.2],
+            [230, 214, 24, 12, -0.25],
+        ];
+        islands.forEach((p) => {
+            const gr = g.createRadialGradient(p[0], p[1], 2, p[0], p[1], p[2]);
+            gr.addColorStop(0, 'rgba(108, 82, 50, 0.86)');
+            gr.addColorStop(0.50, 'rgba(156, 128, 88, 0.48)');
+            gr.addColorStop(1, 'rgba(196, 184, 160, 0)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.ellipse(p[0], p[1], p[2], p[3], p[4], 0, Math.PI * 2);
+            g.fill();
+        });
+        g.strokeStyle = 'rgba(255, 248, 226, 0.62)';
+        g.lineWidth = 6;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(16, 108);
+        g.quadraticCurveTo(118, 72, 238, 124);
+        g.stroke();
+        g.strokeStyle = 'rgba(226, 214, 186, 0.26)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(28, 156);
+        g.quadraticCurveTo(130, 176, 230, 148);
+        g.stroke();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    function makePanelOilTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#9a9a9a';
+        g.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 14; i++) {
+            const x = (i * 41) % 128, y = (i * 29) % 128;
+            const gr = g.createRadialGradient(x, y, 1, x, y, 18 + (i % 7));
+            gr.addColorStop(0, 'rgba(28,28,28,0.78)');
+            gr.addColorStop(0.55, 'rgba(70,68,62,0.28)');
+            gr.addColorStop(1, 'rgba(154,154,154,0)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.ellipse(x, y, 16 + (i % 5), 7 + (i % 4), i * 0.4, 0, Math.PI * 2);
+            g.fill();
+        }
+        g.strokeStyle = 'rgba(36,34,30,0.34)';
+        g.lineWidth = 2;
+        for (let i = 0; i < 5; i++) {
+            g.beginPath();
+            g.moveTo(8, 18 + i * 22);
+            g.quadraticCurveTo(64, 10 + i * 22, 120, 24 + i * 20);
+            g.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
         return tex;
     }
 
@@ -9055,10 +9329,11 @@ else boot();
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
-        const gr = g.createRadialGradient(64, 64, 10, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(8,10,12,0.82)');
-        gr.addColorStop(0.46, 'rgba(8,10,12,0.40)');
-        gr.addColorStop(1, 'rgba(8,10,12,0)');
+        const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62);
+        gr.addColorStop(0, 'rgba(22,20,16,0.96)');
+        gr.addColorStop(0.38, 'rgba(24,22,18,0.62)');
+        gr.addColorStop(0.72, 'rgba(28,26,22,0.22)');
+        gr.addColorStop(1, 'rgba(28,26,22,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
@@ -9110,10 +9385,10 @@ else boot();
 
     const MAT = {
         floor:     (!isMobile() && USE_PHYS)
-            ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.13, metalness: 0.30, clearcoat: 0.78, clearcoatRoughness: 0.10, envMapIntensity: 1.55 })
-            : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.16, metalness: 0.28, envMapIntensity: 1.42 }),
+            ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.48, metalness: 0.06, clearcoat: 0.10, clearcoatRoughness: 0.46, envMapIntensity: 0.72 })
+            : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.52, metalness: 0.05, envMapIntensity: 0.68 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
-        ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, depthWrite: false }),
+        ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, opacity: 1, depthWrite: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
         decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
         archSteel: new THREE.MeshStandardMaterial({ color: 0x5d6670, roughness: 0.44, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.54 }),
@@ -9122,7 +9397,7 @@ else boot();
         slateDark: new THREE.MeshStandardMaterial({ color: 0x2f363f, roughness: 0.48, roughnessMap: CAST_ROUGH_TEX, normalMap: CAST_NORM_TEX, normalScale: normScaleCast, metalness: 0.48 }),
         fixtureMatte: new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
         steel:     new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.28, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.78 }),
-        rollerSteel:new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
+        rollerSteel:new THREE.MeshStandardMaterial({ map: ROLLER_TEX, color: 0xe7eef2, roughness: 0.42, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.38 }),
         steelDark: new THREE.MeshStandardMaterial({ color: 0x828c98, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.66 }),
         galv:      new THREE.MeshStandardMaterial({ map: GALV_TEX, roughness: 0.36, metalness: 0.72 }),
         tslot:     new THREE.MeshStandardMaterial({ map: TSLOT_TEX, roughness: 0.30, metalness: 0.78 }),
@@ -9134,7 +9409,9 @@ else boot();
         screen:    new THREE.MeshStandardMaterial({ color: 0x1e2e3a, emissive: 0x226486, emissiveIntensity: 0.92, roughness: 0.20 }),
         teachScreen: new THREE.MeshStandardMaterial({ map: makeTeachScreenTex(), emissive: 0x3d8eae, emissiveIntensity: 1.35, emissiveMap: makeTeachScreenTex(), roughness: 0.18, metalness: 0.08 }),
         ledFixture:new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xeef5ff, emissiveIntensity: 2.15, roughness: 0.25 }),
-        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+        lightPool: new THREE.MeshBasicMaterial({ map: makeLightPoolTex(), color: 0xfff1cc, transparent: true, opacity: 0.74, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending }),
+        edgeWear:  new THREE.MeshStandardMaterial({ color: 0x2a241f, roughness: 0.86, metalness: 0.16 }),
+        edgeScuff: new THREE.MeshStandardMaterial({ color: 0xe7eef3, roughness: 0.28, metalness: 0.48 }),
         bayHaze:   new THREE.MeshBasicMaterial({ map: makeHazeTex(), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
         fanucRun:  makeFanucPaintMat(0xc9a03c, 0.30, 0.24),
         fanucIdle: makeFanucPaintMat(0xc4ad72, 0.38, 0.18),
@@ -9145,10 +9422,12 @@ else boot();
         motorPlug: new THREE.MeshStandardMaterial({ color: 0xc27b35, roughness: 0.42, metalness: 0.18 }),
         guardMesh: new THREE.MeshBasicMaterial({ map: makeMeshTexture(), transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }),
         guardPoly: USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ map: makePolyDustTex(), color: 0xe7eef2, roughness: 0.05, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.9 })
-            : new THREE.MeshStandardMaterial({ map: makePolyDustTex(), color: 0xd5e0e6, roughness: 0.10, metalness: 0.26, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false }),
-        guardReflect: new THREE.MeshBasicMaterial({ color: 0xf4f7f8, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false }),
-        latchWorn: new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.62, metalness: 0.38 }),
+            ? new THREE.MeshPhysicalMaterial({ map: makePolyDustTex(), color: 0xf2f6f8, roughness: 0.08, metalness: 0.02, clearcoat: 0.35, clearcoatRoughness: 0.18, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.7 })
+            : new THREE.MeshStandardMaterial({ map: makePolyDustTex(), color: 0xe4ecef, roughness: 0.14, metalness: 0.08, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
+        guardReflect: new THREE.MeshBasicMaterial({ color: 0xf7f4ec, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
+        glassStreak: new THREE.MeshBasicMaterial({ map: makeGlassStreakTex(), color: 0xf7fbff, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, fog: false }),
+        boothStreak: new THREE.MeshBasicMaterial({ map: makeGlassStreakTex(), color: 0xffffff, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
+        latchWorn: new THREE.MeshStandardMaterial({ color: 0x3e3832, roughness: 0.78, metalness: 0.22 }),
         hazard:    new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.48, metalness: 0.16 }),
         safetyRed: new THREE.MeshStandardMaterial({ color: 0x9e3429, roughness: 0.38, metalness: 0.18 }),
         firstAid:  new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.42, metalness: 0.08 }),
@@ -9159,30 +9438,49 @@ else boot();
         cupRubber: new THREE.MeshStandardMaterial({ color: 0x0e1114, roughness: 0.86, metalness: 0.04 }),
         skuCoat:   new THREE.MeshStandardMaterial({ color: 0x6e7e8e, roughness: 0.22, metalness: 0.56 }),
         panelSteel:new THREE.MeshStandardMaterial({ color: 0xcbd2da, roughness: 0.30, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.70, envMapIntensity: 1.15 }),
+        panelOil:  new THREE.MeshStandardMaterial({ color: 0x8c97a1, map: makePanelOilMap(), roughness: 0.34, roughnessMap: makePanelOilTex(), metalness: 0.52, envMapIntensity: 1.05 }),
+        panelSpot: new THREE.MeshStandardMaterial({ color: 0x7c684c, roughness: 0.30, metalness: 0.36, envMapIntensity: 0.68 }),
         panelCoat: new THREE.MeshStandardMaterial({ color: 0x8994a1, roughness: 0.34, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.64 }),
         panelHole: new THREE.MeshStandardMaterial({ color: 0x2a3036, roughness: 0.72, metalness: 0.18 }),
         lampOff:   new THREE.MeshStandardMaterial({ color: 0x525a63, roughness: 0.55, metalness: 0.18 }),
         grease:    new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: 0.38, metalness: 0.22 }),
+        wearRing:  new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.52, metalness: 0.38 }),
+        wearCrown: new THREE.MeshStandardMaterial({ color: 0x7a4a1e, roughness: 0.34, metalness: 0.62 }),
+        anchorBolt:new THREE.MeshStandardMaterial({ color: 0xe6edf2, roughness: 0.38, metalness: 0.42 }),
+        boltWasher:new THREE.MeshStandardMaterial({ color: 0x1c2228, roughness: 0.62, metalness: 0.28 }),
+        boltHead:  new THREE.MeshStandardMaterial({ color: 0xf4f7f8, roughness: 0.22, metalness: 0.55 }),
         stackWash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-        wetSheen:  new THREE.MeshBasicMaterial({ color: 0xd5dde6, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }),
+        wetSheen:  new THREE.MeshBasicMaterial({ color: 0xc8b89a, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }),
+        oilFilm:   new THREE.MeshBasicMaterial({ map: makeOilFilmTex(), transparent: true, opacity: 1, depthWrite: false }),
+        panelFilm: new THREE.MeshBasicMaterial({ map: makePanelFilmTex(), transparent: true, opacity: 0.94, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+        jointCut:  new THREE.MeshBasicMaterial({ color: 0x5c564c }),
+        aislePaint:new THREE.MeshBasicMaterial({ color: 0xc4a04a }),
         robotSheen:new THREE.MeshBasicMaterial({ color: 0x1a1e24, transparent: true, opacity: 0.22, depthWrite: false }),
-        wallShade: new THREE.MeshBasicMaterial({ color: 0x1c2128, transparent: true, opacity: 0.28, depthWrite: false }),
+        wallShade: new THREE.MeshBasicMaterial({ color: 0x1c2128, transparent: true, opacity: 0.0, depthWrite: false }),
         lampRun:   new THREE.MeshStandardMaterial({ color: 0x2e7d4b, emissive: 0x2ea05b, emissiveIntensity: 1.65, roughness: 0.22 }),
         lampDer:   new THREE.MeshStandardMaterial({ color: 0xc98a28, emissive: 0xe69f28, emissiveIntensity: 1.75, roughness: 0.22 }),
         lampFlt:   new THREE.MeshStandardMaterial({ color: 0xb83528, emissive: 0xe03b2b, emissiveIntensity: 1.95, roughness: 0.22 }),
         arcGlow:   new THREE.MeshBasicMaterial({ color: 0xffe29c, transparent: true, opacity: 0.96 }),
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.42 }),
         plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
-        laserBeam: new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }),
-        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffd978, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
+        laserBeam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
+        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.42, depthWrite: false }),
         galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
         galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false }),
+        weldCore:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
+        weldHalo:  new THREE.MeshBasicMaterial({ color: 0xffe7b0, transparent: true, opacity: 0.18, depthWrite: false }),
+        weldHit:   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
+        laserHit:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
+        laserWisp: new THREE.MeshBasicMaterial({ map: makeWispTex(), color: 0xffffff, transparent: true, opacity: 0.96, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
+        paintLand: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xc5d2da, transparent: true, opacity: 0.64, depthWrite: false, side: THREE.DoubleSide }),
+        paintCone: new THREE.MeshBasicMaterial({ color: 0x7f96a6, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }),
         plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
-        paintMist: new THREE.MeshBasicMaterial({ color: 0x5d7c90, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false }),
-        beltRubber:new THREE.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.92, metalness: 0.02 }),
-        stopSteel: new THREE.MeshStandardMaterial({ color: 0x8d969e, roughness: 0.34, metalness: 0.62 }),
+        paintMist: new THREE.MeshBasicMaterial({ color: 0x8aa0b0, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
+        beltRubber:new THREE.MeshStandardMaterial({ map: BELT_TEX, color: 0xffffff, roughness: 0.82, metalness: 0.06 }),
+        stopSteel: new THREE.MeshStandardMaterial({ color: 0xf7fafc, roughness: 0.16, metalness: 0.42 }),
+        stopPost:  new THREE.MeshStandardMaterial({ color: 0x3e4850, roughness: 0.36, metalness: 0.46 }),
         laserPlume:new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-        cellWeld:  new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
+        cellWeld:  new THREE.MeshBasicMaterial({ color: 0xfff6e4, transparent: true, opacity: 0.55, depthWrite: false }),
         cellLaser: new THREE.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
         cellCut:   new THREE.MeshBasicMaterial({ color: 0x8eecf6, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
         cellPaint: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xcfdbe2, transparent: true, opacity: 0.80, depthWrite: false, side: THREE.DoubleSide }),
@@ -9194,8 +9492,8 @@ else boot();
             ? new THREE.MeshPhysicalMaterial({ color: 0x1e423a, roughness: 0.08, metalness: 0.10, clearcoat: 0.82, clearcoatRoughness: 0.08, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
             : new THREE.MeshStandardMaterial({ color: 0x20423b, roughness: 0.12, metalness: 0.26, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
         cleanGlass:USE_PHYS
-            ? new THREE.MeshPhysicalMaterial({ color: 0x93a5b5, roughness: 0.07, metalness: 0.08, clearcoat: 0.85, clearcoatRoughness: 0.06, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
-            : new THREE.MeshStandardMaterial({ color: 0x8a9aa8, roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
+            ? new THREE.MeshPhysicalMaterial({ color: 0xe7eef2, roughness: 0.04, metalness: 0.02, clearcoat: 0.55, clearcoatRoughness: 0.08, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.85 })
+            : new THREE.MeshStandardMaterial({ color: 0xd5dee4, roughness: 0.08, metalness: 0.06, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }),
         cobotWhite:USE_PHYS
             ? new THREE.MeshPhysicalMaterial({ color: 0xeeebe3, roughness: 0.32, metalness: 0.05, clearcoat: 0.52, clearcoatRoughness: 0.20 })
             : new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.36, metalness: 0.06 }),
@@ -9212,6 +9510,11 @@ else boot();
         smoke:     new THREE.MeshBasicMaterial({ map: SMOKE_TEX, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
         kerfTrail: new THREE.MeshBasicMaterial({ color: 0xff9a3c, vertexColors: true, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
     };
+    /* HDR white survives the AgX composite as a short core instead of panel gray. */
+    MAT.weldCore.color.setRGB(2.6, 2.6, 2.55);
+    MAT.weldHit.color.setRGB(2.4, 2.4, 2.35);
+    MAT.laserBeam.color.setRGB(2.15, 2.18, 2.22);
+    MAT.laserHit.color.setRGB(3.8, 3.75, 3.65);
 
     /* Floor-painted station bay stencil texture generator (cached per station label) */
     const stencilTexCache = new Map();
@@ -9283,7 +9586,8 @@ else boot();
                 : (sp.t === 'chamfer' ? GEO.chamfer
                 : (sp.t === 'taper' ? GEO.taper
                 : (sp.t === 'dome' ? GEO.dome
-                : (sp.t === 'torus' ? GEO.torus : GEO.box))))));
+                : (sp.t === 'torus' ? GEO.torus
+                : (sp.t === 'plane' ? GEO.plane : GEO.box)))))));
             const basePos = src.attributes.position;
             const baseNorm = src.attributes.normal;
             const baseUv = src.attributes.uv;
@@ -9292,8 +9596,8 @@ else boot();
             q.setFromEuler(eul);
             m4.compose(v3.set(sp.px || 0, sp.py || 0, sp.pz || 0), q, sc.set(sp.sx, sp.sy, sp.sz));
             nMat.getNormalMatrix(m4);
-            const uScale = Math.max(0.4, Math.min(4.0, Math.max(sp.sx, sp.sz)));
-            const vScale = Math.max(0.4, Math.min(4.0, sp.sy));
+            const uScale = sp.uvFull ? 1 : Math.max(0.4, Math.min(4.0, Math.max(sp.sx, sp.sz)));
+            const vScale = sp.uvFull ? 1 : Math.max(0.4, Math.min(4.0, sp.sy));
             for (let i = 0; i < basePos.count; i++) {
                 v3.fromBufferAttribute(basePos, i).applyMatrix4(m4);
                 pos.push(v3.x, v3.y, v3.z);
@@ -9370,9 +9674,11 @@ else boot();
                 buckets.forEach((specs, matKey) => {
                     if (!specs.length || !MAT[matKey]) return;
                     const m = new THREE.Mesh(mergePrimGeos(specs), MAT[matKey]);
-                    const glassLike = matKey === 'laserGlass' || matKey === 'cleanGlass' || matKey === 'guardPoly' || matKey === 'guardReflect';
+                    const glassLike = matKey === 'laserGlass' || matKey === 'cleanGlass' || matKey === 'guardPoly' || matKey === 'guardReflect' || matKey === 'glassStreak' || matKey === 'boothStreak';
                     m.castShadow = !!castShadow && !glassLike;
                     m.receiveShadow = !glassLike;
+                    if (matKey === 'glassStreak') m.renderOrder = 7;
+                    if (matKey === 'boothStreak') m.renderOrder = 11;
                     parent.add(m);
                 });
             },
@@ -9540,6 +9846,33 @@ else boot();
         if (kind === 'hood') return HOLE_HOOD_GEO;
         if (kind === 'fender') return HOLE_FENDER_GEO;
         return HOLE_BLANK_GEO;
+    }
+    function oilSpotsFor(kind) {
+        /* Small film patches sit on the skin and stay off the pierced holes. */
+        if (kind === 'door') return [
+            [-0.27, 0.022, -0.38, 0.12, 0.07],
+            [0.27, 0.022, 0.36, 0.11, 0.06],
+            [-0.26, 0.022, 0.16, 0.08, 0.10],
+            [0.04, 0.022, -0.40, 0.14, 0.05],
+        ];
+        if (kind === 'hood') return [
+            [-0.30, 0.022, 0.16, 0.12, 0.07],
+            [0.30, 0.022, 0.15, 0.11, 0.06],
+            [0.00, 0.024, -0.18, 0.13, 0.06],
+            [-0.32, 0.022, -0.16, 0.08, 0.08],
+        ];
+        if (kind === 'fender') return [
+            [-0.30, 0.022, 0.14, 0.11, 0.07],
+            [0.16, 0.022, 0.16, 0.10, 0.06],
+            [-0.08, 0.022, -0.20, 0.12, 0.06],
+            [0.22, 0.022, -0.16, 0.08, 0.07],
+        ];
+        return [
+            [-0.24, 0.020, -0.12, 0.12, 0.07],
+            [0.18, 0.020, 0.12, 0.11, 0.06],
+            [-0.02, 0.020, 0.15, 0.10, 0.06],
+            [0.10, 0.020, -0.16, 0.09, 0.06],
+        ];
     }
     function panelKindFor(prog) {
         if (prog === 'PRESS' || prog === 'CNC' || prog === 'ASSY' || prog === 'ROBOT' || prog === 'GANTRY' || prog === 'METRO' || prog === 'VISION') return 'door';
@@ -9792,8 +10125,10 @@ else boot();
             uniforms: {
                 tReflect: { value: floorReflectRT.texture },
                 textureMatrix: { value: floorReflectMatrix },
-                opacity: { value: isMobile() ? 0.72 : 0.86 },
+                opacity: { value: isMobile() ? 0.78 : 0.94 },
                 eyePos: { value: floorReflectCamPos },
+                oilA: { value: new THREE.Vector3(0, 0, 0.01) },
+                oilB: { value: new THREE.Vector3(0, 0, 0.01) },
             },
             vertexShader: `
                 uniform mat4 textureMatrix;
@@ -9810,17 +10145,28 @@ else boot();
                 uniform sampler2D tReflect;
                 uniform float opacity;
                 uniform vec3 eyePos;
+                uniform vec3 oilA;
+                uniform vec3 oilB;
                 varying vec4 vReflectUv;
                 varying vec3 vWorldPos;
+                float oilPatch(vec3 oil) {
+                    float r = length(vWorldPos.xz - oil.xy);
+                    return 1.0 - smoothstep(oil.z * 0.52, oil.z, r);
+                }
                 void main() {
                     vec3 proj = vReflectUv.xyz / max(vReflectUv.w, 0.0001);
                     vec2 uv = clamp(proj.xy, 0.002, 0.998);
                     float edge = step(0.0, proj.x) * step(proj.x, 1.0) * step(0.0, proj.y) * step(proj.y, 1.0);
                     if (edge < 0.5 && (proj.x < -0.04 || proj.x > 1.04 || proj.y < -0.04 || proj.y > 1.04)) discard;
+                    float oil = max(oilPatch(oilA), oilPatch(oilB));
+                    if (oil < 0.04) discard;
                     vec3 reflected = texture2D(tReflect, uv).rgb;
+                    /* Keep the oil sheen brighter than the slab, and let the mirror ride on top of it. */
+                    reflected = reflected / (vec3(1.0) + reflected * 0.04);
+                    reflected = reflected * 2.15 + vec3(0.10, 0.094, 0.082);
                     vec3 viewDir = normalize(eyePos - vWorldPos);
-                    float fresnel = 0.42 + 0.58 * pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 1.2);
-                    gl_FragColor = vec4(reflected * vec3(0.86, 0.88, 0.90), opacity * fresnel);
+                    float fresnel = 0.70 + 0.30 * pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 1.15);
+                    gl_FragColor = vec4(reflected * vec3(0.99, 0.97, 0.93), opacity * fresnel * oil * 0.92);
                 }
             `,
             transparent: true,
@@ -9831,8 +10177,8 @@ else boot();
         })
     );
     floorReflect.rotation.x = -Math.PI / 2;
-    floorReflect.position.y = 0.012;
-    floorReflect.renderOrder = 1;
+    floorReflect.position.y = 0.023;
+    floorReflect.renderOrder = 8;
     scene.add(floorReflect);
 
     const floorReflectPlane = new THREE.Plane();
@@ -9882,12 +10228,16 @@ else boot();
         floorReflect.visible = false;
         const prevTarget = renderer.getRenderTarget();
         const prevShadow = renderer.shadowMap.autoUpdate;
+        const prevTone = renderer.toneMapping;
         renderer.shadowMap.autoUpdate = false;
+        /* Keep the mirror linear; the bay composite tone-maps it once with the floor. */
+        renderer.toneMapping = THREE.NoToneMapping;
         renderer.setRenderTarget(floorReflectRT);
         renderer.clear();
         renderer.render(scene, floorReflectCam);
         renderer.setRenderTarget(prevTarget);
         renderer.shadowMap.autoUpdate = prevShadow;
+        renderer.toneMapping = prevTone;
         floorReflect.visible = true;
         floorReflectCamPos.copy(camera.position);
     }
@@ -9941,6 +10291,14 @@ else boot();
         panel.castShadow = true;
         panel.position.y = 0.07;
         panel.visible = false;
+        /* Thin press-oil film on the stamped skin, riding with the blank */
+        const panelFilm = new THREE.Mesh(GEO.plane, MAT.panelFilm);
+        panelFilm.rotation.x = -Math.PI / 2;
+        panelFilm.position.set(-0.04, 0.026, 0.01);
+        panelFilm.scale.set(0.56, 0.34, 1);
+        panelFilm.renderOrder = 4;
+        panelFilm.visible = false;
+        panel.add(panelFilm);
         const holes = new THREE.Mesh(HOLE_BLANK_GEO, MAT.panelHole);
         holes.position.y = 0.07;
         holes.visible = false;
@@ -9960,7 +10318,7 @@ else boot();
         if (p.userData.holes) p.userData.holes.visible = formed;
         if (formed) {
             p.userData.panel.geometry = panelGeoFor(prog || 'DOCK');
-            p.userData.panel.material = MAT.panelSteel;
+            p.userData.panel.material = MAT.panelOil;
             const panelScale = scale * PART_SCALE;
             p.userData.panel.scale.set(panelScale, panelScale, panelScale);
             p.userData.panel.rotation.set(0, 0, 0);
@@ -10011,7 +10369,37 @@ else boot();
         sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
         sp.alive = true; sp.x = x; sp.y = y; sp.z = z;
         sp.vx = vx; sp.vy = vy; sp.vz = vz;
-        sp.age = 0; sp.life = life; sp.kind = kind; // 0=weld/laser amber, 1=plasma cyan-white
+        sp.age = 0; sp.life = life; sp.kind = kind; // 0=laser amber, 1=plasma cyan-white, 2=weld spatter
+    }
+
+    /* Falling weld spatter, large enough to read beside the short core */
+    const MAX_WELD_DROPS = 32;
+    const weldDropMat = new THREE.MeshBasicMaterial({ color: 0xfff1c2, toneMapped: false, depthWrite: false, depthTest: false });
+    const weldDropInst = new THREE.InstancedMesh(GEO.sphere, weldDropMat, MAX_WELD_DROPS);
+    weldDropInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    weldDropInst.frustumCulled = false;
+    weldDropInst.renderOrder = 12;
+    const weldDrops = [];
+    for (let d = 0; d < MAX_WELD_DROPS; d++) {
+        weldDrops.push({ alive: false, x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0.6 });
+        weldDropInst.setMatrixAt(d, new THREE.Matrix4().makeScale(0, 0, 0));
+    }
+    scene.add(weldDropInst);
+    let weldDropCursor = 0;
+    function spawnWeldDrop(x, y, z) {
+        const d = weldDrops[weldDropCursor];
+        weldDropCursor = (weldDropCursor + 1) % MAX_WELD_DROPS;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.18 + Math.random() * 0.42;
+        d.alive = true;
+        d.x = x + Math.cos(ang) * 0.02;
+        d.y = y;
+        d.z = z + Math.sin(ang) * 0.02;
+        d.vx = Math.cos(ang) * spd;
+        d.vy = -0.55 - Math.random() * 0.55;
+        d.vz = Math.sin(ang) * spd;
+        d.age = 0;
+        d.life = 0.48 + Math.random() * 0.18;
     }
 
     const MAX_SMOKE = 54;
@@ -10066,11 +10454,15 @@ else boot();
     let cellFlowDoor = null;
     let cellFlowHood = null;
     let cellFlowFender = null;
+    let cellFlowFilm = null;
+    let cellFlowOil = null;
     let hazeInst = null;
     let beltMesh = null;
+    let beltSkin = null;
     let beltCleatInst = null;
     let beltCleatX = [];
     let stopInst = null;
+    let stopCapInst = null;
     let cellFlowHoles = null;
     let cellFlowHoleDoor = null;
     let cellFlowHoleHood = null;
@@ -10080,6 +10472,7 @@ else boot();
     let rearPanelInst = null;
     let cellFlowPack = null;
     let locatorInst = null;
+    let robotAoInst = null;
     let stackWashInst = null;
     let wetSheenInst = null;
     let robotSheenInst = null;
@@ -10096,6 +10489,48 @@ else boot();
     const _yAxis = new THREE.Vector3(0, 1, 0);
     const _v3c = new THREE.Vector3();
     const _washCol = new THREE.Color();
+    const _ikNoz = new THREE.Vector3();
+    const _ikJoint = new THREE.Vector3();
+    const _ikAxis = new THREE.Vector3();
+    const _ikA = new THREE.Vector3();
+    const _ikB = new THREE.Vector3();
+    const _ikCross = new THREE.Vector3();
+
+    function laserNozzleWorld(rb, out) {
+        out.copy(rb.toolA.tcp);
+        rb.toolA.group.localToWorld(out);
+        return out;
+    }
+
+    /* Overhead laser: walk the nozzle to a hover just above the cut so the beam leaves the head. */
+    function aimOverheadLaser(rb, tx, ty, tz) {
+        const joints = [rb.j5Pivot, rb.j4Pivot, rb.j3Pivot, rb.j2Pivot, rb.j1Pivot];
+        const axes = ['z', 'y', 'z', 'z', 'y'];
+        for (let iter = 0; iter < 16; iter++) {
+            for (let ji = 0; ji < joints.length; ji++) {
+                const pivot = joints[ji];
+                rb.root.updateMatrixWorld(true);
+                laserNozzleWorld(rb, _ikNoz);
+                pivot.getWorldPosition(_ikJoint);
+                if (axes[ji] === 'y') _ikAxis.set(0, 1, 0);
+                else _ikAxis.set(0, 0, 1);
+                _ikAxis.transformDirection(pivot.matrixWorld).normalize();
+                _ikA.subVectors(_ikNoz, _ikJoint);
+                _ikB.set(tx - _ikJoint.x, ty - _ikJoint.y, tz - _ikJoint.z);
+                _ikA.addScaledVector(_ikAxis, -_ikA.dot(_ikAxis));
+                _ikB.addScaledVector(_ikAxis, -_ikB.dot(_ikAxis));
+                if (_ikA.lengthSq() < 1e-8 || _ikB.lengthSq() < 1e-8) continue;
+                _ikA.normalize();
+                _ikB.normalize();
+                const cross = _ikCross.crossVectors(_ikA, _ikB).dot(_ikAxis);
+                const dot = Math.max(-1, Math.min(1, _ikA.dot(_ikB)));
+                const ang = Math.max(-0.28, Math.min(0.28, Math.atan2(cross, dot)));
+                if (axes[ji] === 'y') pivot.rotation.y += ang;
+                else pivot.rotation.z += ang;
+            }
+        }
+        rb.root.updateMatrixWorld(true);
+    }
 
     /* ---- Build Reusable Merged 3D EOAT Assembly + Process Effect Node ---- */
     function buildEoatMesh(kind) {
@@ -10252,10 +10687,16 @@ else boot();
         } else if (kind === 'ecobell') {
             addM(EOAT_GEOS.ecobell.body, MAT.steel);
             addM(EOAT_GEOS.ecobell.bell, MAT.alumMach);
-            fxMesh = new THREE.Mesh(GEO.cone, MAT.paintMist);
-            fxMesh.scale.set(1.15, 1.42, 1.15);
-            fxMesh.position.set(0, 0.56, 0);
-            fxMesh.rotation.x = Math.PI;
+            fxMesh = new THREE.Group();
+            for (let puff = 0; puff < 7; puff++) {
+                const t = puff / 6;
+                const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xb7c6cf, transparent: true, opacity: 0.52 + t * 0.28, depthWrite: false, depthTest: false }));
+                mist.position.set((puff % 2 ? 0.05 : -0.04) * t, 0.16 + t * 0.50, 0.02 * (puff % 3 - 1));
+                mist.scale.set(0.14 + t * 0.36, 0.12 + t * 0.30, 1);
+                mist.renderOrder = 8;
+                fxMesh.add(mist);
+            }
+            fxMesh.position.set(0, 0.18, 0);
             fxMesh.visible = false;
             g.add(fxMesh);
         } else if (kind === 'visionScan') {
@@ -10298,6 +10739,15 @@ else boot();
                 { t: 'cylLow', sx: sz * 1.28, sy: sz * 0.22, sz: sz * 1.28, px: Math.cos(ang) * r, py: y - sz * 0.24, pz: Math.sin(ang) * r },
                 { t: 'hexBolt', sx: sz, sy: sz * 0.68, sz: sz, px: Math.cos(ang) * r, py: y, pz: Math.sin(ang) * r, ry: ang }
             );
+        }
+    }
+
+    /* Base rings split the dark washer from the steel head so the plate reads as fastened. */
+    function addBaseBoltRing(washers, heads, r, y, count, sz) {
+        for (let b = 0; b < count; b++) {
+            const ang = (b / count) * Math.PI * 2 + Math.PI / count;
+            washers.push({ t: 'cylLow', sx: sz * 1.46, sy: sz * 0.20, sz: sz * 1.46, px: Math.cos(ang) * r, py: y - sz * 0.22, pz: Math.sin(ang) * r });
+            heads.push({ t: 'hexBolt', sx: sz, sy: sz * 0.72, sz: sz, px: Math.cos(ang) * r, py: y + sz * 0.04, pz: Math.sin(ang) * r, ry: ang });
         }
     }
 
@@ -10399,7 +10849,10 @@ else boot();
         /* ---- 1. Baseplate, Anchor Bolts, Optional Riser / RTU Bogie, Base Grime Ring ---- */
         const baseDark = [];
         const baseAlumHero = [];
+        const baseBoltHero = [];
         const baseBoltMid = [];
+        const baseWashHero = [];
+        const baseWashMid = [];
         if (riserH > 0) {
             /* Precision bolted pedestal riser for compact LR Mate 200iD so its 717 mm arm works at line height */
             baseDark.push(
@@ -10407,22 +10860,29 @@ else boot();
                 { t: 'cyl', sx: 0.24, sy: riserH - 0.08, sz: 0.24, py: 0.05 + (riserH - 0.08) * 0.5 },
                 { t: 'chamfer', sx: 0.30, sy: 0.04, sz: 0.30, py: riserH - 0.02 }
             );
-            addBoltRingSpecs(baseAlumHero, 0.20, 0.052, 6, 0.026);
+            addBaseBoltRing(baseWashHero, baseBoltHero, 0.20, 0.086, 6, 0.062);
+            addBaseBoltRing(baseWashMid, baseBoltMid, 0.20, 0.084, 6, 0.058);
         }
         if (isCRX) {
             /* Clean machined circular cobot bench base */
             baseDark.push({ t: 'cyl', sx: baseW * 1.15, sy: 0.055, sz: baseW * 1.15, py: riserH + 0.028 });
-            addBoltRingSpecs(baseAlumHero, baseW * 0.48, riserH + 0.058, 6, 0.018);
+            addBaseBoltRing(baseWashHero, baseBoltHero, baseW * 0.48, riserH + 0.086, 6, 0.056);
+            addBaseBoltRing(baseWashMid, baseBoltMid, baseW * 0.48, riserH + 0.084, 6, 0.052);
         } else {
             /* Chamfered heavy cast baseplate + cylindrical J1 base pedestal + rear Harting connector box */
             baseDark.push(
                 { t: 'chamfer', sx: baseW, sy: 0.075, sz: baseW, py: riserH + 0.038 },
                 { t: 'taper', sx: baseW * 0.72, sy: d1 * 0.46, sz: baseW * 0.72, py: riserH + 0.07 + d1 * 0.23 },
+                /* Crown flange sticks past the J1 collar so the close-up can count the base bolts. */
+                { t: 'cyl', sx: baseW * 1.08, sy: 0.022, sz: baseW * 1.08, py: riserH + 0.07 + d1 * 0.46 + 0.004 },
                 { t: 'chamfer', sx: 0.16 * bulk, sy: 0.20 * bulk, sz: 0.26 * bulk, px: -baseW * 0.44, py: riserH + 0.18 * bulk }
             );
-            addBoltRingSpecs(baseAlumHero, baseW * 0.44, riserH + 0.078, 8, Math.max(0.022, 0.034 * bulk));
-            /* Cast panel break stays on the far mesh; bolt circles come in at mid LOD */
-            addBoltRingSpecs(baseBoltMid, baseW * 0.44, riserH + 0.076, 8, Math.max(0.016, 0.024 * bulk));
+            addBaseBoltRing(baseWashHero, baseBoltHero, baseW * 0.42, riserH + 0.136, 8, Math.max(0.052, 0.064 * bulk));
+            /* Bolt heads sit proud of the plate so the close-up still reads them through the fence. */
+            addBaseBoltRing(baseWashMid, baseBoltMid, baseW * 0.42, riserH + 0.132, 8, Math.max(0.050, 0.062 * bulk));
+            /* The aisle rail covers the lower plate, so a second ring sits on the visible pedestal crown. */
+            addBaseBoltRing(baseWashMid, baseBoltMid, baseW * 0.30, riserH + 0.07 + d1 * 0.46 + 0.034, 6, Math.max(0.046, 0.056 * bulk));
+            addBaseBoltRing(baseWashHero, baseBoltHero, baseW * 0.30, riserH + 0.07 + d1 * 0.46 + 0.038, 6, Math.max(0.046, 0.056 * bulk));
             baseDark.push(
                 { t: 'cyl', sx: baseW * 0.70, sy: 0.022, sz: baseW * 0.70, py: riserH + 0.07 + d1 * 0.18 },
                 { sx: 0.018 * bulk, sy: 0.036 * bulk, sz: 0.014 * bulk, px: baseW * 0.34, py: riserH + 0.07 + d1 * 0.22, pz: baseW * 0.18 },
@@ -10453,7 +10913,43 @@ else boot();
         }
         addMerged(root, baseDark, isCRX ? MAT.alumMach : MAT.slateDark, false, false);
         addMerged(root, baseAlumHero, MAT.alumMach, false, true);
-        addMid(root, baseBoltMid, MAT.alumMach);
+        addMerged(root, baseWashHero, MAT.boltWasher, false, true);
+        addMerged(root, baseBoltHero, MAT.boltHead, false, true);
+        /* Mid bolt ring stays on the line mesh; close-ups were losing the heads inside the plate. */
+        addMerged(root, baseWashMid, MAT.boltWasher, false, false);
+        addMerged(root, baseBoltMid, MAT.boltHead, false, false);
+        /* Pedestal bolts sit proud of the casting, above the aisle rail that hides the baseplate. */
+        if (!isCRX && !opts.inverted && riserH === 0) {
+            const faceWash = [];
+            const faceHeads = [];
+            const head = (isP250 ? 0.108 : 0.072) * Math.max(0.92, bulk);
+            const washer = head * 1.48;
+            /* Camera-facing pedestal bolts, clear of the taper and the dress-pack. */
+            const faceX = baseW * 0.46;
+            const faceY = riserH + 0.07 + d1 * (isP250 ? 0.36 : 0.28);
+            [-0.13, 0, 0.13].forEach((dz) => {
+                faceWash.push({ t: 'cylLow', sx: washer, sy: 0.018, sz: washer, px: faceX, py: faceY, pz: dz, rz: Math.PI / 2 });
+                faceHeads.push({ t: 'hexBolt', sx: head, sy: head * 0.64, sz: head, px: faceX + head * 0.46, py: faceY, pz: dz, rz: Math.PI / 2 });
+            });
+            /* Crown ring sits on the flange, outside the J1 collar, so each hex head stays separate. */
+            const crownY = riserH + 0.07 + d1 * 0.46 + (isP250 ? 0.034 : 0.020);
+            const crownR = baseW * (isP250 ? 0.46 : 0.43);
+            for (let b = 0; b < 8; b++) {
+                const ang = (b / 8) * Math.PI * 2 + Math.PI / 8;
+                const bx = Math.cos(ang) * crownR;
+                const bz = Math.sin(ang) * crownR;
+                faceWash.push({ t: 'cylLow', sx: washer, sy: 0.016, sz: washer, px: bx, py: crownY, pz: bz });
+                faceHeads.push({ t: 'hexBolt', sx: head, sy: head * 0.62, sz: head, px: bx, py: crownY + 0.024, pz: bz, ry: ang });
+            }
+            addMerged(root, faceWash, MAT.boltWasher, false, false);
+            addMerged(root, faceHeads, MAT.boltHead, false, false);
+        }
+        /* J1 wear is the bronze band the close-up can see: outside the base bolts, and again
+           on the slew collar. The darker crown tone was disappearing into the shadowed casting. */
+        addMerged(root, [
+            { t: 'torus', sx: baseW * 1.12, sy: baseW * 1.12, sz: 0.78, py: riserH + 0.108, rx: Math.PI / 2 },
+            { t: 'torus', sx: baseW * 1.22, sy: baseW * 1.22, sz: 0.92, py: riserH + 0.07 + d1 * 0.46 + 0.02, rx: Math.PI / 2 },
+        ], MAT.wearRing, false, false);
 
         /* Subtle wear & grime floor ring under floor-mounted bases (hero LOD) */
         if (!opts.inverted && !isCRX) {
@@ -10496,6 +10992,9 @@ else boot();
         } else {
             /* Machined J1 slew-ring bearing collar */
             j1Dark.push({ t: 'cyl', sx: baseW * 0.74, sy: 0.055, sz: baseW * 0.74, py: d1 * 0.48 });
+            addMerged(j1Pivot, [
+                { t: 'torus', sx: baseW * 1.02, sy: baseW * 1.02, sz: 0.80, py: d1 * 0.48, rx: Math.PI / 2 },
+            ], MAT.wearRing, false, false);
             /* Dark joint gap so the ochre silhouette separates at line distance */
             j1Dark.push({ t: 'cyl', sx: baseW * 0.70, sy: 0.028, sz: baseW * 0.70, py: d1 * 0.46 });
             /* Sculpted chamfered J1 cast turret & forward A1 shoulder clevis cheeks */
@@ -10680,6 +11179,15 @@ else boot();
         }
         addMerged(j2Pivot, j2Paint, paintMat, true, false);
         addMerged(j2Pivot, j2Dark, darkMat, false, false);
+        if (!isCRX) {
+            /* J2 turns about Z, so the wear ring lies in XY and sits on the outer shoulder face. */
+            const wearR = isLRM ? 0.22 : (isP250 ? 0.26 : 0.40 * bulk);
+            const faceZ = isLRM ? 0.08 : (isP250 ? 0.11 : 0.145 * bulk);
+            addMerged(j2Pivot, [
+                { t: 'torus', sx: wearR, sy: wearR, sz: 0.72, pz: faceZ },
+                { t: 'torus', sx: wearR * 0.92, sy: wearR * 0.92, sz: 0.58, py: a2, pz: faceZ * 0.72 },
+            ], MAT.wearRing, false, false);
+        }
         addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
         addMid(j2Pivot, j2BoltMid, MAT.alumMach);
         if (!isCRX && !isM410) {
@@ -10707,9 +11215,9 @@ else boot();
 
         /* Live Multi-Segment Catenary Corrugated Cable Dresspack along J2 Arm with Real Sag, Bow & Twist! */
         let dressFlex = null;
-        if (!isCRX && !isP250) {
+        if (!isCRX) {
             dressFlex = new THREE.Group();
-            const dR = isLRM ? 0.052 : 0.118 * bulk;
+            const dR = isLRM ? 0.052 : (isP250 ? 0.062 : 0.118 * bulk);
             const dX = isLRM ? -0.072 : -0.142 * bulk;
             const dZ = isLRM ? 0.046 : 0.104 * bulk;
             const catSpecs = [];
@@ -10921,6 +11429,14 @@ else boot();
         }
         addMerged(j3Pivot, j3Paint, paintMat, true, false);
         addMerged(j3Pivot, j3Dark, darkMat, false, false);
+        if (!isCRX) {
+            /* J3 turns about Z. The ring wraps the elbow and stands off the casting face. */
+            const wearR = isLRM ? 0.20 : (isP250 ? 0.24 : 0.36 * bulk);
+            const faceZ = isLRM ? 0.07 : (isP250 ? 0.10 : 0.19 * bulk);
+            addMerged(j3Pivot, [
+                { t: 'torus', sx: wearR, sy: wearR, sz: 0.68, pz: faceZ },
+            ], MAT.wearRing, false, false);
+        }
         addMerged(j3Pivot, j3AlumHero, MAT.alumMach, false, true);
         addMid(j3Pivot, j3BoltMid, MAT.alumMach);
         addMid(j3Pivot, j3DressMid, MAT.bellows);
@@ -10960,6 +11476,13 @@ else boot();
         }
         addMerged(j4Pivot, j4Paint, paintMat, true, false);
         addMerged(j4Pivot, j4Dark, darkMat, false, false);
+        if (!isCRX) {
+            /* J4 rolls about Y, so this ring stays horizontal and clears the forearm collar. */
+            const wearR = isLRM ? 0.18 : (isP250 ? 0.20 : 0.30 * bulk);
+            addMerged(j4Pivot, [
+                { t: 'torus', sx: wearR, sy: wearR, sz: 0.62, py: 0.03, rx: Math.PI / 2 },
+            ], MAT.wearRing, false, false);
+        }
         const j4BelM = addMerged(j4Pivot, j4BellowsHero, MAT.bellows, false, true);
         if (j4BelM) bellowsParts.push({ mesh: j4BelM, axis: 5 });
 
@@ -11004,6 +11527,14 @@ else boot();
         if (!isCRX) j5Dark.push({ t: 'cyl', sx: isLRM ? 0.078 : 0.12 * bulk, sy: 0.02, sz: isLRM ? 0.078 : 0.12 * bulk, py: 0.01 });
         addMerged(j5Pivot, j5Paint, paintMat, true, false);
         addMerged(j5Pivot, j5Dark, darkMat, false, false);
+        if (!isCRX) {
+            /* J5 pitches about Z. The ring lies in XY on the wrist face. */
+            const wearR = isLRM ? 0.16 : (isP250 ? 0.18 : 0.28 * bulk);
+            const faceZ = isLRM ? 0.06 : (isP250 ? 0.08 : 0.11 * bulk);
+            addMerged(j5Pivot, [
+                { t: 'torus', sx: wearR, sy: wearR, sz: 0.58, pz: faceZ },
+            ], MAT.wearRing, false, false);
+        }
         addMerged(j5Pivot, j5AlumHero, MAT.alumMach, false, true);
         if (j5LedHero.length) addMerged(j5Pivot, j5LedHero, MAT.cobotLed, false, true);
 
@@ -11015,6 +11546,9 @@ else boot();
         /* Detailed Machined Aluminum ISO 9409 Flange (6-bolt ring + dowel pin in hero LOD; 1 merged ATC/flange base!) */
         const flangeR = isR2000 || isM410 ? 0.088 : (isM710 ? 0.064 : (isP250 ? 0.050 : (isCRX ? 0.044 : 0.036)));
         addMerged(j6Pivot, buildIsoFlangeSpecs(flangeR, 0.036), MAT.alumMach, false, true);
+        addMerged(j6Pivot, [
+            { t: 'torus', sx: flangeR * 2.85, sy: flangeR * 2.85, sz: 0.55, py: 0.012, rx: Math.PI / 2 },
+        ], MAT.wearRing, false, false);
 
         const atcMaster = new THREE.Mesh(EOAT_GEOS.atcPlate, MAT.alumMach);
         atcMaster.position.y = 0.024;
@@ -11103,7 +11637,7 @@ else boot();
             pin(cx + 0.74, 1.56, 0.22); pin(cx + 1.50, 1.56, 0.22);
             sb.add('toteBin', { sx: 0.92, sy: 0.10, sz: 0.58, px: cx + 1.12, py: 0.78, pz: 0.92 });
             [0, 1, 2].forEach((k) => {
-                const stacked = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
+                const stacked = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelOil);
                 stacked.scale.set(0.96, 0.96, 0.96);
                 stacked.rotation.set(0, 0, 0);
                 stacked.position.set(cx + 1.12, 0.832 + k * 0.055, 0.92);
@@ -11115,7 +11649,7 @@ else boot();
                 sb.add('archSteel', { sx: 0.06, sy: 1.35, sz: 0.06, px: cx + dx, py: 0.68, pz: 1.22 });
             });
             sb.add('fixtureMatte', { sx: 0.42, sy: 0.04, sz: 0.52, px: cx - 1.18, py: 1.30, pz: 1.22 });
-            const dockBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
+            const dockBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelOil);
             dockBlank.scale.set(0.82, 0.82, 0.82);
             dockBlank.position.set(cx - 1.18, 1.322, 1.22);
             dockBlank.rotation.set(0, 0, 0);
@@ -11289,6 +11823,8 @@ else boot();
         cellFlowDoor = null;
         cellFlowHood = null;
         cellFlowFender = null;
+        cellFlowFilm = null;
+        cellFlowOil = null;
         cellFlowHoles = null;
         cellFlowHoleDoor = null;
         cellFlowHoleHood = null;
@@ -11298,11 +11834,14 @@ else boot();
         rearPanelInst = null;
         hazeInst = null;
         beltMesh = null;
+        beltSkin = null;
         beltCleatInst = null;
         beltCleatX = [];
         stopInst = null;
+        stopCapInst = null;
         cellFlowPack = null;
         locatorInst = null;
+        robotAoInst = null;
         stackWashInst = null;
         wetSheenInst = null;
         robotSheenInst = null;
@@ -11347,7 +11886,8 @@ else boot();
             const rx = -railLen * 0.5 + 0.35 + r * rollerPitch;
             rollerMatrices.push(rx);
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), Math.PI / 2);
-            _m4.compose(_v3.set(rx, CONV_Y - 0.01, CONV_Z), _q, _s.set(0.065, 0.88, 0.065));
+            /* Tops sit under the belt; ends stand past the side rail so rotation stays visible. */
+            _m4.compose(_v3.set(rx, CONV_Y - 0.046, CONV_Z), _q, _s.set(0.092, 1.52, 0.092));
             rollerInst.setMatrixAt(r, _m4);
         }
         rollerInst.instanceMatrix.needsUpdate = true;
@@ -11357,6 +11897,12 @@ else boot();
         beltMesh.position.set(0, CONV_Y + 0.002, CONV_Z);
         beltMesh.receiveShadow = true;
         worldGroup.add(beltMesh);
+        beltSkin = new THREE.Mesh(GEO.plane, MAT.beltRubber);
+        beltSkin.rotation.x = -Math.PI / 2;
+        beltSkin.scale.set(railLen - 0.42, 0.98, 1);
+        beltSkin.position.set(0, CONV_Y + 0.017, CONV_Z);
+        beltSkin.receiveShadow = true;
+        worldGroup.add(beltSkin);
         const cleatPitch = 0.52;
         const cleatCount = Math.max(8, Math.floor((railLen - 0.6) / cleatPitch));
         beltCleatInst = new THREE.InstancedMesh(GEO.box, MAT.slateDark, cleatCount);
@@ -11371,18 +11917,27 @@ else boot();
         }
         beltCleatInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(beltCleatInst);
-        stopInst = new THREE.InstancedMesh(GEO.box, MAT.stopSteel, n);
+        stopInst = new THREE.InstancedMesh(GEO.box, MAT.stopPost, n);
         stopInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         stopInst.frustumCulled = false;
         worldGroup.add(stopInst);
+        stopCapInst = new THREE.InstancedMesh(GEO.box, MAT.stopSteel, n);
+        stopCapInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        stopCapInst.frustumCulled = false;
+        worldGroup.add(stopCapInst);
 
         /* 2. Architectural Cutaway Bay: Rear Structural Spine Columns, Cantilevered Trusses, LED High-Bay Luminaires, Galvanized Cable Tray & Spiral Exhaust Trunk */
         const bayCount = Math.ceil(n / 2) + 1;
         for (let b = 0; b < bayCount; b++) {
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
-            sb.add('archSteel', { sx: 0.24, sy: 6.2, sz: 0.24, px: bx, py: 3.1, pz: -5.0 });
+            sb.add('archSteel', { sx: 0.28, sy: 6.2, sz: 0.28, px: bx, py: 3.1, pz: -5.0 });
+            sb.add('slate',     { sx: 0.42, sy: 0.16, sz: 0.42, px: bx, py: 0.08, pz: -5.0 });
             sb.add('archBeam',  { sx: 0.16, sy: 0.22, sz: 7.8, px: bx, py: 6.08, pz: -1.2 });
             sb.add('archSteel', { sx: 0.12, sy: 1.45, sz: 0.12, px: bx, py: 5.42, pz: -4.32, rx: 0.72 });
+            /* Ceiling truss web so the rear bay reads as structure, not a blank wall */
+            sb.add('archBeam',  { sx: 0.12, sy: 0.12, sz: 2.6, px: bx, py: 5.72, pz: -3.7, rx: 0.42 });
+            sb.add('archBeam',  { sx: 0.11, sy: 0.11, sz: 1.8, px: bx, py: 5.55, pz: -4.55, rx: -0.55 });
+            sb.add('archSteel', { sx: 0.08, sy: 0.08, sz: 2.2, px: bx, py: 5.28, pz: -3.85, rx: 0.18 });
             /* High-Bay Linear 5600K LED Luminaire Fixtures suspended cleanly under roof trusses */
             [-2.4, 1.2].forEach(lz => {
                 sb.add('slateDark',  { sx: 1.55, sy: 0.09, sz: 0.28, px: bx, py: 5.92, pz: lz });
@@ -11410,20 +11965,37 @@ else boot();
         [-4.55, 2.25].forEach(rz => {
             sb.add('archBeam', { sx: totalLen + 4, sy: 0.18, sz: 0.14, py: 5.28, pz: rz });
         });
+        sb.add('archBeam', { sx: totalLen + 3.2, sy: 0.14, sz: 0.14, py: 5.86, pz: -4.55 });
+        sb.add('archBeam', { sx: totalLen + 3.2, sy: 0.12, sz: 0.12, py: 5.48, pz: -4.55 });
+        sb.add('archSteel', { sx: totalLen + 2.8, sy: 0.07, sz: 0.07, py: 5.66, pz: -4.55 });
         /* Floor pools under each high-bay pair, plus haze cards between the far bays */
         const poolInst = new THREE.InstancedMesh(GEO.plane, MAT.lightPool, bayCount * 2);
         let poolI = 0;
         for (let b = 0; b < bayCount; b++) {
             const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
             [-2.4, 1.2].forEach(lz => {
+                const front = lz > 0;
                 _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-                _m4.compose(_v3.set(bx, 0.014, lz), _q, _s.set(3.6, 2.8, 1));
+                /* Front pools sit on the open aisle floor, clear of the guard rail, with a gap before the next bay. */
+                _m4.compose(_v3.set(bx, 0.028, front ? 2.58 : lz), _q, _s.set(front ? 3.05 : 2.55, front ? 1.42 : 1.48, 1));
                 poolInst.setMatrixAt(poolI++, _m4);
             });
         }
         poolInst.instanceMatrix.needsUpdate = true;
-        poolInst.renderOrder = 1;
+        poolInst.frustumCulled = false;
+        poolInst.renderOrder = 5;
         worldGroup.add(poolInst);
+        /* Cell pools sit on the floor each close-up actually shows, under the bay fixture. */
+        const cellPoolInst = new THREE.InstancedMesh(GEO.plane, MAT.lightPool, n);
+        for (let i = 0; i < n; i++) {
+            _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+            _m4.compose(_v3.set(x0 + i * CELL_PITCH, 0.029, 2.22), _q, _s.set(2.15, 1.22, 1));
+            cellPoolInst.setMatrixAt(i, _m4);
+        }
+        cellPoolInst.instanceMatrix.needsUpdate = true;
+        cellPoolInst.frustumCulled = false;
+        cellPoolInst.renderOrder = 5;
+        worldGroup.add(cellPoolInst);
         hazeInst = new THREE.InstancedMesh(GEO.plane, MAT.bayHaze, Math.max(1, bayCount - 1));
         for (let h = 0; h < bayCount - 1; h++) {
             const hx = -lineHalfSpan + 1.2 + h * ((totalLen) / Math.max(1, bayCount - 1));
@@ -11455,11 +12027,7 @@ else boot();
             sb.add('steelDark', { t: 'cylLow', sx: 0.028, sy: 1.55, sz: 0.028, px: hx + 0.18, py: 3.05, pz: aisleTrayZ - 0.02 });
             sb.add('fanucRun', { t: 'cylLow', sx: 0.055, sy: 0.06, sz: 0.055, px: hx + 0.18, py: 2.30, pz: aisleTrayZ - 0.02 });
         }
-        const wallShade = new THREE.Mesh(GEO.plane, MAT.wallShade);
-        wallShade.scale.set(totalLen + 2.4, 1.35, 1);
-        wallShade.position.set(0, 2.55, -5.48);
-        wallShade.renderOrder = 1;
-        worldGroup.add(wallShade);
+        /* Rear wall stays at the restored bay tone. Depth comes from columns, racks, and cabinets. */
 
         /* Suspended Overhead Line Andon Scoreboard (live 1Hz canvas texture) */
         if (!andonBoardTex) {
@@ -11506,6 +12074,42 @@ else boot();
         });
         lifeBatch.flush(detailLodGroup, false);
 
+        /* Aisle kit in the overview crop: parts cart, tote stack, and a marked standing zone */
+        const aisleBatch = createStaticBatch();
+        const cartX = -3.35, cartZ = 2.48;
+        aisleBatch.add('slate',     { sx: 1.22, sy: 0.045, sz: 0.68, px: cartX, py: 0.46, pz: cartZ });
+        aisleBatch.add('alumMach',  { sx: 1.26, sy: 0.02, sz: 0.72, px: cartX, py: 0.49, pz: cartZ });
+        aisleBatch.add('slateDark', { sx: 1.10, sy: 0.03, sz: 0.56, px: cartX, py: 0.20, pz: cartZ });
+        aisleBatch.add('steel',     { sx: 0.035, sy: 0.42, sz: 0.035, px: cartX - 0.54, py: 0.24, pz: cartZ - 0.28 });
+        aisleBatch.add('steel',     { sx: 0.035, sy: 0.42, sz: 0.035, px: cartX + 0.54, py: 0.24, pz: cartZ - 0.28 });
+        aisleBatch.add('steel',     { sx: 0.035, sy: 0.42, sz: 0.035, px: cartX - 0.54, py: 0.24, pz: cartZ + 0.28 });
+        aisleBatch.add('steel',     { sx: 0.035, sy: 0.42, sz: 0.035, px: cartX + 0.54, py: 0.24, pz: cartZ + 0.28 });
+        aisleBatch.add('steel',     { sx: 0.03, sy: 0.62, sz: 0.03, px: cartX - 0.62, py: 0.72, pz: cartZ - 0.22 });
+        aisleBatch.add('steel',     { sx: 0.03, sy: 0.62, sz: 0.03, px: cartX - 0.62, py: 0.72, pz: cartZ + 0.22 });
+        aisleBatch.add('steel',     { sx: 0.03, sy: 0.03, sz: 0.48, px: cartX - 0.62, py: 1.02, pz: cartZ });
+        aisleBatch.add('cable',     { t: 'cylLow', sx: 0.11, sy: 0.06, sz: 0.11, px: cartX - 0.46, py: 0.06, pz: cartZ - 0.28, rz: Math.PI / 2 });
+        aisleBatch.add('cable',     { t: 'cylLow', sx: 0.11, sy: 0.06, sz: 0.11, px: cartX + 0.46, py: 0.06, pz: cartZ - 0.28, rz: Math.PI / 2 });
+        aisleBatch.add('cable',     { t: 'cylLow', sx: 0.11, sy: 0.06, sz: 0.11, px: cartX - 0.46, py: 0.06, pz: cartZ + 0.28, rz: Math.PI / 2 });
+        aisleBatch.add('cable',     { t: 'cylLow', sx: 0.11, sy: 0.06, sz: 0.11, px: cartX + 0.46, py: 0.06, pz: cartZ + 0.28, rz: Math.PI / 2 });
+        aisleBatch.add('panelOil',  { sx: 0.58, sy: 0.016, sz: 0.38, px: cartX + 0.08, py: 0.52, pz: cartZ });
+        aisleBatch.add('panelOil',  { sx: 0.54, sy: 0.016, sz: 0.36, px: cartX + 0.10, py: 0.545, pz: cartZ + 0.02 });
+        aisleBatch.add('panelOil',  { sx: 0.50, sy: 0.016, sz: 0.34, px: cartX + 0.12, py: 0.57, pz: cartZ + 0.03 });
+        const toteX = -1.55, toteZ = 2.42;
+        aisleBatch.add('slateDark', { sx: 0.92, sy: 0.06, sz: 0.64, px: toteX, py: 0.03, pz: toteZ });
+        [[0, 0.18], [0.42, 0.18], [0, 0.44], [0.42, 0.44], [0.20, 0.70], [0.22, 0.96]].forEach(([dx, py], ti) => {
+            aisleBatch.add(ti % 2 ? 'skuC' : 'toteBin', { sx: 0.38, sy: 0.24, sz: 0.30, px: toteX - 0.20 + dx, py, pz: toteZ });
+        });
+        aisleBatch.flush(worldGroup, false);
+        const aisleMark = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({ color: 0xc4a04a, transparent: true, opacity: 0.72, depthWrite: false }));
+        aisleMark.rotation.x = -Math.PI / 2;
+        aisleMark.scale.set(2.4, 0.08, 1);
+        aisleMark.position.set(-2.4, 0.014, 2.36);
+        worldGroup.add(aisleMark);
+        const aisleMarkB = aisleMark.clone();
+        aisleMarkB.scale.set(0.08, 1.15, 1);
+        aisleMarkB.position.set(-2.55, 0.014, 2.62);
+        worldGroup.add(aisleMarkB);
+
         /* 5-Ton Overhead Bridge Crane */
         craneGroup = new THREE.Group();
         craneGroup.position.set(0, 5.52, -1.15);
@@ -11520,6 +12124,8 @@ else boot();
 
         /* 3. Instanced Contact Shadows & Perimeter Light Curtains + Guard Posts */
         const aoInst = new THREE.InstancedMesh(GEO.plane, MAT.ao, n * 8);
+        robotAoInst = aoInst;
+        aoInst.frustumCulled = false;
         const lightCurtainInst = new THREE.InstancedMesh(GEO.box, MAT.hazard, (n + 1) * 2);
         let aoi = 0, lci = 0;
 
@@ -11530,11 +12136,25 @@ else boot();
                 sb.add('tslot',     { sx: 0.094, sy: 1.96, sz: 0.094, px, py: 0.98, pz });
                 sb.add('slateDark', { sx: 0.14,  sy: 0.035, sz: 0.14, px, py: 0.018, pz });
                 sb.add('alumMach',  { sx: 0.09, sy: 0.028, sz: 0.09, px, py: 1.97, pz });
+                /* Edge wear and a rubbed highlight so the post reads as used extrusion */
+                if (pz > 1) {
+                    sb.add('edgeWear',  { sx: 0.028, sy: 0.70, sz: 0.012, px: px + 0.040, py: 0.78, pz: pz + 0.056 });
+                    sb.add('edgeWear',  { sx: 0.074, sy: 0.026, sz: 0.012, px: px + 0.002, py: 0.34, pz: pz + 0.056 });
+                    sb.add('edgeWear',  { sx: 0.066, sy: 0.022, sz: 0.012, px: px - 0.004, py: 1.18, pz: pz + 0.056 });
+                    sb.add('edgeScuff', { sx: 0.012, sy: 0.92, sz: 0.008, px: px - 0.032, py: 1.02, pz: pz + 0.060 });
+                    sb.add('alumMach',  { sx: 0.008, sy: 1.05, sz: 0.006, px: px + 0.030, py: 1.08, pz: pz + 0.058 });
+                    /* Bolt heads on the aisle face of each front post, large enough to read through the pane. */
+                    [0.46, 1.02, 1.56].forEach((by) => {
+                        sb.add('boltWasher', { t: 'cylLow', sx: 0.092, sy: 0.012, sz: 0.092, px: px, py: by, pz: pz + 0.062, rx: Math.PI / 2 });
+                        sb.add('anchorBolt', { t: 'hexBolt', sx: 0.078, sy: 0.046, sz: 0.078, px: px, py: by, pz: pz + 0.086, rx: Math.PI / 2 });
+                    });
+                }
             });
             if (i < n) {
             /* Horizontal T-slot rails tie the posts into extrusion bays */
             [0.38, 1.08, 1.86].forEach(ry => {
                 sb.add('tslot', { sx: CELL_PITCH - 0.10, sy: 0.046, sz: 0.046, px: px + CELL_PITCH * 0.5, py: ry, pz: 1.72 });
+                sb.add('edgeWear', { sx: 0.16, sy: 0.014, sz: 0.010, px: px + 0.42, py: ry + 0.020, pz: 1.752 });
                 sb.add('tslot', { sx: CELL_PITCH - 0.10, sy: 0.046, sz: 0.046, px: px + CELL_PITCH * 0.5, py: ry, pz: -2.15 });
                 sb.add('tslot', { sx: 0.046, sy: 0.046, sz: 1.88, px: px, py: ry, pz: -0.22 });
             });
@@ -11566,12 +12186,13 @@ else boot();
             const spec = stationCellSpec(prog, i);
 
             /* Contact shadows under robot, controller cabinet, and jig */
+            const robotAoIndex = aoi;
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, ROB_Z), _q, _s.set(2.35, 2.35, 1));
+            _m4.compose(_v3.set(cx, 0.006, spec.rtu === 'overhead' ? 0.12 : ROB_Z + 0.46), _q, _s.set(3.15, 2.55, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.52, 1.28, 1));
+            _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.68, 1.42, 1));
             aoInst.setMatrixAt(aoi++, _m4);
-            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.68, 1.42, 1));
+            _m4.compose(_v3.set(cx, 0.006, CONV_Z), _q, _s.set(1.92, 1.58, 1));
             aoInst.setMatrixAt(aoi++, _m4);
             const companionAoIndex = aoi;
             _m4.compose(_v3.set(cx, 0.004, ROB_Z), _q, _s.set(0.001, 0.001, 1));
@@ -11647,7 +12268,7 @@ else boot();
                 });
                 [0.45, 1.05, 1.65].forEach(ry => {
                     sb.add('steelDark', { sx: 0.86, sy: 0.04, sz: 0.74, px: cx - 0.95, py: ry, pz: -3.30 });
-                    const rackBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
+                    const rackBlank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelOil);
                     rackBlank.scale.set(0.90, 0.90, 0.90);
                     rackBlank.rotation.set(0, 0, 0);
                     rackBlank.position.set(cx - 0.95, ry + 0.026, -3.30);
@@ -11656,7 +12277,7 @@ else boot();
                     worldGroup.add(rackBlank);
                 });
                 /* Live advancing blank traveling down infeed conveyor */
-                const blank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
+                const blank = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelOil);
                 blank.scale.set(0.88, 0.88, 0.88);
                 blank.rotation.set(0, 0, 0);
                 blank.position.set(cx + 0.95, 0.776, -3.4);
@@ -11670,13 +12291,13 @@ else boot();
                 });
                 [0.55, 1.35, 2.15, 2.95].forEach(ry => {
                     sb.add('steelDark', { sx: 2.66, sy: 0.05, sz: 0.84, px: cx - 0.15, py: ry, pz: -3.45 });
-                    const rackDoor = new THREE.Mesh(PANEL_DOOR_GEO, MAT.panelSteel);
+                    const rackDoor = new THREE.Mesh(PANEL_DOOR_GEO, MAT.panelOil);
                     rackDoor.scale.set(0.82, 0.82, 0.82);
                     rackDoor.rotation.set(0, 0, 0);
                     rackDoor.position.set(cx - 0.80, ry + 0.026, -3.45);
                     rackDoor.castShadow = true;
                     worldGroup.add(rackDoor);
-                    const rackBlankB = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelSteel);
+                    const rackBlankB = new THREE.Mesh(STAMPED_BLANK_GEO, MAT.panelOil);
                     rackBlankB.scale.set(0.86, 0.86, 0.86);
                     rackBlankB.rotation.set(0, 0, 0);
                     rackBlankB.position.set(cx + 0.50, ry + 0.026, -3.45);
@@ -11774,7 +12395,14 @@ else boot();
                 infeedParts.push({ mesh: trayP, x: cx - 1.15, z0: -3.70, z1: -2.05, speed: 0.55 });
             } else if (spec.booth) {
                 /* ST07 PAINT: Raised architectural cutaway downdraft cleanroom canopy + dual-drum ATEX supply manifold */
-                sbCap.add('cleanGlass', { sx: 2.86, sy: 0.92, sz: 0.04, px: cx, py: 0.54, pz: 1.48 });
+                sbCap.add('cleanGlass', { sx: 2.72, sy: 1.88, sz: 0.012, px: cx, py: 1.12, pz: 1.48 });
+                sbCap.add('alumMach', { sx: 2.86, sy: 0.028, sz: 0.028, px: cx, py: 2.04, pz: 1.50 });
+                sbCap.add('alumMach', { sx: 2.86, sy: 0.028, sz: 0.028, px: cx, py: 0.20, pz: 1.50 });
+                sbCap.add('alumMach', { sx: 0.028, sy: 1.88, sz: 0.028, px: cx - 1.40, py: 1.12, pz: 1.50 });
+                sbCap.add('alumMach', { sx: 0.028, sy: 1.88, sz: 0.028, px: cx + 1.40, py: 1.12, pz: 1.50 });
+                /* Thin pane reflection on the camera side of the booth glass and the guard. */
+                sbCap.add('boothStreak', { t: 'plane', sx: 2.15, sy: 0.092, sz: 1, px: cx - 0.04, py: 1.46, pz: 1.79, rz: -0.16, uvFull: true });
+                sbCap.add('boothStreak', { t: 'plane', sx: 1.36, sy: 0.058, sz: 1, px: cx + 0.18, py: 1.18, pz: 1.79, rz: 0.12, uvFull: true });
                 sbCap.add('slateDark',  { sx: 2.94, sy: 0.26, sz: 2.55, px: cx, py: 3.44, pz: -0.15 });
                 sbCap.add('steel',      { t: 'cyl', sx: 0.24, sy: 1.65, sz: 0.24, px: cx, py: 4.10, pz: -1.65, rx: 1.25 });
                 /* Dual pressurized adhesive/primer supply drums behind cell */
@@ -11960,23 +12588,56 @@ else boot();
             sb.add('guardPoly', { sx: 0.072, sy: 0.70, sz: 1.55, px: cx - CELL_PITCH * 0.48, py: 0.56, pz: 0.72 });
             sb.add('tslot', { sx: CELL_PITCH - 0.10, sy: 0.078, sz: 0.078, px: cx, py: 0.18, pz: 1.72 });
             sb.add('tslot', { sx: 0.092, sy: 1.70, sz: 0.092, px: cx - CELL_PITCH * 0.48, py: 0.90, pz: 1.72 });
-            sb.add('guardReflect', { sx: CELL_PITCH - 0.46, sy: 0.50, sz: 0.008, px: cx, py: 0.54, pz: 1.688 });
-            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.018, sz: 0.02, px: cx, py: 0.84, pz: 1.71 });
+            /* Narrow highlight streaks, not a second milky pane */
+            sb.add('glassStreak', { sx: CELL_PITCH - 0.56, sy: 0.028, sz: 0.005, px: cx, py: 0.78, pz: 1.692, uvFull: true });
+            sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.022, sz: 0.024, px: cx, py: 0.84, pz: 1.71 });
             sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.018, sz: 0.02, px: cx, py: 0.22, pz: 1.71 });
+            sb.add('latchWorn', { sx: CELL_PITCH - 0.28, sy: 0.040, sz: 0.016, px: cx, py: 0.200, pz: 1.754 });
+            sb.add('latchWorn', { sx: 0.032, sy: 0.52, sz: 0.016, px: cx - CELL_PITCH * 0.46, py: 0.54, pz: 1.754 });
             /* Upper poly band: bright rails, dusted pane, and a faint interior reflection */
-            sb.add('guardReflect', { sx: CELL_PITCH - 0.48, sy: 0.48, sz: 0.008, px: cx, py: 1.46, pz: 1.672 });
+            sb.add('glassStreak', { sx: CELL_PITCH - 0.60, sy: 0.024, sz: 0.005, px: cx, py: 1.70, pz: 1.676, uvFull: true });
             sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.028, sz: 0.032, px: cx, py: 1.78, pz: 1.70 });
             sb.add('alumMach', { sx: CELL_PITCH - 0.26, sy: 0.016, sz: 0.018, px: cx, py: 1.14, pz: 1.70 });
             sb.add('alumMach', { sx: 0.016, sy: 0.62, sz: 0.018, px: cx - (CELL_PITCH - 0.30) * 0.5, py: 1.46, pz: 1.70 });
             sb.add('alumMach', { sx: 0.016, sy: 0.62, sz: 0.018, px: cx + (CELL_PITCH - 0.30) * 0.5, py: 1.46, pz: 1.70 });
+            sb.add('latchWorn', { sx: CELL_PITCH - 0.34, sy: 0.034, sz: 0.014, px: cx + 0.04, py: 1.142, pz: 1.730 });
+            /* Bolt heads at the guard corners so the frame reads through the enclosure */
+            [-1, 1].forEach((sxn) => {
+                [0.28, 0.78, 1.22, 1.70].forEach((by) => {
+                    sb.add('alumMach', { t: 'cylLow', sx: 0.078, sy: 0.014, sz: 0.078, px: cx + sxn * (CELL_PITCH * 0.5 - 0.16), py: by, pz: 1.778, rx: Math.PI / 2 });
+                    sb.add('anchorBolt', { t: 'hexBolt', sx: 0.084, sy: 0.042, sz: 0.084, px: cx + sxn * (CELL_PITCH * 0.5 - 0.16), py: by, pz: 1.812, rx: Math.PI / 2 });
+                    sb.add('slateDark', { t: 'cylLow', sx: 0.028, sy: 0.010, sz: 0.028, px: cx + sxn * (CELL_PITCH * 0.5 - 0.16), py: by, pz: 1.832, rx: Math.PI / 2 });
+                });
+            });
+            /* Teach pendant hung on the aisle fence, with a short cable drop */
+            const pendX = cx + 1.18;
+            sb.add('slateDark', { sx: 0.20, sy: 0.28, sz: 0.05, px: pendX, py: 1.10, pz: 1.82, rx: -0.18 });
+            sb.add('teachScreen', { sx: 0.15, sy: 0.12, sz: 0.014, px: pendX, py: 1.14, pz: 1.852, rx: -0.18 });
+            sb.add('fanucRun', { t: 'cylLow', sx: 0.032, sy: 0.02, sz: 0.032, px: pendX + 0.07, py: 1.22, pz: 1.86 });
+            sb.add('cable', { t: 'cylLow', sx: 0.018, sy: 0.32, sz: 0.018, px: pendX, py: 0.86, pz: 1.81 });
+            sb.add('cable', { t: 'cylLow', sx: 0.016, sy: 0.24, sz: 0.016, px: pendX - 0.04, py: 0.62, pz: 1.80, rz: 0.35 });
 
-            /* Rear depth: dark rack and a machine silhouette behind the cabinet */
-            sb.add('archSteel', { sx: 0.07, sy: 2.15, sz: 0.07, px: cx - 1.15, py: 1.08, pz: -4.15 });
-            sb.add('archSteel', { sx: 0.07, sy: 2.15, sz: 0.07, px: cx + 1.15, py: 1.08, pz: -4.15 });
-            sb.add('slateDark', { sx: 2.35, sy: 0.05, sz: 0.42, px: cx, py: 0.72, pz: -4.15 });
-            sb.add('slateDark', { sx: 2.35, sy: 0.05, sz: 0.42, px: cx, py: 1.38, pz: -4.15 });
-            sb.add('slate', { sx: 0.72, sy: 0.85, sz: 0.38, px: cx + 0.55, py: 0.48, pz: -4.35 });
-            sb.add('cabinet', { sx: 0.46, sy: 0.55, sz: 0.32, px: cx - 0.62, py: 1.72, pz: -4.28 });
+            /* Rear depth: racks and a second cabinet row, kept at the bay brightness */
+            sb.add('archSteel', { sx: 0.07, sy: 2.35, sz: 0.07, px: cx - 1.15, py: 1.18, pz: -4.15 });
+            sb.add('archSteel', { sx: 0.07, sy: 2.35, sz: 0.07, px: cx + 1.15, py: 1.18, pz: -4.15 });
+            sb.add('slate', { sx: 2.35, sy: 0.045, sz: 0.42, px: cx, py: 0.72, pz: -4.15 });
+            sb.add('slate', { sx: 2.35, sy: 0.045, sz: 0.42, px: cx, py: 1.38, pz: -4.15 });
+            sb.add('slate', { sx: 2.35, sy: 0.045, sz: 0.42, px: cx, py: 2.02, pz: -4.15 });
+            sb.add('cabinet', { sx: 0.72, sy: 0.85, sz: 0.38, px: cx + 0.55, py: 0.48, pz: -4.35 });
+            sb.add('toteBin', { sx: 0.28, sy: 0.18, sz: 0.22, px: cx - 0.55, py: 0.86, pz: -4.12 });
+            sb.add('toteBin', { sx: 0.28, sy: 0.18, sz: 0.22, px: cx - 0.22, py: 0.86, pz: -4.12 });
+            sb.add('cabinet', { sx: 0.62, sy: 1.55, sz: 0.42, px: cx + 0.95, py: 0.80, pz: -3.78 });
+            sb.add('slateDark', { sx: 0.64, sy: 0.04, sz: 0.44, px: cx + 0.15, py: 1.27, pz: -3.72 });
+            sb.add('cabVent', { sx: 0.28, sy: 0.08, sz: 0.02, px: cx + 0.15, py: 1.08, pz: -3.50 });
+            /* Distant rack against the columns */
+            sb.add('archSteel', { sx: 0.08, sy: 3.15, sz: 0.08, px: cx - 1.28, py: 1.58, pz: -4.78 });
+            sb.add('archSteel', { sx: 0.08, sy: 3.15, sz: 0.08, px: cx + 1.28, py: 1.58, pz: -4.78 });
+            sb.add('galv', { sx: 2.62, sy: 0.055, sz: 0.40, px: cx, py: 0.92, pz: -4.78 });
+            sb.add('galv', { sx: 2.62, sy: 0.055, sz: 0.40, px: cx, py: 1.62, pz: -4.78 });
+            sb.add('galv', { sx: 2.62, sy: 0.055, sz: 0.40, px: cx, py: 2.28, pz: -4.78 });
+            sb.add('cabinet', { sx: 0.58, sy: 1.42, sz: 0.40, px: cx - 0.85, py: 0.74, pz: -3.62 });
+            sb.add('toteBin', { sx: 0.32, sy: 0.20, sz: 0.24, px: cx - 0.7, py: 1.06, pz: -4.76 });
+            sb.add('skuC', { sx: 0.30, sy: 0.18, sz: 0.22, px: cx + 0.35, py: 1.75, pz: -4.76 });
 
             /* Floor-painted station bay stencil */
             const stnCode = st.rel ? st.rel.stnId : ('ST' + B.pad(i + 1, 2));
@@ -12015,11 +12676,11 @@ else boot();
             labelsHost.appendChild(lbl);
 
             /* World-Space Volumetric Laser/Plasma/Galvo Beam & Molten Cut Kerf Spot on BIW Chassis */
-            let worldBeam = null, worldHalo = null, worldKerf = null, worldPlume = null, cellGlow = null;
+            let worldBeam = null, worldHalo = null, worldKerf = null, worldPlume = null, cellGlow = null, paintCone = null, laserFume = null;
             if (prog === 'WELD') {
                 cellGlow = new THREE.Mesh(GEO.sphere, MAT.cellWeld);
-                cellGlow.position.set(cx + 0.38, 1.12, 1.28);
-                cellGlow.scale.set(0.14, 0.08, 0.14);
+                cellGlow.position.set(cx + 0.38, 1.18, 1.28);
+                cellGlow.scale.set(0.07, 0.05, 0.07);
             } else if (prog === 'LASER') {
                 cellGlow = new THREE.Mesh(GEO.cylLow, MAT.cellLaser);
                 cellGlow.position.set(cx - 0.62, 1.16, 1.26);
@@ -12029,10 +12690,23 @@ else boot();
                 cellGlow.position.set(cx, 1.42, CONV_Z);
                 cellGlow.scale.set(0.08, 0.72, 0.08);
             } else if (prog === 'PAINT') {
-                cellGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0x7d90a2, transparent: true, opacity: 0.86, depthWrite: false }));
-                cellGlow.position.set(cx - 1.06, 1.50, 1.22);
-                cellGlow.scale.set(1.72, 1.22, 1);
+                cellGlow = new THREE.Mesh(GEO.plane, MAT.paintLand);
+                cellGlow.rotation.x = -Math.PI / 2;
+                cellGlow.position.set(cx - 1.06, 1.155, 1.22);
+                cellGlow.scale.set(0.62, 0.40, 1);
                 paintMistWorld = cellGlow;
+                paintCone = new THREE.Group();
+                for (let puff = 0; puff < 8; puff++) {
+                    const t = puff / 7;
+                    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xb9c8d0, transparent: true, opacity: 0.56 + t * 0.22, depthWrite: false, depthTest: false }));
+                    const rad = 0.028 + t * 0.24;
+                    mist.position.set((puff % 2 ? 1 : -1) * rad * 0.52, 1.78 - t * 0.60, 1.22 + ((puff % 3) - 1) * rad * 0.26);
+                    mist.scale.set(0.12 + t * 0.30, 0.14 + t * 0.24, 1);
+                    mist.renderOrder = 8;
+                    paintCone.add(mist);
+                }
+                paintCone.position.set(cx - 1.06, 0, 0);
+                worldGroup.add(paintCone);
             } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
                 cellGlow = new THREE.Mesh(GEO.plane, MAT.cellMetro);
                 cellGlow.position.set(cx, 1.55, 1.22);
@@ -12043,8 +12717,8 @@ else boot();
                 worldGroup.add(cellGlow);
             }
             if (prog === 'PRESS' || prog === 'LASER' || prog === 'WELD') {
-                const bmMat = prog === 'PRESS' ? MAT.plasmaArc : (prog === 'LASER' ? MAT.laserBeam : MAT.galvoBeam);
-                const haloMat = prog === 'PRESS' ? MAT.plasmaHalo : (prog === 'LASER' ? MAT.laserHalo : MAT.galvoHalo);
+                const bmMat = prog === 'PRESS' ? MAT.plasmaArc : (prog === 'LASER' ? MAT.laserBeam : MAT.weldCore);
+                const haloMat = prog === 'PRESS' ? MAT.plasmaHalo : (prog === 'LASER' ? MAT.laserHalo : MAT.weldHalo);
                 worldBeam = new THREE.Mesh(GEO.cylLow, bmMat);
                 worldBeam.visible = false;
                 worldGroup.add(worldBeam);
@@ -12052,12 +12726,31 @@ else boot();
                 worldHalo.visible = false;
                 worldGroup.add(worldHalo);
                 if (prog === 'LASER') {
-                    worldPlume = new THREE.Mesh(GEO.cone, MAT.laserPlume);
+                    worldPlume = new THREE.Mesh(GEO.plane, MAT.laserWisp);
                     worldPlume.visible = false;
-                    worldPlume.renderOrder = 3;
+                    worldPlume.renderOrder = 12;
+                    worldPlume.frustumCulled = false;
                     worldGroup.add(worldPlume);
+                    const fumeRibbon = new THREE.Mesh(GEO.plane, MAT.laserWisp);
+                    fumeRibbon.visible = false;
+                    fumeRibbon.renderOrder = 12;
+                    fumeRibbon.frustumCulled = false;
+                    worldGroup.add(fumeRibbon);
+                    worldPlume.userData.ribbon = fumeRibbon;
+                    laserFume = new THREE.Group();
+                    for (let f = 0; f < 2; f++) {
+                        const wisp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeWispTex(), color: 0xffffff, transparent: true, opacity: 0.90, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
+                        wisp.position.set(0.04 + 0.03 * f, 0.22 + f * 0.28, 0.08);
+                        wisp.scale.set(0.11 + f * 0.02, 0.70 + f * 0.08, 1);
+                        wisp.renderOrder = 12;
+                        wisp.frustumCulled = false;
+                        laserFume.add(wisp);
+                    }
+                    laserFume.visible = false;
+                    worldGroup.add(laserFume);
                 }
-                worldKerf = new THREE.Mesh(GEO.sphere, prog === 'PRESS' ? MAT.plasmaArc : MAT.plasmaKerf);
+                worldKerf = new THREE.Mesh(GEO.sphere, prog === 'PRESS' ? MAT.plasmaArc : (prog === 'WELD' ? MAT.weldHit : (prog === 'LASER' ? MAT.laserHit : MAT.plasmaKerf)));
+                worldKerf.material.depthTest = false;
                 worldKerf.scale.set(0.22, 0.09, 0.22);
                 worldKerf.visible = false;
                 worldGroup.add(worldKerf);
@@ -12071,6 +12764,7 @@ else boot();
                 x: cx,
                 baseY,
                 baseZ,
+                robotAoIndex,
                 robot,
                 companion,
                 turntable,
@@ -12081,6 +12775,8 @@ else boot();
                 worldKerf,
                 worldPlume,
                 cellGlow,
+                paintCone,
+                laserFume,
                 clampL,
                 clampR,
                 atcPocketA,
@@ -12097,10 +12793,10 @@ else boot();
         });
 
         /* Moving blanks shuttle into each cell nest; hidden while a carry robot holds the part. */
-        cellFlowBlank = new THREE.InstancedMesh(STAMPED_BLANK_GEO, MAT.panelSteel, n);
-        cellFlowDoor = new THREE.InstancedMesh(PANEL_DOOR_GEO, MAT.panelSteel, n);
-        cellFlowHood = new THREE.InstancedMesh(PANEL_HOOD_GEO, MAT.panelSteel, n);
-        cellFlowFender = new THREE.InstancedMesh(PANEL_FENDER_GEO, MAT.panelSteel, n);
+        cellFlowBlank = new THREE.InstancedMesh(STAMPED_BLANK_GEO, MAT.panelOil, n);
+        cellFlowDoor = new THREE.InstancedMesh(PANEL_DOOR_GEO, MAT.panelOil, n);
+        cellFlowHood = new THREE.InstancedMesh(PANEL_HOOD_GEO, MAT.panelOil, n);
+        cellFlowFender = new THREE.InstancedMesh(PANEL_FENDER_GEO, MAT.panelOil, n);
         cellFlowBlank.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         cellFlowBlank.frustumCulled = false;
         cellFlowBlank.castShadow = false;
@@ -12112,6 +12808,20 @@ else boot();
         cellFlowHood.frustumCulled = false;
         cellFlowFender.frustumCulled = false;
         worldGroup.add(cellFlowDoor, cellFlowHood, cellFlowFender);
+        /* Conveyor panels are instanced, so the oil film rides as its own instance on the skin. */
+        cellFlowFilm = new THREE.InstancedMesh(GEO.plane, MAT.panelFilm, n);
+        cellFlowFilm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        cellFlowFilm.frustumCulled = false;
+        cellFlowFilm.renderOrder = 2;
+        /* Oil now rides the stamped skin map, so this plane stays hidden and the cut holes stay open. */
+        cellFlowFilm.visible = false;
+        worldGroup.add(cellFlowFilm);
+        cellFlowOil = new THREE.InstancedMesh(GEO.cylLow, MAT.panelSpot, n * 4);
+        cellFlowOil.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        cellFlowOil.frustumCulled = false;
+        cellFlowOil.castShadow = false;
+        cellFlowOil.receiveShadow = true;
+        worldGroup.add(cellFlowOil);
         cellFlowHoles = new THREE.InstancedMesh(HOLE_BLANK_GEO, MAT.panelHole, n);
         cellFlowHoleDoor = new THREE.InstancedMesh(HOLE_DOOR_GEO, MAT.panelHole, n);
         cellFlowHoleHood = new THREE.InstancedMesh(HOLE_HOOD_GEO, MAT.panelHole, n);
@@ -12143,17 +12853,14 @@ else boot();
         worldGroup.add(stackWashInst);
         wetSheenInst = new THREE.InstancedMesh(GEO.plane, MAT.wetSheen, bayCount * 2 + 4);
         let wetI = 0;
-        for (let b = 0; b < bayCount; b++) {
-            const bx = -lineHalfSpan - 1.4 + b * ((totalLen + 2.8) / Math.max(1, bayCount - 1));
-            [-1.6, 1.55].forEach((lz) => {
-                _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-                _m4.compose(_v3.set(bx, 0.016, lz), _q, _s.set(1.45, 5.2, 1));
-                wetSheenInst.setMatrixAt(wetI++, _m4);
-            });
-        }
-        for (let k = 0; k < 4; k++) {
+        const oilCells = stationEntries.filter((ent) => ent.prog === 'PRESS' || ent.prog === 'WELD');
+        oilCells.forEach((ent) => {
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(-lineHalfSpan + 2.2 + k * (totalLen / 3.2), 0.019, 3.05), _q, _s.set(3.8, 3.2, 1));
+            _m4.compose(_v3.set(ent.x + 0.15, 0.019, 2.15), _q, _s.set(2.5, 1.4, 1));
+            wetSheenInst.setMatrixAt(wetI++, _m4);
+        });
+        while (wetI < bayCount * 2 + 4) {
+            _m4.compose(_v3.set(0, -2, 0), _q.identity(), _s.set(0.001, 0.001, 1));
             wetSheenInst.setMatrixAt(wetI++, _m4);
         }
         wetSheenInst.instanceMatrix.needsUpdate = true;
@@ -12162,7 +12869,7 @@ else boot();
         robotSheenInst = new THREE.InstancedMesh(GEO.plane, MAT.robotSheen, n);
         for (let ri = 0; ri < n; ri++) {
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(x0 + ri * CELL_PITCH, 0.020, ROB_Z + 2.55), _q, _s.set(2.45, 5.4, 1));
+            _m4.compose(_v3.set(x0 + ri * CELL_PITCH, -2, ROB_Z), _q, _s.set(0.001, 0.001, 1));
             robotSheenInst.setMatrixAt(ri, _m4);
         }
         robotSheenInst.instanceMatrix.needsUpdate = true;
@@ -12187,8 +12894,42 @@ else boot();
         guardPolyInst.renderOrder = 2;
         worldGroup.add(guardPolyInst);
         aoInst.instanceMatrix.needsUpdate = true;
+        aoInst.renderOrder = 1;
         rearPanelInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(aoInst, rearPanelInst);
+        const convShadow = new THREE.Mesh(GEO.plane, MAT.ao);
+        convShadow.rotation.x = -Math.PI / 2;
+        convShadow.scale.set(totalLen + 1.6, 1.35, 1);
+        convShadow.position.set(0, 0.008, CONV_Z);
+        convShadow.renderOrder = 1;
+        worldGroup.add(convShadow);
+        let oilPress = null, oilWeld = null;
+        stationEntries.forEach((ent) => {
+            if (ent.prog === 'PRESS') oilPress = ent;
+            if (ent.prog === 'WELD') oilWeld = ent;
+        });
+        if (oilPress) floorReflect.material.uniforms.oilA.value.set(oilPress.x + 0.38, 2.34, 0.78);
+        if (oilWeld) floorReflect.material.uniforms.oilB.value.set(oilWeld.x + 1.18, 2.28, 0.70);
+        [oilPress, oilWeld].forEach((ent) => {
+            if (!ent) return;
+            const film = new THREE.Mesh(GEO.plane, MAT.oilFilm);
+            film.rotation.x = -Math.PI / 2;
+            film.scale.set(ent.prog === 'PRESS' ? 1.62 : 1.48, ent.prog === 'PRESS' ? 0.82 : 0.74, 1);
+            /* Both sheens sit on the open aisle slab, clear of the front guard rail. */
+            film.position.set(ent.x + (ent.prog === 'PRESS' ? 0.38 : 1.18), 0.021, ent.prog === 'PRESS' ? 2.34 : 2.28);
+            film.renderOrder = 6;
+            worldGroup.add(film);
+        });
+        const jointBatch = createStaticBatch();
+        for (let jx = -lineHalfSpan - 1.8; jx <= lineHalfSpan + 1.8; jx += 3.6) {
+            jointBatch.add('jointCut', { sx: 0.028, sy: 0.004, sz: 8.6, px: jx, py: 0.006, pz: 0.4 });
+        }
+        [-2.4, 1.2, 2.9].forEach((jz) => {
+            jointBatch.add('jointCut', { sx: lineHalfSpan * 2 + 4.2, sy: 0.004, sz: 0.028, py: 0.006, pz: jz });
+        });
+        jointBatch.add('aislePaint', { sx: lineHalfSpan * 2 + 2.4, sy: 0.004, sz: 0.07, py: 0.008, pz: 2.62 });
+        jointBatch.add('aislePaint', { sx: lineHalfSpan * 2 + 2.4, sy: 0.004, sz: 0.045, py: 0.008, pz: 3.55 });
+        jointBatch.flush(worldGroup, false);
 
         /* 5. Autonomous Mobile Robots (AMRs / AGVs) Gliding Along Front Logistics Highway */
         const amrBodyGeo = mergePrimGeos([
@@ -12261,10 +13002,11 @@ else boot();
     function setPreset(name) {
         if (name !== 'inspect' && inspectTarget) exitRobotInspect(true);
         if (!inspectTarget) {
-            MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
-            MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
+            MAT.guardPoly.opacity = isMobile() ? 0.14 : 0.16;
+            MAT.cleanGlass.opacity = isMobile() ? 0.06 : 0.07;
             MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
-            MAT.guardReflect.opacity = 0.10;
+            MAT.guardReflect.opacity = 0.16;
+            MAT.glassStreak.opacity = 0.94;
         }
         rig.preset = name;
         rig.walkT = 0;
@@ -12380,6 +13122,7 @@ else boot();
         if (guardPolyInst) guardPolyInst.visible = false;
         MAT.guardPoly.opacity = 0.0;
         MAT.guardReflect.opacity = 0.0;
+        MAT.glassStreak.opacity = 0.0;
         MAT.laserGlass.opacity = 0.0;
         MAT.cleanGlass.opacity = 0.0;
         if (labelsHost) labelsHost.style.display = 'none';
@@ -12391,10 +13134,11 @@ else boot();
         if (enclosureCapGroup) enclosureCapGroup.visible = true;
         if (rearPanelInst) rearPanelInst.visible = true;
         if (guardPolyInst) guardPolyInst.visible = true;
-        MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
-        MAT.guardReflect.opacity = 0.10;
+        MAT.guardPoly.opacity = isMobile() ? 0.14 : 0.16;
+        MAT.guardReflect.opacity = 0.16;
+        MAT.glassStreak.opacity = 0.94;
         MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
-        MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
+        MAT.cleanGlass.opacity = isMobile() ? 0.06 : 0.07;
         if (labelsHost) labelsHost.style.display = '';
         if (btnInspectRobot) { btnInspectRobot.classList.remove('is-on'); btnInspectRobot.setAttribute('aria-pressed', 'false'); }
         if (specCard) specCard.classList.remove('is-open');
@@ -12446,8 +13190,8 @@ else boot();
         if (!entry) return;
         if (inspectTarget) exitRobotInspect(true);
         else {
-            MAT.guardPoly.opacity = isMobile() ? 0.46 : 0.52;
-            MAT.cleanGlass.opacity = isMobile() ? 0.18 : 0.22;
+            MAT.guardPoly.opacity = isMobile() ? 0.14 : 0.16;
+            MAT.cleanGlass.opacity = isMobile() ? 0.06 : 0.07;
             MAT.laserGlass.opacity = isMobile() ? 0.20 : 0.24;
         }
         rig.autoOrbit = false;
@@ -12456,10 +13200,12 @@ else boot();
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === 'closeup'));
         B.setInspectCell(entry.roomN, false);
         /* Guarding keeps its tint and frame thickness, and the cell stays readable in the bay light. */
-        MAT.guardPoly.opacity = isMobile() ? 0.28 : 0.32;
-        MAT.cleanGlass.opacity = isMobile() ? 0.16 : 0.18;
+        MAT.guardPoly.opacity = isMobile() ? 0.09 : 0.11;
+        MAT.cleanGlass.opacity = isMobile() ? 0.04 : 0.05;
         MAT.laserGlass.opacity = isMobile() ? 0.18 : 0.20;
-        MAT.guardReflect.opacity = 0.08;
+        MAT.guardReflect.opacity = 0.18;
+        MAT.glassStreak.opacity = 0.96;
+        if (MAT.boothStreak) MAT.boothStreak.opacity = 1;
         if (MAT.guardPoly.envMapIntensity !== undefined) MAT.guardPoly.envMapIntensity = 1.2;
         if (MAT.cleanGlass.envMapIntensity !== undefined) MAT.cleanGlass.envMapIntensity = 1.0;
         if (MAT.laserGlass.envMapIntensity !== undefined) MAT.laserGlass.envMapIntensity = 1.0;
@@ -12472,20 +13218,20 @@ else boot();
             closeCam.set(closeTgt.x + 0.96, 3.38, 5.12);
         }
         if (entry.prog === 'PAINT') {
-            closeTgt.set(entry.x - 0.72, 1.38, 0.78);
-            closeCam.set(closeTgt.x + 0.62, 3.22, 4.86);
+            closeTgt.set(entry.x - 0.62, 1.22, 0.62);
+            closeCam.set(closeTgt.x + 0.58, 3.02, 4.62);
         }
         if (entry.prog === 'DOCK') {
-            closeTgt.set(entry.x - 0.15, 1.30, 0.78);
-            closeCam.set(closeTgt.x + 0.55, 3.22, 4.92);
+            closeTgt.set(entry.x - 0.08, 0.82, 0.36);
+            closeCam.set(closeTgt.x + 0.38, 4.48, 4.28);
         }
         if (entry.prog === 'PRESS') {
-            closeTgt.set(entry.x + 0.72, 1.28, 0.58);
-            closeCam.set(closeTgt.x - 0.72, 3.20, 4.88);
+            closeTgt.set(entry.x + 0.42, 0.84, 0.40);
+            closeCam.set(closeTgt.x - 0.48, 4.42, 4.32);
         }
         if (entry.prog === 'WELD') {
-            closeTgt.set(entry.x + 0.12, 1.30, 0.62);
-            closeCam.set(closeTgt.x - 0.64, 3.28, 4.92);
+            closeTgt.set(entry.x + 0.08, 0.78, 0.42);
+            closeCam.set(closeTgt.x - 0.42, 4.55, 4.35);
         }
         rig.dTarget.copy(closeTgt);
         _v3c.subVectors(closeCam, closeTgt);
@@ -12834,12 +13580,16 @@ else boot();
             _spinQ.setFromAxisAngle(_zAxis, rollAng);
             _q.multiply(_spinQ);
             for (let r = 0; r < rollerMatrices.length; r++) {
-                _m4.compose(_v3.set(rollerMatrices[r], CONV_Y - 0.01, CONV_Z), _q, _s.set(0.065, 0.88, 0.065));
+                _m4.compose(_v3.set(rollerMatrices[r], CONV_Y - 0.046, CONV_Z), _q, _s.set(0.092, 1.52, 0.092));
                 rollerInst.setMatrixAt(r, _m4);
             }
             rollerInst.instanceMatrix.needsUpdate = true;
         }
         if (beltMesh) beltMesh.position.x = 0;
+        if (beltSkin && BELT_TEX) {
+            const beltTravel = L.beltPos * (BELT_SPEED / 34);
+            BELT_TEX.offset.x = -beltTravel * 0.42;
+        }
         if (beltCleatInst && beltCleatX.length) {
             const beltTravel = L.beltPos * (BELT_SPEED / 34);
             const shift = beltTravel % 0.52;
@@ -12850,7 +13600,7 @@ else boot();
             beltCleatInst.instanceMatrix.needsUpdate = true;
         }
         if (hazeInst) hazeInst.visible = !(inspectTarget || rig.preset === 'closeup' || rig.radius < 8.2);
-        scene.fog.density = inspectTarget ? 0.0012 : (rig.radius < 8.2 ? 0.004 : 0.028);
+        scene.fog.density = inspectTarget ? 0.0012 : (rig.radius < 8.2 ? 0.004 : 0.0165);
 
         /* 2b. Animate Autonomous Mobile Robots (AMRs) with Smooth S-Curve Accel/Braking & Chassis Pitch-Dip */
         for (let a = 0; a < amrFleet.length; a++) {
@@ -12899,6 +13649,15 @@ else boot();
                 rtuShift = Math.sin(L.sim * 0.78 + i * 1.4) * (sp.rtu === 'overhead' ? 0.68 : 0.72);
             }
             rb.root.position.x = ent.x + rtuShift;
+            /* Contact shadow stays under the base while the 7th axis travels. */
+            if (robotAoInst && typeof ent.robotAoIndex === 'number') {
+                const shadowZ = sp.rtu === 'overhead' ? ent.baseZ : ROB_Z + 0.46;
+                const shadowS = sp.rtu === 'overhead' ? 2.15 : 3.15;
+                _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+                _m4.compose(_v3.set(rb.root.position.x, 0.006, shadowZ), _q, _s.set(shadowS, sp.rtu === 'overhead' ? shadowS : 2.55, 1));
+                robotAoInst.setMatrixAt(ent.robotAoIndex, _m4);
+                robotAoInst.instanceMatrix.needsUpdate = true;
+            }
 
             /* Live Automatic Tool Changer (ATC) Mid-Cycle Swap Choreography */
             let atcSwapping = false;
@@ -12926,6 +13685,17 @@ else boot();
                 rb.j4Pivot.rotation.y = 0;
                 rb.j5Pivot.rotation.z = -0.42;
                 rb.j6Pivot.rotation.y = 0;
+            } else if (rb.inverted && ent.prog === 'LASER') {
+                /* Seed once, then the cut aim tracks from the previous pose. */
+                if (!rb._laserSeeded) {
+                    rb.j1Pivot.rotation.y = 0;
+                    rb.j2Pivot.rotation.z = 0.22;
+                    rb.j3Pivot.rotation.z = 0.48;
+                    rb.j4Pivot.rotation.y = 0;
+                    rb.j5Pivot.rotation.z = -0.42;
+                    rb.j6Pivot.rotation.y = 0;
+                    rb._laserSeeded = true;
+                }
             } else if (rb.inverted) {
                 /* Overhead inverted 7th-axis gantry robot reaches cleanly down over the BIW chassis */
                 rb.j1Pivot.rotation.y = Math.sin(L.sim * 1.35 + i) * 0.34;
@@ -13028,13 +13798,16 @@ else boot();
                     const rad = ent.prog === 'LASER' ? 0.10 : 0.08;
                     ent.cellGlow.scale.set(rad * pulse, tall * pulse, rad * pulse);
                 } else if (ent.prog === 'PAINT') {
-                    const pulse = 0.94 + 0.10 * Math.sin(L.sim * 1.6 + i);
-                    ent.cellGlow.scale.set(1.72 * pulse, 1.22 * pulse, 1);
-                    if (ent.cellGlow.material) ent.cellGlow.material.opacity = 0.88;
-                    ent.cellGlow.position.set(ent.x - 1.06, 1.52 + 0.04 * Math.sin(L.sim * 1.3 + i), 1.22);
+                    const pulse = 0.94 + 0.08 * Math.sin(L.sim * 1.6 + i);
+                    ent.cellGlow.scale.set(0.64 * pulse, 0.42 * pulse, 1);
+                    ent.cellGlow.position.set(ent.x - 1.06, 1.158, 1.22);
                     ent.cellGlow.visible = true;
-                    if ((tel.working || !!(m && m.busy)) && (!isMobile() || rig.radius < 8.2)) {
-                        if (frameCount % 2 === 0) spawnSmoke(ent.x, 1.35, CONV_Z + 0.1, ent.x, 1.95, CONV_Z + 0.05);
+                    if (ent.paintCone) {
+                        ent.paintCone.visible = true;
+                        ent.paintCone.position.set(ent.x - 1.06, 0.012 * Math.sin(L.sim * 1.4 + i), 0);
+                    }
+                    if ((tel.working || !!(m && m.busy)) && rig.radius < 8.2 && frameCount % 10 === 0) {
+                        spawnSmoke(ent.x - 1.02, 1.28, 1.18, ent.x - 0.92, 1.62, 1.05);
                     }
                     if (allowDynLights && !paintLit) {
                         paintLit = true;
@@ -13076,16 +13849,15 @@ else boot();
                     const sqPh = (L.sim * 2.2 + i) % 1;
                     const squeezed = sqPh > 0.22 && sqPh < 0.76;
                     if (actTool.weldJaw) actTool.weldJaw.position.y = squeezed ? 0.20 : 0.15;
-                    const flk = squeezed ? (0.85 + 0.48 * Math.sin(L.sim * 58 + i * 2.1)) : 0.0;
-                    actTool.fxMesh.visible = squeezed;
-                    /* Arc stays a small hot core so the hood, holes, and fixture stay readable. */
-                    actTool.fxMesh.scale.set(0.09 * flk, 0.09 * flk, 0.09 * flk);
+                    /* World core owns the flash; the gun sphere would bloom into a second blob. */
+                    actTool.fxMesh.visible = false;
+                    actTool.fxMesh.scale.set(0.04, 0.04, 0.04);
                 } else if (fxActive && actTool.kind === 'nutrunner') {
                     actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
                 } else if (fxActive && actTool.kind === 'ecobell') {
-                    const puff = 0.96 + 0.22 * Math.sin(L.sim * 6.4 + i);
+                    const puff = 0.96 + 0.10 * Math.sin(L.sim * 6.4 + i);
                     actTool.fxMesh.visible = true;
-                    actTool.fxMesh.scale.set(1.15 * puff, 1.42 * puff, 1.15 * puff);
+                    actTool.fxMesh.scale.setScalar(puff);
                 }
             }
             /* World-Space Volumetric Laser/Plasma/Galvo Beam + Physics Sparks, Rising Extraction Smoke, Cooling Kerf & Dynamic Flash! */
@@ -13095,38 +13867,70 @@ else boot();
                 const beamActive = !tel.down && !tel.dcsHold && (ent.prog === 'LASER' || ent.prog === 'PRESS' || ent.prog === 'WELD')
                     && (!!tel.working || fxActive || nearProcess);
                 ent.worldBeam.visible = beamActive;
-                if (ent.worldHalo) ent.worldHalo.visible = beamActive;
+                if (ent.worldHalo) ent.worldHalo.visible = beamActive && ent.prog !== 'LASER' && ent.prog !== 'WELD';
                 ent.worldKerf.visible = beamActive;
-                if (ent.worldPlume) ent.worldPlume.visible = beamActive;
+                if (ent.worldPlume) {
+                    ent.worldPlume.visible = beamActive && ent.prog === 'LASER';
+                    if (ent.worldPlume.userData.ribbon) ent.worldPlume.userData.ribbon.visible = false;
+                }
+                if (ent.laserFume) ent.laserFume.visible = false;
                 if (beamActive) {
-                    beamSrc.tcpLocal.getWorldPosition(_v3);
                     const nestDx = ent.prog === 'LASER' ? -0.62 : (ent.prog === 'WELD' ? 0.38 : (ent.prog === 'PRESS' ? 1.46 : 1.06));
                     const nestZ = ent.prog === 'DOCK' ? 1.36 : 1.28;
                     const kx = ent.x + nestDx + (ent.prog === 'LASER' ? 0.22 : 0) + Math.sin(L.sim * 2.8 + i * 1.3) * 0.12;
                     const kz = nestZ + Math.cos(L.sim * 2.2 + i * 0.9) * 0.10;
-                    const ky = 1.08;
+                    const ky = ent.prog === 'WELD' ? 1.22 : (ent.prog === 'LASER' ? 1.16 : 1.08);
+                    if (ent.prog === 'LASER') aimOverheadLaser(beamSrc, kx, ky + 0.18, kz);
+                    if (ent.prog === 'LASER') laserNozzleWorld(beamSrc, _v3);
+                    else beamSrc.tcpLocal.getWorldPosition(_v3);
                     _v3b.set(kx, ky, kz);
                     _v3c.subVectors(_v3b, _v3);
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
                     /* Cylinder geo radius is 0.5, so scale is diameter-like */
-                    const worldR = (ent.prog === 'PRESS' ? 0.026 : (ent.prog === 'LASER' ? 0.028 : 0.024)) * flk;
+                    const worldR = ent.prog === 'LASER' ? 0.016 : (ent.prog === 'WELD' ? 0.020 : (0.026 * flk));
                     const beamScale = worldR * 2;
-                    ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, 0.5);
-                    ent.worldBeam.scale.set(beamScale, dist, beamScale);
-                    ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c.normalize());
+                    const beamLen = ent.prog === 'WELD' ? 0.068 : dist;
+                    _v3c.normalize();
+                    if (ent.prog === 'WELD') {
+                        /* Short core sits on the panel contact, not a long bar back toward the gun. */
+                        ent.worldBeam.position.set(kx, ky + 0.016, kz);
+                    } else {
+                        ent.worldBeam.position.copy(_v3).addScaledVector(_v3c, dist * 0.5);
+                    }
+                    ent.worldBeam.scale.set(beamScale, beamLen, beamScale);
+                    if (ent.prog === 'WELD') ent.worldBeam.quaternion.identity();
+                    else ent.worldBeam.quaternion.setFromUnitVectors(_yAxis, _v3c);
+                    ent.worldBeam.renderOrder = 6;
+                    if (ent.prog === 'WELD' || ent.prog === 'LASER') {
+                        ent.worldBeam.material.depthTest = false;
+                        ent.worldBeam.renderOrder = 9;
+                    }
                     if (ent.worldHalo) {
                         ent.worldHalo.position.copy(ent.worldBeam.position);
                         ent.worldHalo.quaternion.copy(ent.worldBeam.quaternion);
-                        ent.worldHalo.scale.set(beamScale * 1.18, dist * 0.96, beamScale * 1.18);
+                        const haloMul = ent.prog === 'LASER' ? 1.35 : (ent.prog === 'WELD' ? 1.55 : 1.18);
+                        ent.worldHalo.scale.set(beamScale * haloMul, beamLen * 0.96, beamScale * haloMul);
                     }
                     ent.worldKerf.position.copy(_v3b);
-                    const kerfW = ent.prog === 'WELD' ? 0.08 : (ent.prog === 'LASER' ? 0.06 : 0.07);
-                    const kerfH = ent.prog === 'WELD' ? 0.04 : (ent.prog === 'LASER' ? 0.03 : 0.035);
+                    if (ent.prog === 'WELD') ent.worldKerf.position.y += 0.004;
+                    const kerfW = ent.prog === 'WELD' ? 0.028 : (ent.prog === 'LASER' ? 0.046 : 0.07);
+                    const kerfH = ent.prog === 'WELD' ? 0.018 : (ent.prog === 'LASER' ? 0.034 : 0.035);
                     ent.worldKerf.scale.set(kerfW * flk, kerfH * flk, kerfW * flk);
+                    ent.worldKerf.renderOrder = 10;
+                    if (ent.prog === 'WELD' || ent.prog === 'LASER') ent.worldKerf.material.depthTest = false;
                     if (ent.worldPlume) {
-                        ent.worldPlume.position.set(kx + 0.02, ky + 0.62, kz - 0.04);
-                        ent.worldPlume.scale.set(0.22 * flk, 1.08 * flk, 0.22 * flk);
+                        /* Short fume rises from the hit, just beside the beam and toward the aisle. */
+                        const plumeH = 0.40 + 0.03 * Math.sin(L.sim * 2.1);
+                        ent.worldPlume.position.set(kx + 0.07, ky + plumeH * 0.46, kz + 0.10);
+                        ent.worldPlume.scale.set(0.30, plumeH, 1);
+                        ent.worldPlume.quaternion.copy(camera.quaternion);
+                        ent.worldPlume.rotation.z += 0.06 * Math.sin(L.sim * 1.7);
+                        ent.worldPlume.renderOrder = 12;
+                        if (ent.cellGlow && ent.prog === 'LASER') {
+                            ent.cellGlow.position.set(kx, ky + 0.01, kz);
+                            ent.cellGlow.scale.set(0.045, 0.03, 0.045);
+                        }
                     }
 
                     /* Dynamic flickering arc point lights bouncing off nearby robot, BIW steel & epoxy floor! */
@@ -13152,15 +13956,22 @@ else boot();
                     const midOverview = rig.radius > 22;
                     const sKind = ent.prog === 'PRESS' ? 1 : 0;
                     if (!farOverview) {
-                        const emitN = midOverview ? 1 : (rig.radius < 8.2 ? 7 : (ent.prog === 'PRESS' ? 4 : 3));
+                        const emitN = midOverview ? 1 : (rig.radius < 8.2 ? (ent.prog === 'WELD' ? 6 : 3) : (ent.prog === 'PRESS' ? 4 : 2));
                         for (let e = 0; e < emitN; e++) {
                             const ang = Math.random() * Math.PI * 2;
                             const spd = 1.4 + Math.random() * 2.6;
-                            spawnSpark(kx, ky + 0.04, kz, Math.cos(ang) * spd, 1.7 + Math.random() * 2.6, Math.sin(ang) * spd, 0.28 + Math.random() * 0.26, sKind);
+                            if (ent.prog === 'WELD') {
+                                spawnSpark(kx, ky + 0.02, kz, Math.cos(ang) * spd * 0.36, -0.85 - Math.random() * 1.15, Math.sin(ang) * spd * 0.36, 0.55 + Math.random() * 0.22, 2);
+                                if (e === 0 || e === 2 || e === 4) spawnWeldDrop(kx, ky + 0.01, kz);
+                            } else if (ent.prog === 'LASER') {
+                                spawnSpark(kx, ky + 0.02, kz, Math.cos(ang) * spd * 0.55, 0.35 + Math.random() * 0.7, Math.sin(ang) * spd * 0.55, 0.16 + Math.random() * 0.12, sKind);
+                            } else {
+                                spawnSpark(kx, ky + 0.04, kz, Math.cos(ang) * spd, 1.7 + Math.random() * 2.6, Math.sin(ang) * spd, 0.28 + Math.random() * 0.26, sKind);
+                            }
                         }
-                        if (frameCount % (midOverview ? 4 : 2) === 0) spawnKerfGlow(kx, ky + 0.01, kz, sKind);
-                        if (!midOverview && frameCount % 3 === (i % 3)) {
-                            spawnSmoke(kx, ky + 0.12, kz, ent.x, ent.prog === 'LASER' ? 3.35 : 3.15, CONV_Z - 0.15);
+                        if (ent.prog !== 'WELD' && ent.prog !== 'LASER' && frameCount % (midOverview ? 4 : 2) === 0) spawnKerfGlow(kx, ky + 0.01, kz, sKind);
+                        if (ent.prog === 'PRESS' && !midOverview && frameCount % 3 === (i % 3)) {
+                            spawnSmoke(kx, ky + 0.12, kz, ent.x, 3.15, CONV_Z - 0.15);
                         }
                     }
                 }
@@ -13259,7 +14070,52 @@ else boot();
                 const uFlow = ((beltTravel / span) + i * 0.27) % 1;
                 const kindNow = panelKindFor(ent.prog);
                 const heroDoor = !!(inspectTarget && ent.prog === 'PRESS' && kindNow === 'door');
-                const xFlow = park ? (ent.x + nestDx) : (ent.x - 1.28 + uFlow * span);
+                const stopX = ent.x + 0.46;
+                let xFlow = park ? (ent.x + nestDx) : (ent.x - 1.28 + uFlow * span);
+                /* Stop lifts as the panel reaches it and stays up long enough to read.
+                   The panel waits level on the belt, then coasts on at belt speed. */
+                let stopRaised = park;
+                if (park || hidden) {
+                    ent.stopHoldUntil = 0;
+                    ent.stopCoast = null;
+                }
+                if (!park && !hidden) {
+                    const pathStart = ent.x - 1.28;
+                    const pathEnd = pathStart + span;
+                    const holdX = stopX - 0.40;
+                    const nowMs = performance.now();
+                    if (pathEnd > stopX - 0.08) {
+                        const uArrive = (holdX - pathStart) / span;
+                        if (ent.stopSeenU != null && uFlow + 0.12 < ent.stopSeenU) ent.stopArmed = true;
+                        if (ent.stopArmed == null) ent.stopArmed = uFlow < uArrive;
+                        ent.stopSeenU = uFlow;
+                        if (ent.stopHoldUntil && nowMs < ent.stopHoldUntil) {
+                            stopRaised = true;
+                            xFlow = holdX;
+                        } else {
+                            if (ent.stopHoldUntil && nowMs >= ent.stopHoldUntil) {
+                                ent.stopHoldUntil = 0;
+                                ent.stopCoast = beltTravel;
+                                ent.stopArmed = false;
+                            }
+                            if (ent.stopCoast != null) {
+                                xFlow = holdX + (beltTravel - ent.stopCoast);
+                                if (xFlow >= pathEnd - 0.02) {
+                                    ent.stopCoast = null;
+                                    ent.stopArmed = true;
+                                    xFlow = pathStart;
+                                }
+                            } else if (ent.stopArmed && uFlow >= uArrive) {
+                                ent.stopHoldUntil = nowMs + 900;
+                                ent.stopArmed = false;
+                                stopRaised = true;
+                                xFlow = holdX;
+                            }
+                        }
+                    } else if (uFlow > 0.70 && uFlow < 0.88) {
+                        stopRaised = true;
+                    }
+                }
                 const yFlow = park ? NEST_SEAT : BELT_SEAT;
                 const zFlow = park ? nestZ : CONV_Z;
                 if (hidden) {
@@ -13284,10 +14140,50 @@ else boot();
                 if (cellFlowHoleDoor) cellFlowHoleDoor.setMatrixAt(i, kind === 'door' && !hidden ? _m4 : hideM);
                 if (cellFlowHoleHood) cellFlowHoleHood.setMatrixAt(i, kind === 'hood' && !hidden ? _m4 : hideM);
                 if (cellFlowHoleFender) cellFlowHoleFender.setMatrixAt(i, kind === 'fender' && !hidden ? _m4 : hideM);
+                if (cellFlowOil) {
+                    const spots = oilSpotsFor(kind);
+                    for (let s = 0; s < 4; s++) {
+                        if (hidden) {
+                            cellFlowOil.setMatrixAt(i * 4 + s, hideM);
+                        } else {
+                            const sp = spots[s];
+                            _q.identity();
+                            _m4.compose(
+                                _v3.set(xFlow + sp[0] * PART_SCALE, yFlow + sp[1] * PART_SCALE, zFlow + sp[2] * PART_SCALE),
+                                _q,
+                                _s.set(sp[3] * PART_SCALE, 0.004 * PART_SCALE, sp[4] * PART_SCALE)
+                            );
+                            cellFlowOil.setMatrixAt(i * 4 + s, _m4);
+                        }
+                    }
+                }
+                if (cellFlowFilm) {
+                    if (hidden) {
+                        cellFlowFilm.setMatrixAt(i, hideM);
+                    } else {
+                        const filmX = kind === 'door' ? 0.54 : (kind === 'hood' ? 0.66 : 0.52);
+                        const filmZ = kind === 'door' ? 0.68 : 0.32;
+                        _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
+                        _m4.compose(
+                            _v3.set(xFlow - 0.03 * PART_SCALE, yFlow + 0.024 * PART_SCALE, zFlow),
+                            _q,
+                            _s.set(filmX * PART_SCALE, filmZ * PART_SCALE, 1)
+                        );
+                        cellFlowFilm.setMatrixAt(i, _m4);
+                        _q.identity();
+                    }
+                }
                 if (stopInst) {
-                    const stopUp = park ? 0.28 : 0.06;
-                    _m4.compose(_v3.set(ent.x + 0.46, CONV_Y + 0.04 + stopUp * 0.5, CONV_Z - 0.40), _q.identity(), _s.set(0.10, 0.08 + stopUp, 0.10));
+                    const stopUp = stopRaised ? 0.86 : 0.12;
+                    const stopH = 0.08 + stopUp;
+                    const stopY = CONV_Y + 0.02 + stopUp * 0.5;
+                    const stopZ = 1.48;
+                    _m4.compose(_v3.set(ent.x + 0.46, stopY, stopZ), _q.identity(), _s.set(0.16, stopH, 0.12));
                     stopInst.setMatrixAt(i, _m4);
+                    if (stopCapInst) {
+                        _m4.compose(_v3.set(ent.x + 0.46, stopY + stopH * 0.5 + 0.016, stopZ), _q.identity(), _s.set(0.24, 0.036, 0.17));
+                        stopCapInst.setMatrixAt(i, _m4);
+                    }
                 }
                 if (ent.prog === 'PACK' && cellFlowPack) {
                     const packHidden = !!(tel.holding);
@@ -13343,11 +14239,14 @@ else boot();
         if (cellFlowDoor) cellFlowDoor.instanceMatrix.needsUpdate = true;
         if (cellFlowHood) cellFlowHood.instanceMatrix.needsUpdate = true;
         if (cellFlowFender) cellFlowFender.instanceMatrix.needsUpdate = true;
+        if (cellFlowFilm) cellFlowFilm.instanceMatrix.needsUpdate = true;
+        if (cellFlowOil) cellFlowOil.instanceMatrix.needsUpdate = true;
         if (cellFlowHoles) cellFlowHoles.instanceMatrix.needsUpdate = true;
         if (cellFlowHoleDoor) cellFlowHoleDoor.instanceMatrix.needsUpdate = true;
         if (cellFlowHoleHood) cellFlowHoleHood.instanceMatrix.needsUpdate = true;
         if (cellFlowHoleFender) cellFlowHoleFender.instanceMatrix.needsUpdate = true;
         if (stopInst) stopInst.instanceMatrix.needsUpdate = true;
+        if (stopCapInst) stopCapInst.instanceMatrix.needsUpdate = true;
         if (locatorInst) locatorInst.instanceMatrix.needsUpdate = true;
         if (stackWashInst && stackWashInst.userData.dirty && stackWashInst.instanceColor) {
             stackWashInst.instanceColor.needsUpdate = true;
@@ -13441,15 +14340,42 @@ else boot();
             _v3b.set(sp.vx, sp.vy, sp.vz);
             if (_v3b.lengthSq() > 0.0004) _q.setFromUnitVectors(_zAxis, _v3b.normalize());
             else _q.identity();
-            _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q, _s.set(szS * 0.34, szS * 0.34, szS * 1.65));
+            if (sp.kind === 2) _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q, _s.set(szS * 0.28, szS * 0.28, szS * 1.85));
+            else _m4.compose(_v3.set(sp.x, sp.y, sp.z), _q, _s.set(szS * 0.34, szS * 0.34, szS * 1.65));
             sparkInst.setMatrixAt(s, _m4);
             if (sp.kind === 1) _cTmp.setRGB(0.42 + 0.28 * lifeFrac, 0.78, 0.88);
-            else _cTmp.setRGB(0.92, 0.48 + 0.22 * lifeFrac, 0.12 + 0.10 * lifeFrac);
+            else _cTmp.setRGB(0.98, 0.86 + 0.10 * lifeFrac, 0.62 + 0.18 * lifeFrac);
             sparkInst.setColorAt(s, _cTmp);
         }
         sparkInst.instanceMatrix.needsUpdate = true;
         if (sparkInst.instanceColor) sparkInst.instanceColor.needsUpdate = true;
         }
+        weldDropInst.visible = !(leanFx && rig.radius > 22);
+        for (let d = 0; d < MAX_WELD_DROPS; d++) {
+            const drop = weldDrops[d];
+            if (!drop.alive || !weldDropInst.visible) {
+                if (drop.alive && !weldDropInst.visible) drop.alive = false;
+                _m4.makeScale(0, 0, 0);
+                weldDropInst.setMatrixAt(d, _m4);
+                continue;
+            }
+            drop.age += clampedDt;
+            if (drop.age >= drop.life || drop.y < 0.78) {
+                drop.alive = false;
+                _m4.makeScale(0, 0, 0);
+                weldDropInst.setMatrixAt(d, _m4);
+                continue;
+            }
+            drop.vy -= 6.4 * clampedDt;
+            drop.x += drop.vx * clampedDt;
+            drop.y += drop.vy * clampedDt;
+            drop.z += drop.vz * clampedDt;
+            const lifeFrac = 1 - drop.age / drop.life;
+            const dropS = (rig.radius < 7.2 ? 0.026 : 0.016) * (0.78 + 0.22 * lifeFrac);
+            _m4.compose(_v3.set(drop.x, drop.y, drop.z), _q.identity(), _s.set(dropS * 0.72, dropS * 1.85, dropS * 0.72));
+            weldDropInst.setMatrixAt(d, _m4);
+        }
+        weldDropInst.instanceMatrix.needsUpdate = true;
 
         if (!leanFx) for (let s = 0; s < MAX_SMOKE; s++) {
             const sm = smokePool[s];
@@ -13492,8 +14418,8 @@ else boot();
             }
             const lifeFrac = 1 - kf.age / kf.life;
             const cool = Math.pow(lifeFrac, 1.6);
-            const sx = 0.10 + cool * 0.08;
-            const sy = 0.02 + cool * 0.03;
+            const sx = kf.kind === 1 ? 0.08 + cool * 0.05 : 0.028 + cool * 0.016;
+            const sy = kf.kind === 1 ? 0.018 + cool * 0.02 : 0.010 + cool * 0.008;
             _m4.compose(_v3.set(kf.x, kf.y, kf.z), _q.identity(), _s.set(sx, sy, sx));
             kerfTrailInst.setMatrixAt(k, _m4);
             if (kf.kind === 1) _cTmp.setRGB(0.45 + 0.5 * cool, 0.75 + 0.2 * cool, 0.95);
@@ -13524,7 +14450,7 @@ else boot();
             if (mobNow && (frameCount % 3 === 1)) renderer.shadowMap.needsUpdate = true;
         }
         const useHq = !mobNow && hqEnabled && USE_PHYS;
-        const closeReflect = !!inspectTarget || rig.preset === 'closeup' || rig.radius < 7.2;
+        const closeReflect = !!inspectTarget;
         floorReflect.visible = !closeReflect;
         if (!closeReflect && (!mobNow || frameCount % 2 === 0)) updateFloorReflection();
         if (useHq) {

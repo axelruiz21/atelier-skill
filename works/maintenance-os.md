@@ -232,7 +232,21 @@ motion, and guarding still read. The close-up glass keeps a slight
 tint and a visible frame while the cell stays readable. A later part
 pass seats every carried and conveyed panel level on the belt, fixture,
 or gripper, with even scale and orientation. Parts on the conveyor
-travel with the belt.
+travel with the belt. A realism pass then clears the paint-booth glass
+so the robot and skid show through, with a thin reflection on the pane.
+Guarding keeps narrow highlights, edge wear, and bolt heads. Each
+ceiling fixture throws its own pool and a contact shadow under the
+robots and conveyors at the same exposure. The slab shows expansion
+joints and aisle wear, with oil sheen and a short reflection only under
+the press and the weld cell. Robots carry cable dress packs, a teach
+pendant on the fence, base bolts, and a wear ring at each joint. Weld
+is a short white core with falling spatter, laser is a tight beam with
+a bright hit and a thin fume wisp, and paint mist lands on the panel.
+Dock and conveyor panels keep formed thickness, flanges, and a slight
+oil film. The belt texture moves, rollers turn, and a part stop lifts
+while the panel stays level on the belt. The rear of the bay keeps
+columns, a ceiling truss, distant racks, and a second row of cabinets.
+The aisle keeps a parts cart, a tote stack, and floor markings.
 
 Surfaces and process detail cover sealed epoxy concrete with expansion
 joints, tire marks, aisle wear and drain grates; brushed/galvanized
@@ -245,8 +259,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`5.21 ms` avg / `10.1 ms` p95** with `186` draw calls after the
-part pass), the 3D scene collapses static machinery into merged
+**`9.37 ms` avg / `17.4 ms` p95** with `255` draw calls after the
+realism pass), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

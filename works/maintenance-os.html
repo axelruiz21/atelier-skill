@@ -8859,30 +8859,32 @@ else boot();
         c.width = 96; c.height = 160;
         const g = c.getContext('2d');
         g.clearRect(0, 0, 96, 160);
-        /* Rising fume: narrow at the hit, softer and wider as it climbs, not a solid tube. */
-        for (let i = 0; i < 36; i++) {
-            const t = i / 35;
-            const y = 152 - t * 138;
-            const x = 48 + Math.sin(t * 3.6) * (1.0 + t * 3.4);
-            const rx = 7.2 + t * 8.5;
-            const ry = 6.4 + t * 4.0;
-            const fade = 1 - t * 0.22;
-            const rim = g.createRadialGradient(x, y, 0.6, x, y, rx);
-            rim.addColorStop(0, 'rgba(48,50,52,' + (0.86 * fade).toFixed(3) + ')');
-            rim.addColorStop(0.7, 'rgba(64,66,68,' + (0.50 * fade).toFixed(3) + ')');
-            rim.addColorStop(1, 'rgba(64,66,68,0)');
-            g.fillStyle = rim;
-            g.beginPath();
-            g.ellipse(x, y, rx, ry, 0.05, 0, Math.PI * 2);
-            g.fill();
-            const core = g.createRadialGradient(x, y, 0.3, x, y, rx * 0.58);
-            core.addColorStop(0, 'rgba(242,240,234,' + (0.98 * fade).toFixed(3) + ')');
-            core.addColorStop(1, 'rgba(214,212,206,0)');
-            g.fillStyle = core;
-            g.beginPath();
-            g.ellipse(x, y, rx * 0.55, ry * 0.62, 0.04, 0, Math.PI * 2);
-            g.fill();
+        /* Thin gray plume: mid gray body, darker edge, rising from the hit and fading at the top. */
+        const pts = [];
+        for (let i = 0; i <= 28; i++) {
+            const t = i / 28;
+            pts.push([48 + Math.sin(t * 3.2) * (0.8 + t * 4.2), 152 - t * 140]);
         }
+        function strokePlume(width, color) {
+            g.strokeStyle = color;
+            g.lineWidth = width;
+            g.lineCap = 'round';
+            g.lineJoin = 'round';
+            g.beginPath();
+            g.moveTo(pts[0][0], pts[0][1]);
+            for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+            g.stroke();
+        }
+        strokePlume(22, 'rgba(72,74,76,0.92)');
+        strokePlume(13, 'rgba(132,134,136,0.96)');
+        strokePlume(6, 'rgba(168,170,172,0.98)');
+        const fade = g.createLinearGradient(0, 18, 0, 58);
+        fade.addColorStop(0, 'rgba(0,0,0,0.55)');
+        fade.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = fade;
+        g.fillRect(0, 0, 96, 58);
+        g.globalCompositeOperation = 'source-over';
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
@@ -13980,10 +13982,10 @@ else boot();
                     ent.worldKerf.renderOrder = 10;
                     if (ent.prog === 'WELD' || ent.prog === 'LASER') ent.worldKerf.material.depthTest = false;
                     if (ent.worldPlume) {
-                        /* Short fume rises from the hit, just beside the beam and toward the aisle. */
-                        const plumeH = 0.96 + 0.05 * Math.sin(L.sim * 2.1);
-                        ent.worldPlume.position.set(kx + 0.26, ky + plumeH * 0.50, kz + 0.06);
-                        ent.worldPlume.scale.set(0.46, plumeH, 1);
+                        /* Thin gray plume rises from the hit, beside the beam and clear of it. */
+                        const plumeH = 1.08 + 0.04 * Math.sin(L.sim * 2.1);
+                        ent.worldPlume.position.set(kx + 0.30, ky + plumeH * 0.46, kz + 0.04);
+                        ent.worldPlume.scale.set(0.34, plumeH, 1);
                         ent.worldPlume.quaternion.copy(camera.quaternion);
                         ent.worldPlume.rotation.z += 0.06 * Math.sin(L.sim * 1.7);
                         ent.worldPlume.renderOrder = 12;

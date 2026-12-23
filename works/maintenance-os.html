@@ -8859,27 +8859,28 @@ else boot();
         c.width = 96; c.height = 160;
         const g = c.getContext('2d');
         g.clearRect(0, 0, 96, 160);
-        /* Thin fume: mid gray, narrow, readable against both the dark fixture and the lit bay. */
-        for (let i = 0; i < 28; i++) {
-            const t = i / 27;
-            const y = 150 - t * 128;
-            const x = 48 + Math.sin(t * 4.6) * (1.4 + t * 4.2);
-            const rx = 5.2 + t * 5.4;
-            const ry = 6.2 + t * 3.4;
-            const edge = g.createRadialGradient(x, y, 0.8, x, y, rx);
-            edge.addColorStop(0, 'rgba(72,76,80,' + (0.94 - t * 0.16).toFixed(3) + ')');
-            edge.addColorStop(0.62, 'rgba(96,100,104,' + (0.70 - t * 0.14).toFixed(3) + ')');
-            edge.addColorStop(1, 'rgba(128,132,136,0)');
-            g.fillStyle = edge;
+        /* Rising fume: narrow at the hit, softer and wider as it climbs, not a solid tube. */
+        for (let i = 0; i < 36; i++) {
+            const t = i / 35;
+            const y = 152 - t * 138;
+            const x = 48 + Math.sin(t * 3.6) * (1.0 + t * 3.4);
+            const rx = 7.2 + t * 8.5;
+            const ry = 6.4 + t * 4.0;
+            const fade = 1 - t * 0.22;
+            const rim = g.createRadialGradient(x, y, 0.6, x, y, rx);
+            rim.addColorStop(0, 'rgba(48,50,52,' + (0.86 * fade).toFixed(3) + ')');
+            rim.addColorStop(0.7, 'rgba(64,66,68,' + (0.50 * fade).toFixed(3) + ')');
+            rim.addColorStop(1, 'rgba(64,66,68,0)');
+            g.fillStyle = rim;
             g.beginPath();
-            g.ellipse(x, y, rx, ry, 0.08, 0, Math.PI * 2);
+            g.ellipse(x, y, rx, ry, 0.05, 0, Math.PI * 2);
             g.fill();
-            const core = g.createRadialGradient(x, y, 0.3, x, y, rx * 0.42);
-            core.addColorStop(0, 'rgba(36,40,44,' + (0.98 - t * 0.14).toFixed(3) + ')');
-            core.addColorStop(1, 'rgba(64,68,72,0)');
+            const core = g.createRadialGradient(x, y, 0.3, x, y, rx * 0.58);
+            core.addColorStop(0, 'rgba(242,240,234,' + (0.98 * fade).toFixed(3) + ')');
+            core.addColorStop(1, 'rgba(214,212,206,0)');
             g.fillStyle = core;
             g.beginPath();
-            g.ellipse(x, y, rx * 0.42, ry * 0.55, 0.06, 0, Math.PI * 2);
+            g.ellipse(x, y, rx * 0.55, ry * 0.62, 0.04, 0, Math.PI * 2);
             g.fill();
         }
         const tex = new THREE.CanvasTexture(c);
@@ -9465,7 +9466,7 @@ else boot();
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.42 }),
         plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
         laserBeam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
-        laserHalo: new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
+        laserHalo: new THREE.MeshBasicMaterial({ color: 0xb7dcff, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
         galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
         galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false }),
         weldCore:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
@@ -13938,7 +13939,8 @@ else boot();
                     const kx = ent.x + nestDx + (ent.prog === 'LASER' ? 0.22 : 0) + Math.sin(L.sim * 2.8 + i * 1.3) * 0.12;
                     const kz = nestZ + Math.cos(L.sim * 2.2 + i * 0.9) * 0.10;
                     const ky = ent.prog === 'WELD' ? 1.22 : (ent.prog === 'LASER' ? 1.16 : 1.08);
-                    if (ent.prog === 'LASER' && !(isMobile() && rig.radius > 11.8)) aimOverheadLaser(beamSrc, kx, ky + 0.18, kz);
+                    /* Hold the head above the cut so the beam has a visible length from the nozzle to the panel. */
+                    if (ent.prog === 'LASER' && !(isMobile() && rig.radius > 11.8)) aimOverheadLaser(beamSrc, kx, ky + 0.96, kz);
                     if (ent.prog === 'LASER') laserNozzleWorld(beamSrc, _v3);
                     else beamSrc.tcpLocal.getWorldPosition(_v3);
                     _v3b.set(kx, ky, kz);
@@ -13946,7 +13948,7 @@ else boot();
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
                     /* Cylinder geo radius is 0.5, so scale is diameter-like */
-                    const worldR = ent.prog === 'LASER' ? 0.022 : (ent.prog === 'WELD' ? 0.020 : (0.026 * flk));
+                    const worldR = ent.prog === 'LASER' ? 0.016 : (ent.prog === 'WELD' ? 0.020 : (0.026 * flk));
                     const beamScale = worldR * 2;
                     const beamLen = ent.prog === 'WELD' ? 0.068 : dist;
                     _v3c.normalize();
@@ -13967,7 +13969,7 @@ else boot();
                     if (ent.worldHalo) {
                         ent.worldHalo.position.copy(ent.worldBeam.position);
                         ent.worldHalo.quaternion.copy(ent.worldBeam.quaternion);
-                        const haloMul = ent.prog === 'LASER' ? 1.38 : (ent.prog === 'WELD' ? 1.55 : 1.18);
+                        const haloMul = ent.prog === 'LASER' ? 1.16 : (ent.prog === 'WELD' ? 1.55 : 1.18);
                         ent.worldHalo.scale.set(beamScale * haloMul, beamLen * 0.96, beamScale * haloMul);
                     }
                     ent.worldKerf.position.copy(_v3b);
@@ -13979,9 +13981,9 @@ else boot();
                     if (ent.prog === 'WELD' || ent.prog === 'LASER') ent.worldKerf.material.depthTest = false;
                     if (ent.worldPlume) {
                         /* Short fume rises from the hit, just beside the beam and toward the aisle. */
-                        const plumeH = 0.78 + 0.04 * Math.sin(L.sim * 2.1);
-                        ent.worldPlume.position.set(kx + 0.22, ky + plumeH * 0.52, kz + 0.08);
-                        ent.worldPlume.scale.set(0.10, plumeH, 1);
+                        const plumeH = 0.96 + 0.05 * Math.sin(L.sim * 2.1);
+                        ent.worldPlume.position.set(kx + 0.26, ky + plumeH * 0.50, kz + 0.06);
+                        ent.worldPlume.scale.set(0.46, plumeH, 1);
                         ent.worldPlume.quaternion.copy(camera.quaternion);
                         ent.worldPlume.rotation.z += 0.06 * Math.sin(L.sim * 1.7);
                         ent.worldPlume.renderOrder = 12;

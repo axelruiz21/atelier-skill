@@ -8859,27 +8859,27 @@ else boot();
         c.width = 96; c.height = 160;
         const g = c.getContext('2d');
         g.clearRect(0, 0, 96, 160);
-        /* Thin fume: a darker gray wisp that stays narrow as it rises, so it reads against the lit bay. */
+        /* Thin fume: mid gray, narrow, readable against both the dark fixture and the lit bay. */
         for (let i = 0; i < 28; i++) {
             const t = i / 27;
             const y = 150 - t * 128;
-            const x = 47 + Math.sin(t * 5.2) * (2 + t * 6);
-            const rx = 4.2 + t * 6.5;
-            const ry = 6 + t * 3.5;
-            const edge = g.createRadialGradient(x, y, 1, x, y, rx);
-            edge.addColorStop(0, 'rgba(36,40,44,' + (0.92 - t * 0.22).toFixed(3) + ')');
-            edge.addColorStop(0.55, 'rgba(52,58,62,' + (0.70 - t * 0.20).toFixed(3) + ')');
-            edge.addColorStop(1, 'rgba(78,84,88,0)');
+            const x = 48 + Math.sin(t * 4.6) * (1.4 + t * 4.2);
+            const rx = 5.2 + t * 5.4;
+            const ry = 6.2 + t * 3.4;
+            const edge = g.createRadialGradient(x, y, 0.8, x, y, rx);
+            edge.addColorStop(0, 'rgba(72,76,80,' + (0.94 - t * 0.16).toFixed(3) + ')');
+            edge.addColorStop(0.62, 'rgba(96,100,104,' + (0.70 - t * 0.14).toFixed(3) + ')');
+            edge.addColorStop(1, 'rgba(128,132,136,0)');
             g.fillStyle = edge;
             g.beginPath();
-            g.ellipse(x, y, rx, ry, 0.12, 0, Math.PI * 2);
+            g.ellipse(x, y, rx, ry, 0.08, 0, Math.PI * 2);
             g.fill();
-            const core = g.createRadialGradient(x, y, 0.4, x, y, rx * 0.38);
-            core.addColorStop(0, 'rgba(22,26,30,' + (0.96 - t * 0.24).toFixed(3) + ')');
-            core.addColorStop(1, 'rgba(40,46,50,0)');
+            const core = g.createRadialGradient(x, y, 0.3, x, y, rx * 0.42);
+            core.addColorStop(0, 'rgba(36,40,44,' + (0.98 - t * 0.14).toFixed(3) + ')');
+            core.addColorStop(1, 'rgba(64,68,72,0)');
             g.fillStyle = core;
             g.beginPath();
-            g.ellipse(x, y, rx * 0.38, ry * 0.5, 0.08, 0, Math.PI * 2);
+            g.ellipse(x, y, rx * 0.42, ry * 0.55, 0.06, 0, Math.PI * 2);
             g.fill();
         }
         const tex = new THREE.CanvasTexture(c);
@@ -9473,7 +9473,7 @@ else boot();
         weldHit:   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
         laserHit:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
         laserWisp: new THREE.MeshBasicMaterial({ map: makeWispTex(), color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
-        paintLand: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xd5e0e6, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false, side: THREE.DoubleSide }),
+        paintLand: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xc5d4dc, transparent: true, opacity: 0.78, depthWrite: false, depthTest: false, side: THREE.DoubleSide }),
         paintCone: new THREE.MeshBasicMaterial({ color: 0x7f96a6, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }),
         plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x8aa0b0, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
@@ -12226,7 +12226,7 @@ else boot();
             /* Contact shadows under robot, controller cabinet, and jig */
             const robotAoIndex = aoi;
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.016, spec.rtu === 'overhead' ? 0.12 : ROB_Z + 0.48), _q, _s.set(2.05, 1.62, 1));
+            _m4.compose(_v3.set(cx, 0.018, spec.rtu === 'overhead' ? 0.12 : ROB_Z + 0.48), _q, _s.set(spec.rtu === 'overhead' ? 2.15 : 2.28, spec.rtu === 'overhead' ? 2.15 : 1.78, 1));
             aoInst.setMatrixAt(aoi++, _m4);
             _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.68, 1.42, 1));
             aoInst.setMatrixAt(aoi++, _m4);
@@ -12736,7 +12736,7 @@ else boot();
                 paintCone = new THREE.Group();
                 for (let puff = 0; puff < 6; puff++) {
                     const t = puff / 5;
-                    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xd5e0e6, transparent: true, opacity: 0.46 + t * 0.16, depthWrite: false, depthTest: false }));
+                    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xd5e0e6, transparent: true, opacity: 0.62 + t * 0.18, depthWrite: false, depthTest: false }));
                     const rad = 0.016 + t * 0.07;
                     mist.position.set((puff % 2 ? 1 : -1) * rad * 0.42, 1.70 - t * 0.52, 1.24 + ((puff % 3) - 1) * rad * 0.16);
                     mist.scale.set(0.055 + t * 0.08, 0.06 + t * 0.07, 1);
@@ -13690,9 +13690,9 @@ else boot();
             /* Contact shadow stays under the base while the 7th axis travels. */
             if (robotAoInst && typeof ent.robotAoIndex === 'number') {
                 const shadowZ = sp.rtu === 'overhead' ? ent.baseZ : ROB_Z + 0.48;
-                const shadowS = sp.rtu === 'overhead' ? 2.15 : 2.05;
+                const shadowS = sp.rtu === 'overhead' ? 2.15 : 2.28;
                 _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-                _m4.compose(_v3.set(rb.root.position.x, 0.016, shadowZ), _q, _s.set(shadowS, sp.rtu === 'overhead' ? shadowS : 1.62, 1));
+                _m4.compose(_v3.set(rb.root.position.x, 0.018, shadowZ), _q, _s.set(shadowS, sp.rtu === 'overhead' ? shadowS : 1.78, 1));
                 robotAoInst.setMatrixAt(ent.robotAoIndex, _m4);
                 robotAoInst.instanceMatrix.needsUpdate = true;
             }
@@ -13840,7 +13840,7 @@ else boot();
                     const hitX = ent.x - 1.06 + Math.sin(L.sim * 1.1 + i) * 0.04;
                     const hitZ = 1.24;
                     const hitY = 1.055;
-                    ent.cellGlow.scale.set(0.22 * pulse, 0.14 * pulse, 1);
+                    ent.cellGlow.scale.set(0.28 * pulse, 0.18 * pulse, 1);
                     ent.cellGlow.position.set(hitX, hitY, hitZ);
                     ent.cellGlow.renderOrder = 9;
                     ent.cellGlow.visible = true;
@@ -13861,9 +13861,9 @@ else boot();
                                 _v3.y + (hitY - _v3.y) * t,
                                 _v3.z + (hitZ - _v3.z) * t
                             );
-                            const rad = 0.028 + t * 0.055;
-                            mist.scale.set(rad, rad * 0.92, 1);
-                            mist.material.opacity = 0.38 + t * 0.22;
+                            const rad = 0.046 + t * 0.098;
+                            mist.scale.set(rad, rad * 1.08, 1);
+                            mist.material.opacity = 0.66 + t * 0.22;
                         }
                     }
                     /* Booth smoke was filling the cell; the cone itself carries the mist. */
@@ -13967,7 +13967,7 @@ else boot();
                     if (ent.worldHalo) {
                         ent.worldHalo.position.copy(ent.worldBeam.position);
                         ent.worldHalo.quaternion.copy(ent.worldBeam.quaternion);
-                        const haloMul = ent.prog === 'LASER' ? 1.85 : (ent.prog === 'WELD' ? 1.55 : 1.18);
+                        const haloMul = ent.prog === 'LASER' ? 1.38 : (ent.prog === 'WELD' ? 1.55 : 1.18);
                         ent.worldHalo.scale.set(beamScale * haloMul, beamLen * 0.96, beamScale * haloMul);
                     }
                     ent.worldKerf.position.copy(_v3b);
@@ -13979,9 +13979,9 @@ else boot();
                     if (ent.prog === 'WELD' || ent.prog === 'LASER') ent.worldKerf.material.depthTest = false;
                     if (ent.worldPlume) {
                         /* Short fume rises from the hit, just beside the beam and toward the aisle. */
-                        const plumeH = 0.52 + 0.03 * Math.sin(L.sim * 2.1);
-                        ent.worldPlume.position.set(kx + 0.15, ky + plumeH * 0.50, kz + 0.16);
-                        ent.worldPlume.scale.set(0.09, plumeH, 1);
+                        const plumeH = 0.78 + 0.04 * Math.sin(L.sim * 2.1);
+                        ent.worldPlume.position.set(kx + 0.22, ky + plumeH * 0.52, kz + 0.08);
+                        ent.worldPlume.scale.set(0.10, plumeH, 1);
                         ent.worldPlume.quaternion.copy(camera.quaternion);
                         ent.worldPlume.rotation.z += 0.06 * Math.sin(L.sim * 1.7);
                         ent.worldPlume.renderOrder = 12;

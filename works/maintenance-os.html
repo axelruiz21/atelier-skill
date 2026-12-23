@@ -8859,27 +8859,27 @@ else boot();
         c.width = 96; c.height = 160;
         const g = c.getContext('2d');
         g.clearRect(0, 0, 96, 160);
-        /* Short fume: a gray wisp that widens as it rises, so it reads against the lit bay. */
+        /* Thin fume: a darker gray wisp that stays narrow as it rises, so it reads against the lit bay. */
         for (let i = 0; i < 28; i++) {
             const t = i / 27;
             const y = 150 - t * 128;
-            const x = 46 + Math.sin(t * 5.2) * (3 + t * 10);
-            const rx = 5.5 + t * 11;
-            const ry = 7 + t * 5;
+            const x = 47 + Math.sin(t * 5.2) * (2 + t * 6);
+            const rx = 4.2 + t * 6.5;
+            const ry = 6 + t * 3.5;
             const edge = g.createRadialGradient(x, y, 1, x, y, rx);
-            edge.addColorStop(0, 'rgba(118,126,132,' + (0.42 - t * 0.16).toFixed(3) + ')');
-            edge.addColorStop(0.55, 'rgba(156,164,170,' + (0.34 - t * 0.14).toFixed(3) + ')');
-            edge.addColorStop(1, 'rgba(176,184,190,0)');
+            edge.addColorStop(0, 'rgba(36,40,44,' + (0.92 - t * 0.22).toFixed(3) + ')');
+            edge.addColorStop(0.55, 'rgba(52,58,62,' + (0.70 - t * 0.20).toFixed(3) + ')');
+            edge.addColorStop(1, 'rgba(78,84,88,0)');
             g.fillStyle = edge;
             g.beginPath();
-            g.ellipse(x, y, rx, ry, 0.15, 0, Math.PI * 2);
+            g.ellipse(x, y, rx, ry, 0.12, 0, Math.PI * 2);
             g.fill();
-            const core = g.createRadialGradient(x, y, 0.5, x, y, rx * 0.42);
-            core.addColorStop(0, 'rgba(214,220,224,' + (0.78 - t * 0.38).toFixed(3) + ')');
-            core.addColorStop(1, 'rgba(198,206,210,0)');
+            const core = g.createRadialGradient(x, y, 0.4, x, y, rx * 0.38);
+            core.addColorStop(0, 'rgba(22,26,30,' + (0.96 - t * 0.24).toFixed(3) + ')');
+            core.addColorStop(1, 'rgba(40,46,50,0)');
             g.fillStyle = core;
             g.beginPath();
-            g.ellipse(x, y, rx * 0.42, ry * 0.55, 0.1, 0, Math.PI * 2);
+            g.ellipse(x, y, rx * 0.38, ry * 0.5, 0.08, 0, Math.PI * 2);
             g.fill();
         }
         const tex = new THREE.CanvasTexture(c);
@@ -9330,10 +9330,11 @@ else boot();
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
         const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62);
-        gr.addColorStop(0, 'rgba(22,20,16,0.96)');
-        gr.addColorStop(0.38, 'rgba(24,22,18,0.62)');
-        gr.addColorStop(0.72, 'rgba(28,26,22,0.22)');
-        gr.addColorStop(1, 'rgba(28,26,22,0)');
+        gr.addColorStop(0, 'rgba(3,3,2,1)');
+        gr.addColorStop(0.24, 'rgba(5,4,3,0.96)');
+        gr.addColorStop(0.50, 'rgba(8,7,6,0.70)');
+        gr.addColorStop(0.76, 'rgba(14,12,10,0.28)');
+        gr.addColorStop(1, 'rgba(18,16,14,0)');
         g.fillStyle = gr;
         g.fillRect(0, 0, 128, 128);
         const tex = new THREE.CanvasTexture(c);
@@ -9388,7 +9389,7 @@ else boot();
             ? new THREE.MeshPhysicalMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.48, metalness: 0.06, clearcoat: 0.10, clearcoatRoughness: 0.46, envMapIntensity: 0.72 })
             : new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughnessMap: makeFloorRoughnessMap(), roughness: 0.52, metalness: 0.05, envMapIntensity: 0.68 }),
         bayWall:   new THREE.MeshStandardMaterial({ map: makeBayWallTexture(), roughness: 0.78, metalness: 0.04 }),
-        ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, opacity: 1, depthWrite: false }),
+        ao:        new THREE.MeshBasicMaterial({ map: makeAoTexture(), transparent: true, opacity: 1, depthWrite: false, toneMapped: false }),
         baseGrime: new THREE.MeshBasicMaterial({ map: makeBaseGrimeTex(), transparent: true, depthWrite: false }),
         decalAtlas:new THREE.MeshBasicMaterial({ map: makeDecalAtlasTex(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }),
         archSteel: new THREE.MeshStandardMaterial({ color: 0x5d6670, roughness: 0.44, roughnessMap: BRUSH_STEEL_TEX, metalness: 0.54 }),
@@ -9464,15 +9465,15 @@ else boot();
         plasmaArc: new THREE.MeshBasicMaterial({ color: 0x9cf7ff, transparent: true, opacity: 0.42 }),
         plasmaKerf:new THREE.MeshBasicMaterial({ color: 0xffc066, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }),
         laserBeam: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
-        laserHalo: new THREE.MeshBasicMaterial({ color: 0xffc14a, transparent: true, opacity: 0.42, depthWrite: false }),
+        laserHalo: new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
         galvoBeam: new THREE.MeshBasicMaterial({ color: 0xffd078, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
         galvoHalo: new THREE.MeshBasicMaterial({ color: 0xffb24a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false }),
         weldCore:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
         weldHalo:  new THREE.MeshBasicMaterial({ color: 0xffe7b0, transparent: true, opacity: 0.18, depthWrite: false }),
         weldHit:   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false }),
         laserHit:  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, toneMapped: false, fog: false }),
-        laserWisp: new THREE.MeshBasicMaterial({ map: makeWispTex(), color: 0xffffff, transparent: true, opacity: 0.96, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
-        paintLand: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xc5d2da, transparent: true, opacity: 0.64, depthWrite: false, side: THREE.DoubleSide }),
+        laserWisp: new THREE.MeshBasicMaterial({ map: makeWispTex(), color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
+        paintLand: new THREE.MeshBasicMaterial({ map: MIST_TEX, color: 0xd5e0e6, transparent: true, opacity: 0.72, depthWrite: false, depthTest: false, side: THREE.DoubleSide }),
         paintCone: new THREE.MeshBasicMaterial({ color: 0x7f96a6, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }),
         plasmaHalo:new THREE.MeshBasicMaterial({ color: 0x7aeeff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
         paintMist: new THREE.MeshBasicMaterial({ color: 0x8aa0b0, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
@@ -9513,7 +9514,7 @@ else boot();
     /* HDR white survives the AgX composite as a short core instead of panel gray. */
     MAT.weldCore.color.setRGB(2.6, 2.6, 2.55);
     MAT.weldHit.color.setRGB(2.4, 2.4, 2.35);
-    MAT.laserBeam.color.setRGB(2.15, 2.18, 2.22);
+    MAT.laserBeam.color.setRGB(2.4, 2.45, 2.5);
     MAT.laserHit.color.setRGB(3.8, 3.75, 3.65);
 
     /* Floor-painted station bay stencil texture generator (cached per station label) */
@@ -10502,6 +10503,13 @@ else boot();
         return out;
     }
 
+    function paintNozzleWorld(rb, out) {
+        const tool = (rb.activeTool === 'B' && rb.toolB) ? rb.toolB : rb.toolA;
+        out.copy(tool.tcp);
+        tool.group.localToWorld(out);
+        return out;
+    }
+
     /* Overhead laser: walk the nozzle to a hover just above the cut so the beam leaves the head. */
     function aimOverheadLaser(rb, tx, ty, tz) {
         const joints = [rb.j5Pivot, rb.j4Pivot, rb.j3Pivot, rb.j2Pivot, rb.j1Pivot];
@@ -10525,6 +10533,36 @@ else boot();
                 const cross = _ikCross.crossVectors(_ikA, _ikB).dot(_ikAxis);
                 const dot = Math.max(-1, Math.min(1, _ikA.dot(_ikB)));
                 const ang = Math.max(-0.28, Math.min(0.28, Math.atan2(cross, dot)));
+                if (axes[ji] === 'y') pivot.rotation.y += ang;
+                else pivot.rotation.z += ang;
+            }
+        }
+        rb.root.updateMatrixWorld(true);
+    }
+
+    /* Paint bell: same joint walk, aimed at a hover just above the panel. */
+    function aimPaintBell(rb, tx, ty, tz) {
+        const joints = [rb.j5Pivot, rb.j4Pivot, rb.j3Pivot, rb.j2Pivot, rb.j1Pivot];
+        const axes = ['z', 'y', 'z', 'z', 'y'];
+        for (let iter = 0; iter < 14; iter++) {
+            for (let ji = 0; ji < joints.length; ji++) {
+                const pivot = joints[ji];
+                rb.root.updateMatrixWorld(true);
+                paintNozzleWorld(rb, _ikNoz);
+                pivot.getWorldPosition(_ikJoint);
+                if (axes[ji] === 'y') _ikAxis.set(0, 1, 0);
+                else _ikAxis.set(0, 0, 1);
+                _ikAxis.transformDirection(pivot.matrixWorld).normalize();
+                _ikA.subVectors(_ikNoz, _ikJoint);
+                _ikB.set(tx - _ikJoint.x, ty - _ikJoint.y, tz - _ikJoint.z);
+                _ikA.addScaledVector(_ikAxis, -_ikA.dot(_ikAxis));
+                _ikB.addScaledVector(_ikAxis, -_ikB.dot(_ikAxis));
+                if (_ikA.lengthSq() < 1e-8 || _ikB.lengthSq() < 1e-8) continue;
+                _ikA.normalize();
+                _ikB.normalize();
+                const cross = _ikCross.crossVectors(_ikA, _ikB).dot(_ikAxis);
+                const dot = Math.max(-1, Math.min(1, _ikA.dot(_ikB)));
+                const ang = Math.max(-0.32, Math.min(0.32, Math.atan2(cross, dot)));
                 if (axes[ji] === 'y') pivot.rotation.y += ang;
                 else pivot.rotation.z += ang;
             }
@@ -10690,9 +10728,9 @@ else boot();
             fxMesh = new THREE.Group();
             for (let puff = 0; puff < 7; puff++) {
                 const t = puff / 6;
-                const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xb7c6cf, transparent: true, opacity: 0.52 + t * 0.28, depthWrite: false, depthTest: false }));
-                mist.position.set((puff % 2 ? 0.05 : -0.04) * t, 0.16 + t * 0.50, 0.02 * (puff % 3 - 1));
-                mist.scale.set(0.14 + t * 0.36, 0.12 + t * 0.30, 1);
+                const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xc5d2da, transparent: true, opacity: 0.42 + t * 0.16, depthWrite: false, depthTest: false }));
+                mist.position.set((puff % 2 ? 0.016 : -0.012) * t, 0.08 + t * 0.34, 0.006 * (puff % 3 - 1));
+                mist.scale.set(0.05 + t * 0.09, 0.045 + t * 0.08, 1);
                 mist.renderOrder = 8;
                 fxMesh.add(mist);
             }
@@ -10915,9 +10953,9 @@ else boot();
         addMerged(root, baseAlumHero, MAT.alumMach, false, true);
         addMerged(root, baseWashHero, MAT.boltWasher, false, true);
         addMerged(root, baseBoltHero, MAT.boltHead, false, true);
-        /* Mid bolt ring stays on the line mesh; close-ups were losing the heads inside the plate. */
-        addMerged(root, baseWashMid, MAT.boltWasher, false, false);
-        addMerged(root, baseBoltMid, MAT.boltHead, false, false);
+        /* Mid bolt ring stays off the far phone overview and returns on close-ups. */
+        addMid(root, baseWashMid, MAT.boltWasher);
+        addMid(root, baseBoltMid, MAT.boltHead);
         /* Pedestal bolts sit proud of the casting, above the aisle rail that hides the baseplate. */
         if (!isCRX && !opts.inverted && riserH === 0) {
             const faceWash = [];
@@ -10941,15 +10979,15 @@ else boot();
                 faceWash.push({ t: 'cylLow', sx: washer, sy: 0.016, sz: washer, px: bx, py: crownY, pz: bz });
                 faceHeads.push({ t: 'hexBolt', sx: head, sy: head * 0.62, sz: head, px: bx, py: crownY + 0.024, pz: bz, ry: ang });
             }
-            addMerged(root, faceWash, MAT.boltWasher, false, false);
-            addMerged(root, faceHeads, MAT.boltHead, false, false);
+            addMid(root, faceWash, MAT.boltWasher);
+            addMid(root, faceHeads, MAT.boltHead);
         }
         /* J1 wear is the bronze band the close-up can see: outside the base bolts, and again
            on the slew collar. The darker crown tone was disappearing into the shadowed casting. */
-        addMerged(root, [
+        addMid(root, [
             { t: 'torus', sx: baseW * 1.12, sy: baseW * 1.12, sz: 0.78, py: riserH + 0.108, rx: Math.PI / 2 },
             { t: 'torus', sx: baseW * 1.22, sy: baseW * 1.22, sz: 0.92, py: riserH + 0.07 + d1 * 0.46 + 0.02, rx: Math.PI / 2 },
-        ], MAT.wearRing, false, false);
+        ], MAT.wearRing);
 
         /* Subtle wear & grime floor ring under floor-mounted bases (hero LOD) */
         if (!opts.inverted && !isCRX) {
@@ -10992,9 +11030,9 @@ else boot();
         } else {
             /* Machined J1 slew-ring bearing collar */
             j1Dark.push({ t: 'cyl', sx: baseW * 0.74, sy: 0.055, sz: baseW * 0.74, py: d1 * 0.48 });
-            addMerged(j1Pivot, [
+            addMid(j1Pivot, [
                 { t: 'torus', sx: baseW * 1.02, sy: baseW * 1.02, sz: 0.80, py: d1 * 0.48, rx: Math.PI / 2 },
-            ], MAT.wearRing, false, false);
+            ], MAT.wearRing);
             /* Dark joint gap so the ochre silhouette separates at line distance */
             j1Dark.push({ t: 'cyl', sx: baseW * 0.70, sy: 0.028, sz: baseW * 0.70, py: d1 * 0.46 });
             /* Sculpted chamfered J1 cast turret & forward A1 shoulder clevis cheeks */
@@ -11183,10 +11221,10 @@ else boot();
             /* J2 turns about Z, so the wear ring lies in XY and sits on the outer shoulder face. */
             const wearR = isLRM ? 0.22 : (isP250 ? 0.26 : 0.40 * bulk);
             const faceZ = isLRM ? 0.08 : (isP250 ? 0.11 : 0.145 * bulk);
-            addMerged(j2Pivot, [
+            addMid(j2Pivot, [
                 { t: 'torus', sx: wearR, sy: wearR, sz: 0.72, pz: faceZ },
                 { t: 'torus', sx: wearR * 0.92, sy: wearR * 0.92, sz: 0.58, py: a2, pz: faceZ * 0.72 },
-            ], MAT.wearRing, false, false);
+            ], MAT.wearRing);
         }
         addMerged(j2Pivot, j2AlumHero, MAT.alumMach, false, true);
         addMid(j2Pivot, j2BoltMid, MAT.alumMach);
@@ -11433,9 +11471,9 @@ else boot();
             /* J3 turns about Z. The ring wraps the elbow and stands off the casting face. */
             const wearR = isLRM ? 0.20 : (isP250 ? 0.24 : 0.36 * bulk);
             const faceZ = isLRM ? 0.07 : (isP250 ? 0.10 : 0.19 * bulk);
-            addMerged(j3Pivot, [
+            addMid(j3Pivot, [
                 { t: 'torus', sx: wearR, sy: wearR, sz: 0.68, pz: faceZ },
-            ], MAT.wearRing, false, false);
+            ], MAT.wearRing);
         }
         addMerged(j3Pivot, j3AlumHero, MAT.alumMach, false, true);
         addMid(j3Pivot, j3BoltMid, MAT.alumMach);
@@ -11479,9 +11517,9 @@ else boot();
         if (!isCRX) {
             /* J4 rolls about Y, so this ring stays horizontal and clears the forearm collar. */
             const wearR = isLRM ? 0.18 : (isP250 ? 0.20 : 0.30 * bulk);
-            addMerged(j4Pivot, [
+            addMid(j4Pivot, [
                 { t: 'torus', sx: wearR, sy: wearR, sz: 0.62, py: 0.03, rx: Math.PI / 2 },
-            ], MAT.wearRing, false, false);
+            ], MAT.wearRing);
         }
         const j4BelM = addMerged(j4Pivot, j4BellowsHero, MAT.bellows, false, true);
         if (j4BelM) bellowsParts.push({ mesh: j4BelM, axis: 5 });
@@ -11531,9 +11569,9 @@ else boot();
             /* J5 pitches about Z. The ring lies in XY on the wrist face. */
             const wearR = isLRM ? 0.16 : (isP250 ? 0.18 : 0.28 * bulk);
             const faceZ = isLRM ? 0.06 : (isP250 ? 0.08 : 0.11 * bulk);
-            addMerged(j5Pivot, [
+            addMid(j5Pivot, [
                 { t: 'torus', sx: wearR, sy: wearR, sz: 0.58, pz: faceZ },
-            ], MAT.wearRing, false, false);
+            ], MAT.wearRing);
         }
         addMerged(j5Pivot, j5AlumHero, MAT.alumMach, false, true);
         if (j5LedHero.length) addMerged(j5Pivot, j5LedHero, MAT.cobotLed, false, true);
@@ -11546,9 +11584,9 @@ else boot();
         /* Detailed Machined Aluminum ISO 9409 Flange (6-bolt ring + dowel pin in hero LOD; 1 merged ATC/flange base!) */
         const flangeR = isR2000 || isM410 ? 0.088 : (isM710 ? 0.064 : (isP250 ? 0.050 : (isCRX ? 0.044 : 0.036)));
         addMerged(j6Pivot, buildIsoFlangeSpecs(flangeR, 0.036), MAT.alumMach, false, true);
-        addMerged(j6Pivot, [
+        addMid(j6Pivot, [
             { t: 'torus', sx: flangeR * 2.85, sy: flangeR * 2.85, sz: 0.55, py: 0.012, rx: Math.PI / 2 },
-        ], MAT.wearRing, false, false);
+        ], MAT.wearRing);
 
         const atcMaster = new THREE.Mesh(EOAT_GEOS.atcPlate, MAT.alumMach);
         atcMaster.position.y = 0.024;
@@ -12188,7 +12226,7 @@ else boot();
             /* Contact shadows under robot, controller cabinet, and jig */
             const robotAoIndex = aoi;
             _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-            _m4.compose(_v3.set(cx, 0.006, spec.rtu === 'overhead' ? 0.12 : ROB_Z + 0.46), _q, _s.set(3.15, 2.55, 1));
+            _m4.compose(_v3.set(cx, 0.016, spec.rtu === 'overhead' ? 0.12 : ROB_Z + 0.48), _q, _s.set(2.05, 1.62, 1));
             aoInst.setMatrixAt(aoi++, _m4);
             _m4.compose(_v3.set(cx - 0.85, 0.006, CAB_Z), _q, _s.set(1.68, 1.42, 1));
             aoInst.setMatrixAt(aoi++, _m4);
@@ -12693,19 +12731,19 @@ else boot();
                 cellGlow = new THREE.Mesh(GEO.plane, MAT.paintLand);
                 cellGlow.rotation.x = -Math.PI / 2;
                 cellGlow.position.set(cx - 1.06, 1.155, 1.22);
-                cellGlow.scale.set(0.62, 0.40, 1);
+                cellGlow.scale.set(0.28, 0.18, 1);
                 paintMistWorld = cellGlow;
                 paintCone = new THREE.Group();
-                for (let puff = 0; puff < 8; puff++) {
-                    const t = puff / 7;
-                    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xb9c8d0, transparent: true, opacity: 0.56 + t * 0.22, depthWrite: false, depthTest: false }));
-                    const rad = 0.028 + t * 0.24;
-                    mist.position.set((puff % 2 ? 1 : -1) * rad * 0.52, 1.78 - t * 0.60, 1.22 + ((puff % 3) - 1) * rad * 0.26);
-                    mist.scale.set(0.12 + t * 0.30, 0.14 + t * 0.24, 1);
+                for (let puff = 0; puff < 6; puff++) {
+                    const t = puff / 5;
+                    const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: MIST_TEX, color: 0xd5e0e6, transparent: true, opacity: 0.46 + t * 0.16, depthWrite: false, depthTest: false }));
+                    const rad = 0.016 + t * 0.07;
+                    mist.position.set((puff % 2 ? 1 : -1) * rad * 0.42, 1.70 - t * 0.52, 1.24 + ((puff % 3) - 1) * rad * 0.16);
+                    mist.scale.set(0.055 + t * 0.08, 0.06 + t * 0.07, 1);
                     mist.renderOrder = 8;
                     paintCone.add(mist);
                 }
-                paintCone.position.set(cx - 1.06, 0, 0);
+                paintCone.position.set(0, 0, 0);
                 worldGroup.add(paintCone);
             } else if (prog === 'METRO' || prog === 'VISION' || prog === 'TEST') {
                 cellGlow = new THREE.Mesh(GEO.plane, MAT.cellMetro);
@@ -12894,7 +12932,7 @@ else boot();
         guardPolyInst.renderOrder = 2;
         worldGroup.add(guardPolyInst);
         aoInst.instanceMatrix.needsUpdate = true;
-        aoInst.renderOrder = 1;
+        aoInst.renderOrder = 4;
         rearPanelInst.instanceMatrix.needsUpdate = true;
         worldGroup.add(aoInst, rearPanelInst);
         const convShadow = new THREE.Mesh(GEO.plane, MAT.ao);
@@ -13651,10 +13689,10 @@ else boot();
             rb.root.position.x = ent.x + rtuShift;
             /* Contact shadow stays under the base while the 7th axis travels. */
             if (robotAoInst && typeof ent.robotAoIndex === 'number') {
-                const shadowZ = sp.rtu === 'overhead' ? ent.baseZ : ROB_Z + 0.46;
-                const shadowS = sp.rtu === 'overhead' ? 2.15 : 3.15;
+                const shadowZ = sp.rtu === 'overhead' ? ent.baseZ : ROB_Z + 0.48;
+                const shadowS = sp.rtu === 'overhead' ? 2.15 : 2.05;
                 _q.setFromAxisAngle(_v3b.set(1, 0, 0), -Math.PI / 2);
-                _m4.compose(_v3.set(rb.root.position.x, 0.006, shadowZ), _q, _s.set(shadowS, sp.rtu === 'overhead' ? shadowS : 2.55, 1));
+                _m4.compose(_v3.set(rb.root.position.x, 0.016, shadowZ), _q, _s.set(shadowS, sp.rtu === 'overhead' ? shadowS : 1.62, 1));
                 robotAoInst.setMatrixAt(ent.robotAoIndex, _m4);
                 robotAoInst.instanceMatrix.needsUpdate = true;
             }
@@ -13798,17 +13836,37 @@ else boot();
                     const rad = ent.prog === 'LASER' ? 0.10 : 0.08;
                     ent.cellGlow.scale.set(rad * pulse, tall * pulse, rad * pulse);
                 } else if (ent.prog === 'PAINT') {
-                    const pulse = 0.94 + 0.08 * Math.sin(L.sim * 1.6 + i);
-                    ent.cellGlow.scale.set(0.64 * pulse, 0.42 * pulse, 1);
-                    ent.cellGlow.position.set(ent.x - 1.06, 1.158, 1.22);
+                    const pulse = 0.96 + 0.06 * Math.sin(L.sim * 1.6 + i);
+                    const hitX = ent.x - 1.06 + Math.sin(L.sim * 1.1 + i) * 0.04;
+                    const hitZ = 1.24;
+                    const hitY = 1.055;
+                    ent.cellGlow.scale.set(0.22 * pulse, 0.14 * pulse, 1);
+                    ent.cellGlow.position.set(hitX, hitY, hitZ);
+                    ent.cellGlow.renderOrder = 9;
                     ent.cellGlow.visible = true;
+                    const paintNear = rig.radius < 11.8 || Math.abs(rig.target.x - ent.x) < 3.2;
+                    if (paintNear && !tel.down && !tel.dcsHold && !atcSwapping && (tel.working || rig.radius < 8.4)) {
+                        aimPaintBell(rb, hitX, hitY + 0.30, hitZ);
+                    }
                     if (ent.paintCone) {
                         ent.paintCone.visible = true;
-                        ent.paintCone.position.set(ent.x - 1.06, 0.012 * Math.sin(L.sim * 1.4 + i), 0);
+                        ent.paintCone.position.set(0, 0, 0);
+                        paintNozzleWorld(rb, _v3);
+                        const kids = ent.paintCone.children;
+                        for (let puff = 0; puff < kids.length; puff++) {
+                            const t = kids.length < 2 ? 1 : puff / (kids.length - 1);
+                            const mist = kids[puff];
+                            mist.position.set(
+                                _v3.x + (hitX - _v3.x) * t,
+                                _v3.y + (hitY - _v3.y) * t,
+                                _v3.z + (hitZ - _v3.z) * t
+                            );
+                            const rad = 0.028 + t * 0.055;
+                            mist.scale.set(rad, rad * 0.92, 1);
+                            mist.material.opacity = 0.38 + t * 0.22;
+                        }
                     }
-                    if ((tel.working || !!(m && m.busy)) && rig.radius < 8.2 && frameCount % 10 === 0) {
-                        spawnSmoke(ent.x - 1.02, 1.28, 1.18, ent.x - 0.92, 1.62, 1.05);
-                    }
+                    /* Booth smoke was filling the cell; the cone itself carries the mist. */
                     if (allowDynLights && !paintLit) {
                         paintLit = true;
                         flashPaint.position.set(ent.x - 1.06, 1.38, 1.24);
@@ -13855,9 +13913,9 @@ else boot();
                 } else if (fxActive && actTool.kind === 'nutrunner') {
                     actTool.fxMesh.material = tel.degraded ? MAT.lampDer : MAT.lampRun;
                 } else if (fxActive && actTool.kind === 'ecobell') {
-                    const puff = 0.96 + 0.10 * Math.sin(L.sim * 6.4 + i);
+                    /* World cone carries the spray onto the panel; the bell keeps only a tight mouth puff. */
                     actTool.fxMesh.visible = true;
-                    actTool.fxMesh.scale.setScalar(puff);
+                    actTool.fxMesh.scale.setScalar(0.42);
                 }
             }
             /* World-Space Volumetric Laser/Plasma/Galvo Beam + Physics Sparks, Rising Extraction Smoke, Cooling Kerf & Dynamic Flash! */
@@ -13867,7 +13925,7 @@ else boot();
                 const beamActive = !tel.down && !tel.dcsHold && (ent.prog === 'LASER' || ent.prog === 'PRESS' || ent.prog === 'WELD')
                     && (!!tel.working || fxActive || nearProcess);
                 ent.worldBeam.visible = beamActive;
-                if (ent.worldHalo) ent.worldHalo.visible = beamActive && ent.prog !== 'LASER' && ent.prog !== 'WELD';
+                if (ent.worldHalo) ent.worldHalo.visible = beamActive && ent.prog !== 'WELD';
                 ent.worldKerf.visible = beamActive;
                 if (ent.worldPlume) {
                     ent.worldPlume.visible = beamActive && ent.prog === 'LASER';
@@ -13880,7 +13938,7 @@ else boot();
                     const kx = ent.x + nestDx + (ent.prog === 'LASER' ? 0.22 : 0) + Math.sin(L.sim * 2.8 + i * 1.3) * 0.12;
                     const kz = nestZ + Math.cos(L.sim * 2.2 + i * 0.9) * 0.10;
                     const ky = ent.prog === 'WELD' ? 1.22 : (ent.prog === 'LASER' ? 1.16 : 1.08);
-                    if (ent.prog === 'LASER') aimOverheadLaser(beamSrc, kx, ky + 0.18, kz);
+                    if (ent.prog === 'LASER' && !(isMobile() && rig.radius > 11.8)) aimOverheadLaser(beamSrc, kx, ky + 0.18, kz);
                     if (ent.prog === 'LASER') laserNozzleWorld(beamSrc, _v3);
                     else beamSrc.tcpLocal.getWorldPosition(_v3);
                     _v3b.set(kx, ky, kz);
@@ -13888,7 +13946,7 @@ else boot();
                     const dist = Math.max(0.1, _v3c.length());
                     const flk = 0.85 + 0.35 * Math.sin(L.sim * 54 + i * 1.7);
                     /* Cylinder geo radius is 0.5, so scale is diameter-like */
-                    const worldR = ent.prog === 'LASER' ? 0.016 : (ent.prog === 'WELD' ? 0.020 : (0.026 * flk));
+                    const worldR = ent.prog === 'LASER' ? 0.022 : (ent.prog === 'WELD' ? 0.020 : (0.026 * flk));
                     const beamScale = worldR * 2;
                     const beamLen = ent.prog === 'WELD' ? 0.068 : dist;
                     _v3c.normalize();
@@ -13909,7 +13967,7 @@ else boot();
                     if (ent.worldHalo) {
                         ent.worldHalo.position.copy(ent.worldBeam.position);
                         ent.worldHalo.quaternion.copy(ent.worldBeam.quaternion);
-                        const haloMul = ent.prog === 'LASER' ? 1.35 : (ent.prog === 'WELD' ? 1.55 : 1.18);
+                        const haloMul = ent.prog === 'LASER' ? 1.85 : (ent.prog === 'WELD' ? 1.55 : 1.18);
                         ent.worldHalo.scale.set(beamScale * haloMul, beamLen * 0.96, beamScale * haloMul);
                     }
                     ent.worldKerf.position.copy(_v3b);
@@ -13921,9 +13979,9 @@ else boot();
                     if (ent.prog === 'WELD' || ent.prog === 'LASER') ent.worldKerf.material.depthTest = false;
                     if (ent.worldPlume) {
                         /* Short fume rises from the hit, just beside the beam and toward the aisle. */
-                        const plumeH = 0.40 + 0.03 * Math.sin(L.sim * 2.1);
-                        ent.worldPlume.position.set(kx + 0.07, ky + plumeH * 0.46, kz + 0.10);
-                        ent.worldPlume.scale.set(0.30, plumeH, 1);
+                        const plumeH = 0.52 + 0.03 * Math.sin(L.sim * 2.1);
+                        ent.worldPlume.position.set(kx + 0.15, ky + plumeH * 0.50, kz + 0.16);
+                        ent.worldPlume.scale.set(0.09, plumeH, 1);
                         ent.worldPlume.quaternion.copy(camera.quaternion);
                         ent.worldPlume.rotation.z += 0.06 * Math.sin(L.sim * 1.7);
                         ent.worldPlume.renderOrder = 12;
@@ -14451,8 +14509,9 @@ else boot();
         }
         const useHq = !mobNow && hqEnabled && USE_PHYS;
         const closeReflect = !!inspectTarget;
-        floorReflect.visible = !closeReflect;
-        if (!closeReflect && (!mobNow || frameCount % 2 === 0)) updateFloorReflection();
+        const farPhoneOverview = mobNow && rig.radius > 11.8 && !inspectTarget;
+        floorReflect.visible = !closeReflect && !farPhoneOverview;
+        if (!closeReflect && !farPhoneOverview && (!mobNow || frameCount % 2 === 0)) updateFloorReflection();
         if (useHq) {
             const dofAmt = rig.preset === 'cine' ? 0.55 : 0.0;
             const focusZ = Math.max(2.2, Math.min(28, rig.radius * 0.92));

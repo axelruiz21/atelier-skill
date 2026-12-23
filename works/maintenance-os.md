@@ -259,8 +259,8 @@ spot-weld squeeze/dwell; AMR S-curve accel; and sparse floor life
 (bollards, extinguishers, first-aid, andon board, pallet jacks, totes).
 
 For smooth mobile review on phones (Android `412×915` DPR 2 overview
-**`5.31 ms` avg / `9.1 ms` p95** with `211` draw calls after the
-laser fume fix), the 3D scene collapses static machinery into merged
+**`4.29 ms` avg / `8.4 ms` p95** with `211` draw calls after the
+laser plume contrast fix), the 3D scene collapses static machinery into merged
 `BufferGeometry` batches (`mergePrimGeos`), uses 3-tier model LOD plus
 mobile quality tiers, batches sparks/smoke/kerf into `InstancedMesh`
 pools, caps pixel ratio (`1.5×` mobile / `2×` desktop), updates mobile

@@ -161,6 +161,17 @@
     }
     #canvas-container canvas#sheet { display: block; width: 100%; height: auto; }
     #canvas-container.is-3d canvas#sheet { display: none; }
+    .board2d-phone { display: none; }
+    #canvas-container.is-2d-phone canvas#sheet { display: none; }
+    #canvas-container.is-2d-phone .board2d-phone { display: block; }
+    .line-scroll {
+        overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+    }
+    #sheetLine { display: block; width: 1680px; height: auto; }
+    #sheetStack { display: block; width: 100%; height: auto; }
     #stage3d {
         display: none; position: relative; width: 100%; aspect-ratio: 1960 / 1260;
         background: #efeae0; overflow: hidden; line-height: 1.2;
@@ -1042,6 +1053,12 @@
                 </div>
             </div>
             <canvas id="sheet" width="1960" height="1260"></canvas>
+            <div class="board2d-phone" id="board2dPhone" hidden>
+                <div class="line-scroll" id="lineScroll">
+                    <canvas id="sheetLine" width="1960" height="412" aria-label="Process line"></canvas>
+                </div>
+                <canvas id="sheetStack" width="760" height="1400" aria-label="Cell drawings, charts, and joint faces"></canvas>
+            </div>
         </div>
         <div class="caption">
             <div class="board" id="board" aria-label="Line KPI board">
@@ -4266,7 +4283,7 @@ function drawFanucArm(opts) {
     const pulse = opts.toolPulse || 0;
     const isCell = detail === 'cell';
     const theme = armTheme(mode);
-    const lw = isCell ? 1.8 : 1.25;
+    const lw = isCell ? 2.2 : 1.25;
 
     const b0 = proj(fk.p0);
     const b1 = proj(fk.p1);
@@ -4315,8 +4332,8 @@ function drawFanucArm(opts) {
     ctx.lineWidth = 0.8;
     for (let k = 0; k < boltOffsets.length; k++) {
         const bx = b0[0] + boltOffsets[k];
-        const bw = isCell ? 4.2 : 2.2;
-        const bh = isCell ? 3.2 : 1.8;
+        const bw = isCell ? 5.4 : 2.2;
+        const bh = isCell ? 4.2 : 1.8;
         ctx.fillRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
         if (isCell) ctx.strokeRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
     }
@@ -4782,7 +4799,7 @@ function drawFanucArm(opts) {
         ctx.lineTo(flx - wnx * jawSpread + wux * jawLen, fly - wny * jawSpread + wuy * jawLen);
         ctx.stroke();
         if (holding && !theme.isIdle) {
-            drawSkuPart(tc[0], tc[1], isCell ? 15 : 10, sku || 'A', theme.isFault);
+            drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault);
         }
     }
 
@@ -5086,28 +5103,59 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         /* 3-lens industrial stack-light tower on station guarding post */
         drawStackLight(postX, guardTopY, mode, st.degraded);
 
-        /* Station name + cycle progress track */
-        if (params.showNames) {
-            ctx.fillStyle = isAlert ? PAL.fault : (isIdle ? PAL.mute : PAL.ink);
-            ctx.font = (n > 13 ? '600 12px ' : '600 14px ') + SANS;
-            ctx.textAlign = 'center';
-            ctx.letterSpacing = n > 12 ? '0.5px' : '2px';
-            ctx.fillText(st.rm.program, x, 84);
-            ctx.letterSpacing = '0px';
-        }
-
-        ctx.fillStyle = PAL.floor;
-        ctx.fillRect(x - bw / 2, 92, bw, 6);
-        ctx.strokeStyle = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.slate);
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(x - bw / 2 + 0.5, 92.5, bw - 1, 5);
+        /* Plant plate: ruled program and model, status lamp, cycle bar. */
+        const fam = fanucFamilyFor(st.rm.program);
+        const plateW = Math.max(54, colSpan - 8);
+        const plateX = x - plateW / 2;
+        ctx.strokeStyle = 'rgba(24,27,31,0.32)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - colSpan / 2 + 0.5, 72.5, colSpan - 1, 316);
+        ctx.fillStyle = PAL.paper;
+        ctx.fillRect(plateX, 76, plateW, 50);
+        ctx.strokeStyle = isFocus ? PAL.ink : 'rgba(24,27,31,0.5)';
+        ctx.lineWidth = isFocus ? 1.5 : 1;
+        ctx.strokeRect(plateX + 0.5, 76.5, plateW - 1, 49);
+        ctx.beginPath();
+        ctx.moveTo(plateX + 4, 91.5);
+        ctx.lineTo(plateX + plateW - 14, 91.5);
+        ctx.moveTo(plateX + 4, 106.5);
+        ctx.lineTo(plateX + plateW - 4, 106.5);
+        ctx.stroke();
+        const lamp = isAlert ? PAL.fault
+            : (m && m.dcsHold ? PAL.derate
+            : (st.degraded || mode === 'setup' ? PAL.derate
+            : (isIdle ? PAL.idleLine : PAL.run)));
+        ctx.fillStyle = lamp;
+        ctx.beginPath();
+        ctx.arc(plateX + plateW - 8, 85, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plateX + 3, 77, plateW - 16, 28);
+        ctx.clip();
+        ctx.fillStyle = isAlert ? PAL.fault : PAL.ink;
+        ctx.font = '700 ' + (n > 16 ? '10px ' : '11px ') + MONO;
+        ctx.textAlign = 'left';
+        ctx.fillText((st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2))) + '  ' + st.rm.program, plateX + 4, 89);
+        ctx.fillStyle = PAL.mute;
+        ctx.font = '400 ' + (n > 16 ? '9px ' : '10px ') + MONO;
+        ctx.fillText(fam.key, plateX + 4, 103);
+        ctx.restore();
         let fill = 0;
         if (mode === 'down' || mode === 'andon' || mode === 'block') fill = 1;
         else if (mode === 'run' || mode === 'setup') fill = Math.max(0, Math.min(1, m.u));
+        ctx.fillStyle = PAL.floorDeep;
+        ctx.fillRect(plateX + 4, 114, plateW - 8, 6);
         if (fill > 0) {
-            ctx.fillStyle = isAlert ? PAL.fault : (mode === 'setup' ? PAL.derate : (st.degraded ? PAL.derate : PAL.fanucMid));
-            ctx.fillRect(x - bw / 2 + 1, 93, Math.max(0, (bw - 2) * fill), 4);
+            ctx.fillStyle = isAlert ? PAL.fault : (mode === 'setup' || st.degraded ? PAL.derate : PAL.fanucMid);
+            ctx.fillRect(plateX + 4, 114, Math.max(0, (plateW - 8) * fill), 6);
         }
+        ctx.strokeStyle = PAL.slate;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(plateX + 4.5, 114.5, plateW - 9, 5);
 
         /* Station workholding fixture beside the robot pedestal */
         drawStationFixture(x, armBaseY, st.rm.program, colSpan, isAlert, isIdle);
@@ -5150,67 +5198,28 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             detail: 'line',
         });
 
-        /* Station index + crisp status readout below conveyor */
-        ctx.strokeStyle = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.slate);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(x, beltY + 23);
-        ctx.lineTo(x, beltY + 33);
-        ctx.stroke();
-
-        ctx.fillStyle = isAlert ? PAL.fault : (isFocus ? PAL.ink : PAL.mute);
-        ctx.font = '700 13px ' + MONO;
-        ctx.textAlign = 'center';
-        ctx.fillText(pad(i + 1, 2), x, beltY + 47);
-
         const stateLabel = isAlert
             ? (st.faultCode || (mode === 'andon' ? 'ANDON' : 'FAULT'))
             : (m && m.dcsHold ? 'DCS HOLD'
             : (st.degraded && mode === 'run' ? (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE') : pose.step));
-        const pillCol = isAlert ? PAL.fault
-            : (m && m.dcsHold ? PAL.derate
-            : (st.degraded && mode === 'run' ? PAL.derate
-            : (mode === 'setup' ? PAL.derate
-            : (isIdle ? PAL.idleLine
-            : (pose.working ? PAL.run : PAL.slate)))));
-        ctx.fillStyle = pillCol;
-        ctx.font = '700 ' + (n > 13 ? '10.5px ' : '11.5px ') + MONO;
-        ctx.fillText(stateLabel, x, beltY + 63);
-
-        /* Maintenance horizon / PM indicator bar */
-        if (isAlert) {
-            ctx.fillStyle = PAL.fault;
-            ctx.fillRect(x - 18, beltY + 68, 36, 3);
-        } else if (st.crew || st.horizonCrew) {
-            ctx.strokeStyle = PAL.slate;
-            ctx.lineWidth = 1.4;
-            ctx.strokeRect(x - 5.5, beltY + 67.5, 11, 5);
-        } else if (st.degraded || st.horizonOpen) {
-            ctx.fillStyle = PAL.derate;
-            ctx.fillRect(x - 11, beltY + 68, 22, 2.5);
-        } else if (st.pm) {
-            ctx.strokeStyle = PAL.mute;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x - 5, beltY + 70);
-            ctx.lineTo(x + 5, beltY + 70);
-            ctx.moveTo(x, beltY + 67);
-            ctx.lineTo(x, beltY + 73);
-            ctx.stroke();
-        }
-
-        /* Active cell selection bracket */
+        ctx.fillStyle = isAlert ? PAL.fault : (isFocus ? PAL.ink : PAL.mute);
+        ctx.font = '700 ' + (n > 14 ? '9px ' : '10px ') + MONO;
+        ctx.textAlign = 'center';
+        ctx.fillText(stateLabel, x, beltY + 42);
         if (isFocus) {
             ctx.strokeStyle = isAlert ? PAL.fault : PAL.ink;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(x - 22, beltY + 74);
-            ctx.lineTo(x - 22, beltY + 79);
-            ctx.lineTo(x + 22, beltY + 79);
-            ctx.lineTo(x + 22, beltY + 74);
-            ctx.stroke();
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(x - colSpan / 2 + 2.5, 74.5, colSpan - 5, 312);
         }
     });
+
+    /* Crane trolley rides above the station plates. */
+    ctx.fillStyle = PAL.slate;
+    ctx.fillRect(craneX - 18, 63, 36, 7);
+    ctx.fillStyle = PAL.fanucMid;
+    ctx.fillRect(craneX - 12, 65, 24, 3);
+    ctx.fillStyle = PAL.derate;
+    ctx.fillRect(craneX - 2, 61, 4, 2);
 
     /* ---- 3b. Inter-Cell Fanuc DCS Space Check Interference Boundaries (batched) ---- */
     const activeDcs = new Set((lineState.activeDcsZones || []).map(z => z.idx));
@@ -5417,6 +5426,13 @@ function ensureCellBayBg() {
     for (let gx = 44; gx < ew; gx += 44) { r.moveTo(gx, 1); r.lineTo(gx, oy); }
     for (let gy = oy - 44; gy > 4; gy -= 44) { r.moveTo(1, gy); r.lineTo(ew - 1, gy); }
     r.stroke();
+    r.save();
+    r.beginPath(); r.rect(1, oy - 18, ew - 2, 18); r.clip();
+    r.strokeStyle = 'rgba(67,76,86,0.28)'; r.lineWidth = 1;
+    r.beginPath();
+    for (let d = -18; d < ew + 18; d += 7) { r.moveTo(d, oy); r.lineTo(d + 18, oy - 18); }
+    r.stroke();
+    r.restore();
     r.strokeStyle = PAL.steelMid; r.lineWidth = 1.4;
     r.beginPath(); r.moveTo(8, oy + 0.5); r.lineTo(ew - 8, oy + 0.5); r.stroke();
     const reachR = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * sc;
@@ -5454,6 +5470,13 @@ function ensureCellBayBg() {
     const x = xyBgCanvas.getContext('2d');
     const pcx = 68, pcy = ph / 2 - 4, psc = 0.175;
     x.fillStyle = PAL.floor; x.fillRect(0, 0, pw, ph);
+    x.save();
+    x.beginPath(); x.rect(1, 1, pw - 2, ph - 2); x.clip();
+    x.strokeStyle = 'rgba(67,76,86,0.16)'; x.lineWidth = 1;
+    x.beginPath();
+    for (let d = -ph; d < pw + ph; d += 9) { x.moveTo(d, ph); x.lineTo(d + ph, 0); }
+    x.stroke();
+    x.restore();
     const convX = pcx + 1040 * psc;
     x.fillStyle = '#e5e7ea'; x.fillRect(convX - 34, 14, 68, ph - 42);
     x.strokeStyle = PAL.guardLine; x.lineWidth = 1;
@@ -5482,6 +5505,115 @@ function ensureCellBayBg() {
     x.setLineDash([]);
     x.strokeStyle = 'rgba(67,76,86,0.26)'; x.lineWidth = 1;
     x.beginPath(); x.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65); x.stroke();
+}
+
+function skuDrawnAtEoat(prog) {
+    return !(prog === 'WELD' || prog === 'LASER' || prog === 'PAINT' || prog === 'ASSY'
+        || prog === 'METRO' || prog === 'VISION' || prog === 'TEST');
+}
+
+function drawJointRings(points, fault) {
+    ctx.strokeStyle = fault ? PAL.fault : PAL.ink;
+    ctx.lineWidth = 1.15;
+    points.forEach((p, i) => {
+        const r = i === 0 ? 7.5 : 5.2;
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+        ctx.stroke();
+    });
+}
+
+function drawCellTitleBlock(x, y, w, h, st, tel, viewName) {
+    const fam = tel.fam || fanucFamilyFor(tel.prog);
+    const stn = st && st.rel ? st.rel.stnId : 'ST';
+    ctx.fillStyle = PAL.paper;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.beginPath();
+    ctx.moveTo(x, y + 16.5);
+    ctx.lineTo(x + w, y + 16.5);
+    ctx.moveTo(x, y + 30.5);
+    ctx.lineTo(x + w, y + 30.5);
+    ctx.stroke();
+    ctx.fillStyle = PAL.ink;
+    ctx.font = '700 10px ' + MONO;
+    ctx.textAlign = 'left';
+    ctx.fillText(stn + '  ' + tel.prog, x + 5, y + 12);
+    ctx.fillStyle = PAL.mute;
+    ctx.font = '400 9px ' + MONO;
+    ctx.fillText(fam.key, x + 5, y + 26);
+    ctx.fillText(viewName, x + 5, y + 40);
+}
+
+function drawJointFaces(g, tel, x0, y0, w, h, cols) {
+    cols = cols || 6;
+    const rows = Math.ceil(6 / cols);
+    const cw = w / cols;
+    const rh = h / rows;
+    for (let j = 0; j < 6; j++) {
+        const spec = (tel.jSpec && tel.jSpec[j]) || JOINT_SPEC[j];
+        const x = x0 + (j % cols) * cw;
+        const yFace = y0 + Math.floor(j / cols) * rh;
+        const deg = tel.q[j] * 180 / Math.PI;
+        const trq = tel.torques[j];
+        const margin = tel.softMargins ? tel.softMargins[j] : 90;
+        const nearLim = margin <= 18;
+        const hot = tel.down || nearLim || (trq / Math.max(1, spec.tMax)) > 0.85;
+        const cx = x + cw / 2;
+        const cy = yFace + Math.min(46, rh * 0.42);
+        const rad = Math.min(28, cw * 0.28, rh * 0.28);
+        const limMin = spec.limMin;
+        const limMax = spec.limMax;
+        const span = Math.max(1, limMax - limMin);
+        const start = Math.PI * 0.78;
+        const sweep = Math.PI * 1.44;
+        const toAng = v => start + Math.max(0, Math.min(1, (v - limMin) / span)) * sweep;
+
+        g.strokeStyle = PAL.floorLine;
+        g.lineWidth = 1;
+        g.strokeRect(x + 3.5, yFace + 0.5, cw - 7, rh - 4);
+        g.beginPath();
+        g.strokeStyle = hot ? PAL.fault : PAL.slate;
+        g.lineWidth = 2.2;
+        g.arc(cx, cy, rad, start, start + sweep);
+        g.stroke();
+        const needle = toAng(deg);
+        g.strokeStyle = hot ? PAL.fault : PAL.ink;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(needle) * (rad - 3), cy + Math.sin(needle) * (rad - 3));
+        g.stroke();
+        g.fillStyle = PAL.ink;
+        g.beginPath();
+        g.arc(cx, cy, 2.1, 0, Math.PI * 2);
+        g.fill();
+
+        if (nearLim) {
+            const mark = (deg - limMin) < (limMax - deg) ? start : start + sweep;
+            const mx = cx + Math.cos(mark) * (rad + 5);
+            const my = cy + Math.sin(mark) * (rad + 5);
+            g.fillStyle = PAL.fault;
+            g.beginPath();
+            g.moveTo(mx, my - 4);
+            g.lineTo(mx + 3.4, my + 3);
+            g.lineTo(mx - 3.4, my + 3);
+            g.closePath();
+            g.fill();
+        }
+
+        const sign = deg >= 0 ? '+' : '−';
+        const degStr = sign + String(Math.round(Math.abs(deg))).padStart(3, '0') + '°';
+        g.fillStyle = hot ? PAL.fault : PAL.ink;
+        g.font = '700 12px ' + MONO;
+        g.textAlign = 'center';
+        g.fillText(spec.id + '  ' + degStr, cx, yFace + rh - 28);
+        g.fillStyle = PAL.mute;
+        g.font = '400 11px ' + MONO;
+        g.fillText(Math.round(trq) + ' Nm', cx, yFace + rh - 12);
+    }
 }
 
 function drawRobotBay(st, mtr) {
@@ -5529,7 +5661,7 @@ function drawRobotBay(st, mtr) {
     const ex = 96, ey = 600, ew = 462, eh = 268;
     ctx.drawImage(rzBgCanvas, ex, ey);
     ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.2;
     ctx.strokeRect(ex + 0.5, ey + 0.5, ew, eh);
 
     ctx.save();
@@ -5591,6 +5723,13 @@ function drawRobotBay(st, mtr) {
     });
 
     const tc = projRZ(tel.fk.tcp);
+    drawJointRings([
+        projRZ(tel.fk.p0), projRZ(tel.fk.p2), projRZ(tel.fk.p3),
+        projRZ(tel.fk.pw), tc,
+    ], tel.down);
+    if (tel.holding && !skuDrawnAtEoat(tel.prog)) {
+        drawSkuPart(tc[0] + 12, tc[1] + 10, 18, tel.sku, tel.down);
+    }
     if (tel.working && !tel.down) {
         ctx.strokeStyle = PAL.arcCore;
         ctx.lineWidth = 1.2;
@@ -5613,17 +5752,18 @@ function drawRobotBay(st, mtr) {
     }
 
     ctx.fillStyle = PAL.mute;
-    ctx.font = '400 12.5px ' + MONO;
+    ctx.font = '400 11px ' + MONO;
     ctx.textAlign = 'left';
     const tcp = tel.fk.tcp;
-    ctx.fillText('ELEV R-Z · TCP ' + Math.round(tcp[0]) + ',' + Math.round(tcp[1]) + ',' + Math.round(tcp[2]) + 'mm · ' + tel.tcpSpeedMmS + 'mm/s', ex + 12, ey + eh - 10);
+    ctx.fillText('ELEV R-Z · TCP ' + Math.round(tcp[0]) + ',' + Math.round(tcp[1]) + ',' + Math.round(tcp[2]) + 'mm', ex + 10, ey + eh - 10);
+    drawCellTitleBlock(ex + ew - 156, ey + eh - 58, 146, 44, st, tel, 'ELEVATION');
     ctx.restore();
 
     /* ---- Top Plan View (X-Y plane) ---- */
     const px0 = 576, py0 = 600, pw = 354, ph = 268;
     ctx.drawImage(xyBgCanvas, px0, py0);
     ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.2;
     ctx.strokeRect(px0 + 0.5, py0 + 0.5, pw, ph);
 
     ctx.save();
@@ -5691,8 +5831,26 @@ function drawRobotBay(st, mtr) {
     ctx.fillStyle = theme.slate;
     ctx.fillRect(q0[0] - 18, q0[1] - 18, 36, 36);
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.strokeRect(q0[0] - 18, q0[1] - 18, 36, 36);
+    ctx.fillStyle = PAL.steelHi;
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 0.8;
+    [[-13, -13], [13, -13], [-13, 13], [13, 13]].forEach(([bx, by]) => {
+        ctx.beginPath();
+        ctx.arc(q0[0] + bx, q0[1] + by, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    });
+    ctx.strokeStyle = theme.slate;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(q0[0] - 16, q0[1] + 8);
+    ctx.quadraticCurveTo(q0[0] - 28, q0[1] + 22 + tel.sway * 6, q2[0] - 8, q2[1] + 10);
+    ctx.stroke();
+    ctx.strokeStyle = PAL.fanucSh;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
     /* J1 circular turntable in plan */
     ctx.fillStyle = theme.mid;
@@ -5754,69 +5912,27 @@ function drawRobotBay(st, mtr) {
 
     ctx.fillStyle = tel.working && !tel.down ? PAL.arcCore : (tel.down ? PAL.fault : PAL.ink);
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
+    drawJointRings([q0, q2, q3, qw, qt], tel.down);
+    if (tel.holding && !skuDrawnAtEoat(tel.prog)) {
+        drawSkuPart(qt[0] + 11, qt[1] + 9, 16, tel.sku, tel.down);
+    }
 
     ctx.fillStyle = tel.singularityGuard ? PAL.derate : PAL.mute;
-    ctx.font = '400 12.5px ' + MONO;
+    ctx.font = '400 11px ' + MONO;
     ctx.textAlign = 'left';
-    ctx.fillText('PLAN X-Y · μ ' + tel.mu.toFixed(2) + (tel.singularityGuard ? ' · SINGULARITY GUARD' : ' · WRIST CLEAR'), px0 + 12, py0 + ph - 10);
+    ctx.fillText('PLAN X-Y · μ ' + tel.mu.toFixed(2), px0 + 10, py0 + ph - 10);
+    drawCellTitleBlock(px0 + pw - 156, py0 + ph - 58, 146, 44, st, tel, 'PLAN');
     ctx.restore();
 
-    /* ---- 6-Axis Joint Telemetry Strip (J1..J6) ---- */
+    /* ---- 6-Axis Joint Instrument Faces (J1..J6) ---- */
     const jy = 884;
-    const jwCol = 834 / 6;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(96, jy);
     ctx.lineTo(930, jy);
     ctx.stroke();
-
-    for (let j = 0; j < 6; j++) {
-        const spec = (tel.jSpec && tel.jSpec[j]) || JOINT_SPEC[j];
-        const x = 96 + j * jwCol;
-        if (j) {
-            ctx.strokeStyle = PAL.floorLine;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x, jy + 10);
-            ctx.lineTo(x, 1024);
-            ctx.stroke();
-        }
-        const deg = tel.q[j] * 180 / Math.PI;
-        const wDeg = Math.abs(tel.dq[j] * 180 / Math.PI);
-        const wFrac = Math.min(1, wDeg / spec.wMax);
-        const trq = tel.torques[j];
-        const tFrac = Math.min(1, trq / spec.tMax);
-        const margin = tel.softMargins ? tel.softMargins[j] : 90;
-        const nearLim = margin <= 18;
-        const hot = tel.down || tFrac > 0.85 || nearLim || (j === 4 && Math.abs(Math.sin(tel.q[4])) < 0.16);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = hot ? PAL.fault : PAL.ink;
-        ctx.font = '700 13px ' + MONO;
-        ctx.fillText(spec.id, x + 8, jy + 26);
-        ctx.fillStyle = PAL.mute;
-        ctx.font = '600 11px ' + SANS;
-        ctx.fillText(spec.role, x + 36, jy + 26);
-
-        const sign = deg >= 0 ? '+' : '−';
-        const degStr = sign + String(Math.round(Math.abs(deg))).padStart(3, '0') + '°';
-        ctx.fillStyle = hot ? PAL.fault : PAL.ink;
-        ctx.font = '700 22px ' + MONO;
-        ctx.fillText(degStr, x + 8, jy + 60);
-
-        /* Joint velocity utilization track */
-        const bw = jwCol - 20;
-        ctx.fillStyle = PAL.floorDeep;
-        ctx.fillRect(x + 8, jy + 74, bw, 4);
-        ctx.fillStyle = hot ? PAL.fault : PAL.fanucMid;
-        ctx.fillRect(x + 8, jy + 74, Math.max(0, bw * wFrac), 4);
-
-        ctx.fillStyle = PAL.mute;
-        ctx.font = '400 13px ' + MONO;
-        ctx.fillText(Math.round(trq) + ' Nm', x + 8, jy + 100);
-        ctx.fillText(Math.round(wDeg) + ' °/s', x + 8, jy + 120);
-    }
+    drawJointFaces(ctx, tel, 96, jy + 6, 834, 136);
 }
 
 function drawYamazumi(gates, mtr) {
@@ -5833,32 +5949,84 @@ function drawYamazumi(gates, mtr) {
     ctx.fillText('YAMAZUMI', x0, y);
     ctx.letterSpacing = '0px';
 
-    ctx.fillStyle = PAL.mute;
-    ctx.font = '400 14px ' + MONO;
+    const legend = [
+        [PAL.slate, 'VA', false],
+        [PAL.floor, 'NVA', true],
+        [PAL.fanucHi, 'SMED', false],
+    ];
+    let lx = x1;
+    ctx.font = '700 11px ' + MONO;
     ctx.textAlign = 'right';
-    ctx.fillText('VA · NVA · SMED   ·   VA RATIO ' + Math.round(mtr.vaRatio * 100) + '%', x1, y);
+    ctx.fillStyle = PAL.mute;
+    ctx.fillText('VA ' + Math.round(mtr.vaRatio * 100) + '%', lx, y);
+    lx -= ctx.measureText('VA ' + Math.round(mtr.vaRatio * 100) + '%').width + 16;
+    for (let i = legend.length - 1; i >= 0; i--) {
+        const [col, name, hatch] = legend[i];
+        ctx.fillStyle = PAL.mute;
+        ctx.fillText(name, lx, y);
+        lx -= ctx.measureText(name).width + 6;
+        ctx.fillStyle = col;
+        ctx.fillRect(lx - 12, y - 10, 12, 10);
+        if (hatch) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(lx - 12, y - 10, 12, 10);
+            ctx.clip();
+            ctx.strokeStyle = PAL.steelMid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let d = -10; d < 16; d += 4) {
+                ctx.moveTo(lx - 12 + d, y);
+                ctx.lineTo(lx - 12 + d + 10, y - 10);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+        ctx.strokeStyle = PAL.slate;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(lx - 11.5, y - 9.5, 11, 9);
+        lx -= 22;
+    }
 
-    /* Plot frame bottom baseline */
+    /* Plot frame and second ticks */
     ctx.strokeStyle = PAL.floorLine;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x0, plotY + plotH);
+    ctx.moveTo(x0 + 36, plotY);
+    ctx.lineTo(x0 + 36, plotY + plotH);
     ctx.lineTo(x1, plotY + plotH);
     ctx.stroke();
+    ctx.fillStyle = PAL.mute;
+    ctx.font = '400 10px ' + MONO;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const tickStep = maxCol > 40 ? 10 : 5;
+    for (let s = 0; s <= maxCol + 0.01; s += tickStep) {
+        const ty = plotY + plotH - (s / maxCol) * plotH;
+        ctx.strokeStyle = PAL.slate;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 28, ty);
+        ctx.lineTo(x0 + 36, ty);
+        ctx.stroke();
+        ctx.fillStyle = PAL.mute;
+        ctx.fillText(String(s), x0 + 26, ty);
+    }
+    ctx.textBaseline = 'alphabetic';
 
     /* Horizontal Takt line */
     const taktY = plotY + plotH - (mtr.takt / maxCol) * plotH;
     ctx.strokeStyle = mtr.overTakt ? PAL.fault : PAL.slate;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x0 + 88, taktY);
+    ctx.moveTo(x0 + 36, taktY);
     ctx.lineTo(x1, taktY);
     ctx.stroke();
-    ctx.fillStyle = mtr.overTakt ? PAL.fault : PAL.mute;
+    ctx.fillStyle = mtr.overTakt ? PAL.fault : PAL.ink;
     ctx.font = '700 12px ' + MONO;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('TAKT ' + mtr.takt.toFixed(1) + 's', x0, taktY);
+    ctx.fillText('TAKT ' + mtr.takt.toFixed(1) + 's', x0 + 42, taktY - 10);
     ctx.textBaseline = 'alphabetic';
 
     const leftPad = 94;
@@ -5919,6 +6087,17 @@ function drawYamazumi(gates, mtr) {
         ctx.textAlign = 'center';
         ctx.fillText(st.rm.program.slice(0, 6), cx, plotY + plotH + 18);
     });
+
+    const bnSt = mtr.constraint && mtr.constraint.st;
+    const bnName = bnSt && bnSt.rel ? (bnSt.rel.stnId + ' ' + bnSt.rm.program) : (mtr.block || 'CLEAR');
+    const over = (mtr.tauBn || 0) - mtr.takt;
+    const bnLine = over > 0.05
+        ? (bnName + '   ' + over.toFixed(1) + 's OVER TAKT')
+        : (bnName + '   WITHIN TAKT');
+    ctx.fillStyle = over > 0.05 || mtr.overTakt ? PAL.fault : PAL.ink;
+    ctx.font = '700 12px ' + MONO;
+    ctx.textAlign = 'left';
+    ctx.fillText(bnLine, x0, plotY + plotH + 36);
 }
 
 function drawFlowTrace(mtr) {
@@ -5989,8 +6168,95 @@ function drawFlowTrace(mtr) {
     ctx.stroke();
 }
 
+function phoneBoardActive() {
+    const container = document.getElementById('canvas-container');
+    return window.innerWidth <= 680 && container && !container.classList.contains('is-3d');
+}
+
+let phoneLinePlaced = false;
+
+function presentPhoneBoard(mtr) {
+    const host = document.getElementById('board2dPhone');
+    const container = document.getElementById('canvas-container');
+    const line = document.getElementById('sheetLine');
+    const stack = document.getElementById('sheetStack');
+    if (!host || !container || !line || !stack) return;
+    const on = phoneBoardActive();
+    container.classList.toggle('is-2d-phone', on);
+    host.hidden = !on;
+    if (!on) {
+        phoneLinePlaced = false;
+        return;
+    }
+
+    const lineH = 412;
+    if (line.width !== W || line.height !== lineH) {
+        line.width = W;
+        line.height = lineH;
+    }
+    const lg = line.getContext('2d', { alpha: false });
+    lg.setTransform(1, 0, 0, 1, 0, 0);
+    lg.drawImage(canvas, 0, 0, canvas.width, Math.round(lineH * canvasScale), 0, 0, W, lineH);
+
+    if (!phoneLinePlaced && stationHits.length) {
+        const focusN = inspectCell != null ? inspectCell : (mtr && mtr.constraint && mtr.constraint.st ? mtr.constraint.st.rm.n : null);
+        const hit = stationHits.find(h => h.roomN === focusN) || stationHits[0];
+        const scroller = document.getElementById('lineScroll');
+        if (scroller && hit) {
+            const mid = ((hit.x0 + hit.x1) / 2) / W * line.clientWidth;
+            scroller.scrollLeft = Math.max(0, mid - scroller.clientWidth / 2);
+            phoneLinePlaced = true;
+        }
+    }
+
+    const cssW = Math.max(300, host.clientWidth || 388);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const gates = lineState ? lineState.stations.filter(s => s.gate) : [];
+    const focusSt = activeRobotStation(gates, mtr || lineMetrics());
+    const tel = focusSt && lineState ? robotCellTelemetry(focusSt, lineState.machines.get(focusSt.rm.n)) : null;
+    const padX = 10;
+    const inner = cssW - padX * 2;
+    const blocks = [
+        { sx: 96, sy: 600, sw: 462, sh: 268 },
+        { sx: 576, sy: 600, sw: 354, sh: 268 },
+        { sx: 978, sy: 556, sw: 886, sh: 292 },
+    ];
+    let cssH = 8;
+    blocks.forEach(b => { cssH += inner * b.sh / b.sw + 12; });
+    cssH += 248 + 12;
+    cssH += inner * 180 / 886 + 16;
+    const bw = Math.round(cssW * dpr);
+    const bh = Math.round(cssH * dpr);
+    if (stack.width !== bw || stack.height !== bh) {
+        stack.width = bw;
+        stack.height = bh;
+    }
+    const sg = stack.getContext('2d', { alpha: false });
+    sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sg.fillStyle = PAL.paper;
+    sg.fillRect(0, 0, cssW, cssH);
+    let y = 8;
+    blocks.forEach(b => {
+        const dh = inner * b.sh / b.sw;
+        sg.drawImage(canvas, b.sx * canvasScale, b.sy * canvasScale, b.sw * canvasScale, b.sh * canvasScale, padX, y, inner, dh);
+        y += dh + 12;
+    });
+    if (tel) {
+        sg.fillStyle = PAL.ink;
+        sg.font = '700 12px ' + MONO;
+        sg.textAlign = 'left';
+        sg.fillText('J1–J6', padX, y + 12);
+        drawJointFaces(sg, tel, padX, y + 18, inner, 214, 3);
+        y += 248;
+    }
+    const flowH = inner * 180 / 886;
+    sg.drawImage(canvas, 978 * canvasScale, 850 * canvasScale, 886 * canvasScale, 180 * canvasScale, padX, y, inner, flowH);
+}
+
 function drawSheet(geom, duty, t, mtr) {
+    if (phoneBoardActive()) syncCanvasSize(true);
     drawLineBoard(geom, duty, t, mtr);
+    presentPhoneBoard(mtr);
 }
 
 function drawBand(geom, duty, mtr) {
@@ -7469,16 +7735,33 @@ el('rerollBtn').addEventListener('click', () => {
     el(id).addEventListener('change', paint);
 });
 
-canvas.addEventListener('click', e => {
-    const rect = canvas.getBoundingClientRect();
-    const cx = ((e.clientX - rect.left) / rect.width) * W;
-    const cy = ((e.clientY - rect.top) / rect.height) * H;
-    const hit = stationHits.find(h => cx >= h.x0 && cx <= h.x1 && cy >= h.y0 && cy <= h.y1);
+function hitStationAt(cx, cy) {
+    return stationHits.find(h => cx >= h.x0 && cx <= h.x1 && cy >= h.y0 && cy <= h.y1);
+}
+
+function selectStationHit(hit) {
     if (!hit) return;
     inspectCell = inspectCell === hit.roomN ? null : hit.roomN;
     renderWorkbench();
     if (view) drawSheet(view.geom, view.duty, motion.t);
+}
+
+canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    const cy = ((e.clientY - rect.top) / rect.height) * H;
+    selectStationHit(hitStationAt(cx, cy));
 });
+
+const sheetLine = document.getElementById('sheetLine');
+if (sheetLine) {
+    sheetLine.addEventListener('click', e => {
+        const rect = sheetLine.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * W;
+        const cy = ((e.clientY - rect.top) / rect.height) * 412;
+        selectStationHit(hitStationAt(cx, cy));
+    });
+}
 
 function renderAuditTable() {
     const body = el('auditBody');
@@ -13416,6 +13699,9 @@ else boot();
         if (btnMode3d) btnMode3d.classList.toggle('is-on', active3d);
         if (btnMode2d) btnMode2d.classList.toggle('is-on', !active3d);
         if (active3d) {
+            container.classList.remove('is-2d-phone');
+            const phoneBoard = document.getElementById('board2dPhone');
+            if (phoneBoard) phoneBoard.hidden = true;
             syncSize3D();
         } else {
             B.redraw2d();

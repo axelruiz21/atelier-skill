@@ -172,11 +172,29 @@
         touch-action: none; cursor: grab;
     }
     #webgl3d:active { cursor: grabbing; }
+    .view-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        flex-wrap: wrap; padding: 6px 8px; border-bottom: 1px solid var(--line);
+        background: var(--paper-2); line-height: 1.2;
+    }
+    .view-bar .shift-ctls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .view-meta {
+        display: flex; flex-direction: column; gap: 6px;
+        padding: 6px 8px 8px; border-top: 1px solid var(--line);
+        background: var(--paper); line-height: 1.2;
+    }
+    #canvas-container:not(.is-3d) .view-meta,
+    #canvas-container:not(.is-3d) .view-bar [data-cam],
+    #canvas-container:not(.is-3d) #btnInspectRobot,
+    #canvas-container:not(.is-3d) #btnOrbit3d,
+    #canvas-container:not(.is-3d) #btnHqFx,
+    #canvas-container:not(.is-3d) .hud3d-sep { display: none; }
     #labels3d {
-        position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3;
+        position: static; display: flex; flex-wrap: wrap; gap: 4px;
+        pointer-events: auto; overflow: visible;
     }
     .lbl3d {
-        position: absolute; top: 0; left: 0; transform: translate(-50%, -100%);
+        position: static; top: auto; left: auto; transform: none;
         pointer-events: auto; cursor: pointer;
         display: inline-flex; align-items: center; gap: 5px;
         padding: 3px 7px; border: 1px solid rgba(24,27,31,0.38);
@@ -197,16 +215,10 @@
     .lbl3d.is-idle .ldot { background: #9ca3af; }
     .lbl3d .lsub { font-weight: 400; opacity: 0.82; font-size: 8.5px; }
 
-    .hud3d-top {
-        position: absolute; top: 10px; left: 10px; right: 10px; z-index: 5;
-        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-        pointer-events: none;
-    }
     .hud3d-grp {
         display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap;
-        background: rgba(252,251,248,0.92); border: 1px solid var(--line-strong);
+        background: var(--paper); border: 1px solid var(--line-strong);
         padding: 3px; pointer-events: auto;
-        box-shadow: 0 2px 8px rgba(24,27,31,0.08);
     }
     .hud3d-btn {
         appearance: none; border: 1px solid transparent; background: transparent;
@@ -219,26 +231,29 @@
     .hud3d-sep { width: 1px; height: 14px; background: var(--line-2); margin: 0 3px; }
     .hud3d-stat {
         font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--mute);
-        padding: 4px 8px; background: rgba(252,251,248,0.90); border: 1px solid var(--line-strong);
+        padding: 4px 8px; background: var(--paper-2); border: 1px solid var(--line-strong);
         pointer-events: auto; font-variant-numeric: tabular-nums;
     }
     .hud3d-stat strong { color: var(--ink); }
-    .hud3d-bot {
-        position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 5;
-        display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        pointer-events: none;
+    .view-meta-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     }
     .hud3d-hint {
         font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--mute);
-        background: rgba(252,251,248,0.88); border: 1px solid var(--line);
-        padding: 4px 8px; pointer-events: auto;
+        background: var(--paper-2); border: 1px solid var(--line);
+        padding: 4px 8px;
     }
     .hud3d-hint .m-only { display: none; }
+    .oee-badge {
+        font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+        color: var(--paper); background: var(--ink); padding: 4px 8px;
+        font-variant-numeric: tabular-nums;
+    }
     .robot-spec-card {
-        position: absolute; left: 10px; bottom: 42px; z-index: 6;
-        width: 282px; max-width: calc(100% - 20px);
-        background: rgba(252,251,248,0.95); border: 1px solid var(--line-strong);
-        box-shadow: 0 6px 20px rgba(24,27,31,0.14);
+        position: static; left: auto; bottom: auto; z-index: auto;
+        width: auto; max-width: none;
+        background: var(--paper); border: none; border-top: 1px solid var(--line-strong);
+        box-shadow: none;
         padding: 9px 11px; display: none; pointer-events: auto;
         font-family: var(--mono); color: var(--ink);
         font-variant-numeric: tabular-nums;
@@ -293,28 +308,23 @@
     #canvas-container { position: relative; }
     @media (max-width: 680px) {
         #stage3d { aspect-ratio: 4 / 3; min-height: 290px; }
-        .hud3d-top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: nowrap; }
+        .view-bar { gap: 6px; padding: 6px; }
         .hud3d-grp {
+            flex-wrap: wrap; overflow: visible; max-width: 100%;
+        }
+        .view-bar .shift-ctls {
             flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
             -webkit-overflow-scrolling: touch; scrollbar-width: none;
         }
-        .hud3d-grp::-webkit-scrollbar { display: none; }
         .hud3d-btn { font-size: 8.5px; padding: 5px 7px; min-height: 30px; white-space: nowrap; flex-shrink: 0; }
         .hud3d-btn.d-only-btn { display: none; }
-        .hud3d-top .hud3d-stat { display: none; }
-        .hud3d-bot { bottom: 6px; left: 6px; right: 6px; gap: 4px; }
-        .hud3d-hint { font-size: 8px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hud3d-hint { font-size: 8px; padding: 3px 6px; }
         .hud3d-hint .d-only { display: none; }
         .hud3d-hint .m-only { display: inline; }
-        .hud3d-bot .hud3d-stat { display: inline-flex; font-size: 8px; padding: 3px 6px; white-space: nowrap; flex-shrink: 0; }
+        .view-meta-row .hud3d-stat { display: inline-flex; font-size: 8px; padding: 3px 6px; white-space: nowrap; }
+        .oee-badge { font-size: 8px; padding: 3px 6px; }
         .lbl3d { font-size: 8px; padding: 2px 5px; }
-        /* On mobile phones, dock spec card cleanly BELOW #stage3d so 100% of the 3D robot hero view is unobstructed! */
-        .robot-spec-card {
-            position: static; left: auto; right: auto; bottom: auto; width: auto; max-width: none;
-            box-shadow: none; border-left: none; border-right: none; border-bottom: none;
-            border-top: 1px solid var(--line-strong); background: var(--paper);
-            padding: 8px 10px;
-        }
+        .robot-spec-card { padding: 8px 10px; }
         .rsc-head { padding-bottom: 5px; margin-bottom: 6px; }
         .rsc-model { font-size: 11.5px; }
         .rsc-grid { grid-template-columns: repeat(4, 1fr); gap: 4px 6px; margin-bottom: 6px; }
@@ -967,29 +977,38 @@
             <div class="mode2d-bar" id="mode2dBar">
                 <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Atelier Line 01</button>
             </div>
+            <div class="view-bar" id="viewBar">
+                <div class="hud3d-grp" role="toolbar" aria-label="3D view and camera presets">
+                    <button type="button" class="hud3d-btn is-on" id="btnMode3d">3D Line</button>
+                    <button type="button" class="hud3d-btn" id="btnMode2d">2D Board</button>
+                    <span class="hud3d-sep"></span>
+                    <button type="button" class="hud3d-btn is-on" data-cam="overview">Overview</button>
+                    <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
+                    <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
+                    <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
+                    <button type="button" class="hud3d-btn" data-cam="walk" title="First-person aisle walkthrough (WASD / drag look)">Walk</button>
+                    <button type="button" class="hud3d-btn" data-cam="cine" title="Cinematic handheld dolly with depth of field">Cinema</button>
+                    <button type="button" class="hud3d-btn" id="btnInspectRobot" aria-pressed="false" title="Hero turntable inspection & OEM spec card">Inspect</button>
+                    <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
+                    <button type="button" class="hud3d-btn d-only-btn is-on" id="btnHqFx" aria-pressed="true" title="Desktop HQ: SSAO, subtle emissive bloom & cinematic depth of field">HQ</button>
+                </div>
+                <div class="shift-ctls" role="group" aria-label="Shift playback controls">
+                    <button type="button" class="mini-btn" id="shiftPlayBtn" title="Play or pause 8-hour shift replay">Replay</button>
+                    <button type="button" class="mini-btn" id="shiftSpeedBtn" title="Cycle replay speed">4&times;</button>
+                    <button type="button" class="mini-btn warn" id="shiftNextBtn" title="Jump to next fault or derate incident">Next Incident</button>
+                    <button type="button" class="mini-btn ok" id="shiftLiveBtn" title="Return canvas to live shift state">Live</button>
+                </div>
+            </div>
             <div id="stage3d" aria-label="Interactive 3D Fanuc robot manufacturing line">
                 <canvas id="webgl3d"></canvas>
-                <div id="labels3d" aria-label="3D station telemetry callouts"></div>
-                <div class="hud3d-top">
-                    <div class="hud3d-grp" role="toolbar" aria-label="3D view and camera presets">
-                        <button type="button" class="hud3d-btn is-on" id="btnMode3d">3D Line</button>
-                        <button type="button" class="hud3d-btn" id="btnMode2d">2D Board</button>
-                        <span class="hud3d-sep"></span>
-                        <button type="button" class="hud3d-btn is-on" data-cam="overview">Overview</button>
-                        <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
-                        <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
-                        <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
-                        <button type="button" class="hud3d-btn" data-cam="walk" title="First-person aisle walkthrough (WASD / drag look)">Walk</button>
-                        <button type="button" class="hud3d-btn" data-cam="cine" title="Cinematic handheld dolly with depth of field">Cinema</button>
-                        <button type="button" class="hud3d-btn" id="btnInspectRobot" aria-pressed="false" title="Hero turntable inspection & OEM spec card">Inspect</button>
-                        <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
-                        <button type="button" class="hud3d-btn d-only-btn is-on" id="btnHqFx" aria-pressed="true" title="Desktop HQ: SSAO, subtle emissive bloom & cinematic depth of field">HQ</button>
-                    </div>
-                    <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
-                </div>
-                <div class="hud3d-bot">
+            </div>
+            <div class="view-meta" id="viewMeta">
+                <div id="labels3d" aria-label="Station labels and status chips"></div>
+                <div class="view-meta-row">
                     <div class="hud3d-hint" id="hud3dHint"><span class="d-only">Drag Orbit · Right-Drag Pan · Scroll Zoom · Click Robot to Inspect</span><span class="m-only">Drag Orbit · Pinch · Tap Robot</span></div>
                     <div class="hud3d-stat" id="hud3dFocus">ST05 WELD · R-2000iC/210F</div>
+                    <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
+                    <div class="oee-badge" id="oeeBadge">OEE 74%</div>
                 </div>
             </div>
             <div class="robot-spec-card" id="robotSpecCard" aria-label="Robot hero inspection spec card">
@@ -1071,12 +1090,6 @@
             <section class="shift-bar" id="shiftBar" aria-label="8-hour shift timeline and replay scrubber">
                 <div class="shift-top">
                     <span class="shift-title">Shift 1 Timeline · <span id="shiftClock">14:00 (LIVE)</span></span>
-                    <div class="shift-ctls">
-                        <button type="button" class="mini-btn" id="shiftPlayBtn" title="Play or pause 8-hour shift replay">Replay</button>
-                        <button type="button" class="mini-btn" id="shiftSpeedBtn" title="Cycle replay speed">4&times;</button>
-                        <button type="button" class="mini-btn warn" id="shiftNextBtn" title="Jump to next fault or derate incident">Next Incident</button>
-                        <button type="button" class="mini-btn ok" id="shiftLiveBtn" title="Return canvas to live shift state">Live</button>
-                    </div>
                 </div>
                 <div class="shift-track-wrap" id="shiftTrackWrap" tabindex="0" role="slider" aria-label="Shift 1 replay timeline (minutes from 06:00)" aria-valuemin="0" aria-valuemax="480" aria-valuenow="480"></div>
                 <div class="shift-ribbon" id="shiftRibbon">
@@ -8216,6 +8229,7 @@ else boot();
     const rscClose = document.getElementById('rscClose');
     const hudStat = document.getElementById('hud3dStat');
     const hudFocus = document.getElementById('hud3dFocus');
+    const oeeBadge = document.getElementById('oeeBadge');
     if (!container || !stage3d || !webglCanvas) return;
 
     /* Check WebGL availability cleanly before importing Three.js; fallback to 2D silently */
@@ -13044,7 +13058,7 @@ else boot();
         rig.preset = name;
         rig.walkT = 0;
         rig.cineT = 0;
-        if (name !== 'walk' && name !== 'cine' && labelsHost && !inspectTarget) labelsHost.style.display = '';
+        if (labelsHost) labelsHost.style.display = '';
         document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('is-on', b.dataset.cam === name));
         const span = Math.max(24, lineHalfSpan * 2);
         if (name === 'overview') {
@@ -13069,12 +13083,10 @@ else boot();
             rig.autoOrbit = false;
             if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
             rig.walkFrac = 0.14;
-            if (labelsHost) labelsHost.style.display = 'none';
         } else if (name === 'cine') {
             rig.autoOrbit = false;
             if (btnOrbit3d) { btnOrbit3d.classList.remove('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'false'); }
             rig.cineT = 0;
-            if (labelsHost) labelsHost.style.display = 'none';
         }
     }
 
@@ -13158,7 +13170,6 @@ else boot();
         MAT.glassStreak.opacity = 0.0;
         MAT.laserGlass.opacity = 0.0;
         MAT.cleanGlass.opacity = 0.0;
-        if (labelsHost) labelsHost.style.display = 'none';
         if (btnOrbit3d) { btnOrbit3d.classList.add('is-on'); btnOrbit3d.setAttribute('aria-pressed', 'true'); }
     }
 
@@ -13594,7 +13605,6 @@ else boot();
             g.fillStyle = '#d4ad4e';
             g.font = '700 22px "Space Mono", monospace';
             g.fillText('ATELIER LINE 01  ·  SAMPLE PLANT DATA', 22, 36);
-            const oeeP = Math.round((mtr.oee || 0.74) * 100);
             const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
             const anyFlt = gates.some(s => s.down);
             g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
@@ -13602,7 +13612,7 @@ else boot();
             g.fillText(anyFlt ? 'ANDON HOLD' : 'LINE RUN', 22, 86);
             g.fillStyle = '#eef2f6';
             g.font = '700 28px "Space Mono", monospace';
-            g.fillText('OEE ' + oeeP + '%   JPH ' + jph + '   TAKT ' + (mtr.takt || 14.7).toFixed(1) + 's', 22, 116);
+            g.fillText('JPH ' + jph + '   TAKT ' + (mtr.takt || 14.7).toFixed(1) + 's', 22, 116);
             andonBoardTex.needsUpdate = true;
         }
         if (rollerInst && rollerMatrices.length && Math.abs(L.beltPos - lastBeltPos) > 0.0005) {
@@ -14537,17 +14547,10 @@ else boot();
         }
         if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
 
-        /* 7. Project Floating 3D→2D Station Callouts with Priority De-Collision & Dynamic Edge Clamping */
+        /* 7. Station labels and status chips sit in the strip under the canvas. */
         const now = performance.now();
         if (now - lastLabelTick >= (mobNow ? 36 : 18)) {
             lastLabelTick = now;
-            const w = lastW, h = lastH;
-            const minSepX = mobNow ? 96 : 112;
-            const minSepY = mobNow ? 24 : 26;
-            const topSafe = mobNow ? 72 : 68;
-            const botSafe = h - (mobNow ? 36 : 40);
-            const cands = [];
-
             for (let i = 0; i < stationEntries.length; i++) {
                 const ent = stationEntries[i];
                 const st = gates[i];
@@ -14557,40 +14560,10 @@ else boot();
                 const isDcs = !!(m && m.dcsHold);
                 const isDerate = !isFault && (isDcs || st.degraded || (m && m.mode === 'setup'));
                 const isIdle = !isFault && !isDerate && (!m || m.mode === 'starve');
-
-                _v3.copy(ent.anchor).project(camera);
-                if (_v3.z > 1 || _v3.x < -0.98 || _v3.x > 0.98 || _v3.y < -0.96 || _v3.y > 0.96) {
-                    ent.lbl.style.display = 'none';
-                    continue;
-                }
-                const halfW = Math.max(mobNow ? 64 : 74, ((ent.lbl.offsetWidth || 120) * 0.5) + 8);
-                const sx = Math.max(halfW, Math.min(w - halfW, (_v3.x * 0.5 + 0.5) * w));
-                const sy = Math.max(topSafe, Math.min(botSafe, (-_v3.y * 0.5 + 0.5) * h));
-                const pri = (isFocus ? 100 : 0) + (isFault ? 50 : 0) + (isDerate ? 25 : 0) + (isIdle ? 0 : 10);
-                cands.push({ ent, st, sx, sy, pri, isFocus, isFault, isDcs, isDerate, isIdle });
-            }
-            cands.sort((a, b) => b.pri - a.pri);
-            const placed = [];
-            for (let i = 0; i < cands.length; i++) {
-                const c = cands[i];
-                let hit = false;
-                for (let j = 0; j < placed.length; j++) {
-                    if (Math.abs(c.sx - placed[j].sx) < minSepX && Math.abs(c.sy - placed[j].sy) < minSepY) {
-                        hit = true; break;
-                    }
-                }
-                if (hit && !c.isFocus) {
-                    c.ent.lbl.style.display = 'none';
-                    continue;
-                }
-                placed.push(c);
-                c.ent.lbl.style.display = 'inline-flex';
-                c.ent.lbl.style.transform = 'translate3d(' + c.sx.toFixed(1) + 'px,' + c.sy.toFixed(1) + 'px,0) translate(-50%,-100%)';
-
-                const cls = 'lbl3d' + (c.isFocus ? ' is-focus' : '') + (c.isFault ? ' is-fault' : (c.isDerate ? ' is-derate' : (c.isIdle ? ' is-idle' : '')));
-                if (c.ent.lastStateCls !== cls) { c.ent.lbl.className = cls; c.ent.lastStateCls = cls; }
-                const sub = c.isFault ? (c.st.faultCode || 'FAULT') : (c.isDcs ? 'DCS HOLD' : (c.isDerate ? 'DERATE' : (c.isIdle ? 'IDLE' : 'RUN')));
-                if (c.ent.lastSubTxt !== sub) { c.ent.lblSub.textContent = sub; c.ent.lastSubTxt = sub; }
+                const cls = 'lbl3d' + (isFocus ? ' is-focus' : '') + (isFault ? ' is-fault' : (isDerate ? ' is-derate' : (isIdle ? ' is-idle' : '')));
+                if (ent.lastStateCls !== cls) { ent.lbl.className = cls; ent.lastStateCls = cls; }
+                const sub = isFault ? (st.faultCode || 'FAULT') : (isDcs ? 'DCS HOLD' : (isDerate ? 'DERATE' : (isIdle ? 'IDLE' : 'RUN')));
+                if (ent.lastSubTxt !== sub) { ent.lblSub.textContent = sub; ent.lastSubTxt = sub; }
             }
         }
 
@@ -14605,6 +14578,7 @@ else boot();
                 const roleTag = (fEnt && fEnt.spec && fEnt.spec.tag && !mobNow) ? (' · ' + fEnt.spec.tag) : (' · ' + focusSt.rel.prof.robot.replace('FANUC ', ''));
                 hudFocus.textContent = focusSt.rel.stnId + ' ' + focusSt.rm.program + roleTag;
             }
+            if (oeeBadge && mtr) oeeBadge.textContent = 'OEE ' + Math.round((mtr.oee || 0) * 100) + '%';
             /* Update live J1-J6 joint telemetry on Hero Spec Card while inspecting */
             if (inspectTarget && inspectTarget.rb && rscJoints) {
                 const ir = inspectTarget.rb;

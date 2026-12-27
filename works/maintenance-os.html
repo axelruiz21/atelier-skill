@@ -170,6 +170,25 @@
         border-bottom: 1px solid var(--line);
         background: var(--paper);
     }
+    .phone-station-index {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px; padding: 6px 8px;
+        border-bottom: 1px solid var(--line); background: var(--paper);
+    }
+    .phone-station-index button {
+        min-width: 0; min-height: 38px; padding: 3px 2px;
+        border: 1px solid #cfd3d7; border-radius: 0;
+        background: var(--paper); color: var(--ink);
+        font: 400 11px/1.25 "Space Mono", "Courier New", monospace;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        cursor: pointer; touch-action: manipulation;
+    }
+    .phone-station-index button b { font-weight: 700; }
+    .phone-station-index button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .phone-station-index button.is-idle { background: #eae6dc; border-style: dashed; border-color: #434c56; }
+    .phone-station-index button.is-alert { color: #a33226; border-color: #a33226; }
+    .phone-station-index button[aria-pressed="true"] { background: #181b1f; color: #fcfbf8; border: 1px solid #181b1f; }
+    .phone-station-index button:focus-visible { outline: 2px solid #9a7a33; outline-offset: 1px; }
     #sheetLine { display: block; width: 1680px; height: auto; }
     #sheetStack { display: block; width: 100%; height: auto; }
     #stage3d {
@@ -1054,6 +1073,7 @@
             </div>
             <canvas id="sheet" width="1960" height="1260"></canvas>
             <div class="board2d-phone" id="board2dPhone" hidden>
+                <nav class="phone-station-index" id="phoneStationIndex" aria-label="Station index"></nav>
                 <div class="line-scroll" id="lineScroll">
                     <canvas id="sheetLine" width="1960" height="412" aria-label="Process line"></canvas>
                 </div>
@@ -3715,6 +3735,37 @@ function stepLine(dt, warming) {
         }
     }
 
+    /* Record the start and duration of each machine stop and andon event */
+    if (!L.flowEvents) L.flowEvents = [];
+    for (let i = 0; i < machines.length; i++) {
+        const m = machines[i];
+        const kind = m.mode === 'down' ? 'STOP' : (m.mode === 'andon' ? 'ANDON' : null);
+        if (kind) {
+            const ev = m.flowEvent;
+            if (ev && ev.kind === kind && ev.active) {
+                ev.end = L.sim;
+            } else {
+                if (ev) ev.active = false;
+                const st = gates[i];
+                m.flowEvent = {
+                    kind, start: L.sim, end: L.sim, active: true,
+                    id: st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2)),
+                };
+                L.flowEvents.push(m.flowEvent);
+            }
+        } else if (m.flowEvent) {
+            m.flowEvent.active = false;
+            m.flowEvent.end = L.sim;
+            m.flowEvent = null;
+        }
+    }
+    if (L.flowEvents.length) {
+        const cut = L.sim - 160;
+        if (L.flowEvents[0].end < cut || L.flowEvents.length > 120) {
+            L.flowEvents = L.flowEvents.filter(ev => ev.active || ev.end >= cut).slice(-120);
+        }
+    }
+
     let wipNow = L.inTransit.length;
     machines.forEach(m => { wipNow += m.queue.length + (m.busy ? 1 : 0); });
 
@@ -3940,7 +3991,18 @@ function activeRobotStation(gates, mtr) {
 }
 
 /* Detailed beveled SKU workpieces seated on dark-slate carrier pallets. */
-function drawSkuPart(x, y, sz, sku, fault) {
+function drawSkuPart(x, y, sz, sku, fault, outline) {
+    drawSkuPartBody(x, y, sz, sku, fault);
+    if (outline) {
+        ctx.save();
+        ctx.strokeStyle = fault ? PAL.fault : PAL.ink;
+        ctx.lineWidth = outline;
+        ctx.strokeRect(Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+        ctx.restore();
+    }
+}
+
+function drawSkuPartBody(x, y, sz, sku, fault) {
     const half = sz / 2;
     const rx = Math.round(x - half);
     const ry = Math.round(y - half);
@@ -4019,23 +4081,36 @@ function armTheme(mode) {
 }
 
 /* Corrugated flexible dress-pack conduit bundle with live secondary sway. */
-function drawDressPack(x0, y0, cpx, cpy, x1, y1, width, theme) {
+function drawDressPack(x0, y0, cpx, cpy, x1, y1, width, theme, outline) {
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = theme.cable;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(cpx, cpy, x1, y1);
-    ctx.stroke();
+    const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+    };
+    if (outline) {
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = width + outline * 2;
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = theme.isIdle ? PAL.idleHi : (theme.isFault ? PAL.faultSlate : PAL.steelMid);
+        ctx.lineWidth = width;
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = theme.isIdle ? PAL.idleLine : PAL.slate;
+    } else {
+        ctx.strokeStyle = theme.cable;
+        ctx.lineWidth = width;
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = theme.cableRib;
+    }
 
     /* Corrugated conduit ribbing highlight */
-    ctx.strokeStyle = theme.cableRib;
     ctx.lineWidth = Math.max(1, width * 0.52);
     ctx.setLineDash([Math.max(1.5, width * 0.45), Math.max(2, width * 0.65)]);
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+    path();
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -4402,7 +4477,7 @@ function drawFanucArm(opts) {
     ctx.fillStyle = theme.slate;
     ctx.fillRect(jbx, jby, isCell ? 10 : 5, isCell ? 14 : 7);
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = isCell ? 1.2 : 0.9;
+    ctx.lineWidth = isCell ? 1.8 : 0.9;
     ctx.strokeRect(jbx, jby, isCell ? 10 : 5, isCell ? 14 : 7);
 
     /* ---- 2. Lower Dress-Pack Cable Bundle (J1 Junction → Upper Arm with Secondary Sway) ---- */
@@ -4410,7 +4485,7 @@ function drawFanucArm(opts) {
     const clamp1y = j2[1] + udy * 0.34 - uny * (isCell ? 8 : 3.5);
     const sag1x = (jbx + clamp1x) * 0.5 - (isCell ? 20 : 9) + sway * (isCell ? 9 : 4.5);
     const sag1y = (jby + clamp1y) * 0.5 + (isCell ? 12 : 6) + Math.abs(sway) * (isCell ? 3 : 1.5);
-    drawDressPack(jbx + 2, jby + 3, sag1x, sag1y, clamp1x, clamp1y, isCell ? 4.4 : 2.1, theme);
+    drawDressPack(jbx + 2, jby + 3, sag1x, sag1y, clamp1x, clamp1y, isCell ? 4.4 : 2.1, theme, isCell ? 1.8 : 0);
 
     /* ---- 3. Rotating J1 Turntable & J2 Shoulder Yoke Housing ---- */
     const upperH = Math.max(6, ringY - drumTop);
@@ -4502,12 +4577,16 @@ function drawFanucArm(opts) {
     const archH = (isCell ? 22 : 11) + sway * (isCell ? 8 : 4);
     const cpx2 = (rearGuideX + wristClampX) * 0.5 + fnx * topSign * archH + fux * sway * (isCell ? 6 : 3);
     const cpy2 = (rearGuideY + wristClampY) * 0.5 + fny * topSign * archH + fuy * sway * (isCell ? 6 : 3);
-    drawDressPack(rearGuideX, rearGuideY, cpx2, cpy2, wristClampX, wristClampY, isCell ? 3.8 : 1.9, theme);
+    drawDressPack(rearGuideX, rearGuideY, cpx2, cpy2, wristClampX, wristClampY, isCell ? 3.8 : 1.9, theme, isCell ? 1.8 : 0);
     if (isCell) {
         /* Brass strain-relief dress-pack cable glands */
         ctx.fillStyle = PAL.fanucSh;
         ctx.fillRect(rearGuideX - 3, rearGuideY - 2.5, 6, 5);
         ctx.fillRect(wristClampX - 2.5, wristClampY - 2, 5, 4);
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(rearGuideX - 3, rearGuideY - 2.5, 6, 5);
+        ctx.strokeRect(wristClampX - 2.5, wristClampY - 2, 5, 4);
         /* Rear-mounted MIG wire-feed drive spool on WELD arms (Fanuc ARC Mate / R-2000iC layout) */
         if (prog === 'WELD') {
             const spX = j3[0] - fux * 18 - fnx * 8;
@@ -4847,7 +4926,7 @@ function drawFanucArm(opts) {
         ctx.lineTo(flx - wnx * jawSpread + wux * jawLen, fly - wny * jawSpread + wuy * jawLen);
         ctx.stroke();
         if (holding && !theme.isIdle) {
-            drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault);
+            drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault, isCell ? 1.8 : 0);
         }
     }
 
@@ -5186,59 +5265,115 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         /* 3-lens industrial stack-light tower on station guarding post */
         drawStackLight(postX, guardTopY, mode, st.degraded);
 
-        /* Plant plate: ruled program and model, status lamp, cycle bar. */
+        /* Plant plate: ruled program and model, status lamp and state, cycle bar. */
         const fam = fanucFamilyFor(st.rm.program);
         const plateW = Math.max(54, colSpan - 8);
         const plateX = x - plateW / 2;
-        ctx.strokeStyle = 'rgba(24,27,31,0.32)';
+        ctx.save();
+        if (isIdle) {
+            ctx.fillStyle = 'rgba(67,76,86,0.055)';
+            ctx.fillRect(x - colSpan / 2 + 1, 73, colSpan - 2, beltY - 25 - 73);
+            ctx.fillRect(x - colSpan / 2 + 1, beltY + 25, colSpan - 2, 374 - (beltY + 25));
+            ctx.setLineDash([5, 4]);
+        }
+        ctx.strokeStyle = isIdle ? 'rgba(67,76,86,0.65)' : 'rgba(24,27,31,0.32)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x - colSpan / 2 + 0.5, 72.5, colSpan - 1, 302);
-        ctx.fillStyle = PAL.paper;
+        ctx.restore();
+
+        ctx.fillStyle = isIdle ? PAL.floorDeep : PAL.paper;
         ctx.fillRect(plateX, 76, plateW, 50);
-        ctx.strokeStyle = isFocus ? PAL.ink : 'rgba(24,27,31,0.5)';
-        ctx.lineWidth = isFocus ? 1.5 : 1;
-        ctx.strokeRect(plateX + 0.5, 76.5, plateW - 1, 49);
-        ctx.beginPath();
-        ctx.moveTo(plateX + 4, 91.5);
-        ctx.lineTo(plateX + plateW - 14, 91.5);
-        ctx.moveTo(plateX + 4, 106.5);
-        ctx.lineTo(plateX + plateW - 4, 106.5);
-        ctx.stroke();
+
+        const plateState = mode === 'down' ? 'FAULT'
+            : mode === 'andon' ? 'ANDON'
+            : (m && m.dcsHold ? 'DCS HOLD'
+            : mode === 'starve' ? 'IDLE'
+            : mode === 'block' ? 'BLOCKED'
+            : mode === 'setup' ? 'SETUP'
+            : mode === 'run' ? 'RUN' : mode.toUpperCase());
         const lamp = isAlert ? PAL.fault
             : (m && m.dcsHold ? PAL.derate
-            : (st.degraded || mode === 'setup' ? PAL.derate
-            : (isIdle ? PAL.idleLine : PAL.run)));
-        ctx.fillStyle = lamp;
-        ctx.beginPath();
-        ctx.arc(plateX + plateW - 8, 85, 3.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = PAL.ink;
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
+            : (mode === 'setup' || mode === 'block' ? PAL.derate
+            : (isIdle ? PAL.paper
+            : (st.degraded ? PAL.derate : PAL.run))));
+
+        ctx.fillStyle = isAlert ? PAL.faultSoft : (isIdle ? PAL.slate : PAL.floor);
+        ctx.fillRect(plateX + 1, 105, plateW - 2, 20);
+
         ctx.save();
+        if (isIdle && !isFocus) ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = isFocus ? PAL.ink : (isIdle ? PAL.slate : 'rgba(24,27,31,0.5)');
+        ctx.lineWidth = isFocus ? 1.5 : 1;
+        ctx.strokeRect(plateX + 0.5, 76.5, plateW - 1, 49);
+        ctx.setLineDash([]);
+        ctx.strokeStyle = isIdle ? PAL.slate : 'rgba(24,27,31,0.5)';
         ctx.beginPath();
-        ctx.rect(plateX + 3, 77, plateW - 16, 28);
+        ctx.moveTo(plateX + 4, 90.5);
+        ctx.lineTo(plateX + plateW - 4, 90.5);
+        ctx.moveTo(plateX, 105.5);
+        ctx.lineTo(plateX + plateW, 105.5);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.rect(plateX + 3, 77, plateW - 6, 28);
         ctx.clip();
         ctx.fillStyle = isAlert ? PAL.fault : PAL.ink;
         ctx.font = '700 ' + (n > 16 ? '10px ' : '11px ') + MONO;
         ctx.textAlign = 'left';
-        ctx.fillText((st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2))) + '  ' + st.rm.program, plateX + 4, 89);
-        ctx.fillStyle = PAL.mute;
+        ctx.fillText((st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2))) + '  ' + st.rm.program, plateX + 4, 88, plateW - 8);
+        ctx.fillStyle = isIdle ? PAL.slate : PAL.mute;
         ctx.font = '400 ' + (n > 16 ? '9px ' : '10px ') + MONO;
-        ctx.fillText(fam.key, plateX + 4, 103);
+        ctx.fillText(fam.key, plateX + 4, 102, plateW - 8);
         ctx.restore();
+
+        const lampX = plateX + 11, lampY = 115.5;
+        ctx.fillStyle = lamp;
+        ctx.beginPath();
+        ctx.arc(lampX, lampY, 5.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isIdle ? PAL.paper : PAL.ink;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        if (isIdle) {
+            ctx.fillStyle = PAL.slate;
+            ctx.fillRect(lampX - 2.8, lampY - 1, 5.6, 2);
+        } else {
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.arc(lampX - 1.7, lampY - 1.8, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        const stateSize = plateW < 125 ? 10 : 11;
+        ctx.font = '700 ' + stateSize + 'px ' + MONO;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isIdle && !isAlert && !(m && m.dcsHold) ? PAL.paper
+            : (isAlert ? PAL.fault : PAL.ink);
+        const stateMax = plateW - 28;
+        ctx.fillText(plateState, plateX + 21, lampY + 0.5, stateMax);
+        ctx.textBaseline = 'alphabetic';
+        const stateW = Math.min(stateMax, ctx.measureText(plateState).width);
+
         let fill = 0;
         if (mode === 'down' || mode === 'andon' || mode === 'block') fill = 1;
         else if (mode === 'run' || mode === 'setup') fill = Math.max(0, Math.min(1, m.u));
-        ctx.fillStyle = PAL.floorDeep;
-        ctx.fillRect(plateX + 4, 114, plateW - 8, 6);
-        if (fill > 0) {
-            ctx.fillStyle = isAlert ? PAL.fault : (mode === 'setup' || st.degraded ? PAL.derate : PAL.fanucMid);
-            ctx.fillRect(plateX + 4, 114, Math.max(0, (plateW - 8) * fill), 6);
+        const barX = plateX + 21 + stateW + 8;
+        const barW = plateX + plateW - 5 - barX;
+        if (barW >= 12) {
+            ctx.fillStyle = isIdle ? '#59616a' : PAL.floorDeep;
+            ctx.fillRect(barX, 112.5, barW, 6);
+            if (fill > 0) {
+                ctx.fillStyle = isAlert ? PAL.fault : (mode === 'setup' || st.degraded ? PAL.derate : PAL.fanucMid);
+                ctx.fillRect(barX, 112.5, barW * fill, 6);
+            }
+            ctx.strokeStyle = isIdle ? PAL.idleSlate : PAL.slate;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(barX + 0.5, 113, barW - 1, 5);
+        } else if (fill > 0) {
+            ctx.fillStyle = isAlert ? PAL.fault : PAL.fanucMid;
+            ctx.fillRect(plateX + 2, 123, (plateW - 4) * fill, 2);
         }
-        ctx.strokeStyle = PAL.slate;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(plateX + 4.5, 114.5, plateW - 9, 5);
 
         /* Solve live 6-axis pose (memoized for static idle/faulted poses to save mobile CPU) */
         const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
@@ -5485,8 +5620,16 @@ function drawConveyorPart(x, y, sz, sku, fault) {
     /* Carrier pallet spans the rollers and stops short of both rails */
     const cw = sz + 4;
     const left = Math.round(x - cw / 2);
-    ctx.fillStyle = 'rgba(35,41,48,0.28)';
-    ctx.fillRect(left + 2, y - 11, cw, 27);
+    const code = sku || 'A';
+
+    /* Contact shadow cast by the seated carrier onto the rollers */
+    ctx.fillStyle = 'rgba(24,27,31,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(x + 3, y + 2, cw / 2 + 3, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(24,27,31,0.48)';
+    ctx.fillRect(left + 2, y - 11, cw + 1, 26);
+
     ctx.fillStyle = PAL.paper;
     ctx.fillRect(left, y - 14, cw, 28);
     ctx.strokeStyle = fault ? PAL.fault : PAL.ink;
@@ -5498,15 +5641,77 @@ function drawConveyorPart(x, y, sz, sku, fault) {
     ctx.fillRect(left + cw - 5, y - 13, 3, 3);
     ctx.fillRect(left + 2, y + 10, 3, 3);
     ctx.fillRect(left + cw - 5, y + 10, 3, 3);
-    drawSkuPart(x, y, sz, sku, fault);
+
+    const ps = Math.min(sz, 18);
+    const px = Math.round(x - ps / 2);
+    const py = Math.round(y - ps / 2);
+    ctx.fillStyle = 'rgba(24,27,31,0.40)';
+    ctx.fillRect(px + 2, py + 2, ps, ps);
+    drawSkuPart(x, y, ps, code, fault);
+
+    /* Printed SKU mark */
+    const tag = Math.min(13, ps - 2);
+    ctx.fillStyle = fault ? PAL.fault : PAL.paper;
+    ctx.fillRect(x - tag / 2, y - tag / 2, tag, tag);
+    ctx.strokeStyle = fault ? PAL.paper : PAL.ink;
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x - tag / 2, y - tag / 2, tag, tag);
+    ctx.fillStyle = fault ? PAL.paper : PAL.ink;
+    ctx.font = '700 ' + (sz < 16 ? 10 : 11) + 'px ' + MONO;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(code, x, y + 0.5);
+    ctx.textBaseline = 'alphabetic';
+}
+
+function conwipCards() {
+    const total = Math.max(0, params.kanban);
+    const cards = new Array(total).fill(null);
+    const L = lineState;
+    if (!L) return cards;
+    const gates = L.stations.filter(s => s.gate);
+    const idOf = i => {
+        const st = gates[i];
+        return st ? (st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2))) : 'ST';
+    };
+    const held = [];
+    gates.forEach((st, i) => {
+        const m = L.machines.get(st.rm.n);
+        if (!m) return;
+        if (m.busy) held.push({ part: m.busy, at: idOf(i), transit: false });
+        m.queue.forEach(part => held.push({ part, at: idOf(i), transit: false }));
+    });
+    (L.inTransit || []).forEach(tr => {
+        held.push({ part: tr.part, at: '→' + idOf(tr.toI).replace('ST', ''), transit: true });
+    });
+
+    /* Keep each part's card number until that part leaves the line */
+    const pending = [];
+    held.forEach(h => {
+        const k = h.part.card;
+        if (Number.isInteger(k) && k >= 0 && k < total && !cards[k]) cards[k] = h;
+        else pending.push(h);
+    });
+    let free = 0;
+    pending.forEach(h => {
+        while (free < total && cards[free]) free++;
+        if (free < total) {
+            h.part.card = free;
+            cards[free] = h;
+        }
+    });
+    return cards;
 }
 
 function drawConwipRail(n, mtr) {
     const xStart = stationX(n - 1, n);
     const xEnd = stationX(0, n);
     const left = 96, right = 1864;
-    const top = 382, bottom = 406;
     const total = Math.max(0, params.kanban);
+    const stacked = total > 16;
+    const top = stacked ? 377 : 382;
+    const bottom = stacked ? 411 : 406;
+    const midY = (top + bottom) / 2;
     const used = Math.max(0, Math.min(total, mtr.wip));
     const freeCards = Math.max(0, total - mtr.wip);
 
@@ -5526,63 +5731,90 @@ function drawConwipRail(n, mtr) {
     ctx.fillStyle = PAL.ink;
     ctx.font = '700 12px ' + MONO;
     ctx.textAlign = 'left';
-    ctx.fillText('CONWIP', left + 12, top + 16);
+    ctx.fillText('CONWIP', left + 12, midY + 4);
 
     /* Return direction arrow */
     ctx.strokeStyle = PAL.slate;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(left + 112, top + 12);
-    ctx.lineTo(left + 84, top + 12);
-    ctx.moveTo(left + 90, top + 7);
-    ctx.lineTo(left + 84, top + 12);
-    ctx.lineTo(left + 90, top + 17);
+    ctx.moveTo(left + 112, midY);
+    ctx.lineTo(left + 84, midY);
+    ctx.moveTo(left + 90, midY - 5);
+    ctx.lineTo(left + 84, midY);
+    ctx.lineTo(left + 90, midY + 5);
     ctx.stroke();
 
-    const cardW = 22, cardH = 16, pitch = 28;
+    const cards = conwipCards();
     const cardsX = left + 132;
+    /* Reserve room for the legend and the free-card count */
+    const available = right - cardsX - 420;
+    const pitch = Math.min(112, available / Math.max(1, total));
+    const compact = stacked;
+    const cardW = pitch - (compact ? 3 : 5), cardH = stacked ? 30 : 18;
     for (let k = 0; k < total; k++) {
         const cx = cardsX + k * pitch;
-        const cy = top + 4;
-        const filled = k < used;
+        const cy = top + (stacked ? 2 : 3);
+        const h = cards[k];
+        const filled = !!h;
         ctx.fillStyle = filled ? PAL.slate : PAL.paper;
         ctx.fillRect(cx, cy, cardW, cardH);
         ctx.strokeStyle = filled ? PAL.ink : PAL.slate;
         ctx.lineWidth = 1;
         ctx.strokeRect(cx + 0.5, cy + 0.5, cardW - 1, cardH - 1);
-        /* Card slot on the rail */
-        ctx.fillStyle = filled ? PAL.paper : PAL.slate;
-        ctx.fillRect(cx + cardW / 2 - 4, cy + 2, 8, 1.5);
-        if (filled) {
-            ctx.fillStyle = PAL.fanucHi;
-            ctx.fillRect(cx + 4, cy + 7, cardW - 8, 2);
-            ctx.fillRect(cx + 4, cy + 11, cardW - 12, 1.5);
+
+        if (compact) {
+            ctx.fillStyle = filled ? PAL.fanucHi : PAL.floorDeep;
+            ctx.fillRect(cx + 1, cy + 1, cardW - 2, 13);
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'center';
+            ctx.font = '700 10px ' + MONO;
+            ctx.fillStyle = PAL.ink;
+            ctx.fillText(pad(k + 1, 2), cx + cardW / 2, cy + 8);
+            ctx.font = '400 11px ' + MONO;
+            ctx.fillStyle = filled ? PAL.paper : PAL.mute;
+            ctx.fillText(filled ? h.at : 'FREE', cx + cardW / 2, cy + 22, cardW - 3);
+            ctx.textBaseline = 'alphabetic';
+            continue;
         }
+
+        const numW = 23;
+        ctx.fillStyle = filled ? PAL.fanucHi : PAL.floorDeep;
+        ctx.fillRect(cx + 1, cy + 1, numW, cardH - 2);
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.font = '700 11px ' + MONO;
+        ctx.fillStyle = PAL.ink;
+        ctx.fillText(pad(k + 1, 2), cx + 1 + numW / 2, cy + cardH / 2 + 0.5);
+        ctx.font = '400 11px ' + MONO;
+        ctx.fillStyle = filled ? PAL.paper : PAL.mute;
+        ctx.fillText(filled ? h.at : 'FREE', cx + numW + (cardW - numW) / 2, cy + cardH / 2 + 0.5, cardW - numW - 4);
+        ctx.textBaseline = 'alphabetic';
     }
+    ctx.textAlign = 'left';
 
     /* Legend and counts */
     const legendX = cardsX + total * pitch + 24;
     ctx.fillStyle = PAL.slate;
-    ctx.fillRect(legendX, top + 7, 10, 10);
+    ctx.fillRect(legendX, midY - 5, 10, 10);
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 12px ' + MONO;
-    ctx.fillText(mtr.wip + ' IN USE', legendX + 16, top + 16);
+    ctx.fillText(mtr.wip + ' IN USE', legendX + 16, midY + 4);
     const ex = legendX + 116;
     ctx.fillStyle = PAL.paper;
-    ctx.fillRect(ex, top + 7, 10, 10);
+    ctx.fillRect(ex, midY - 5, 10, 10);
     ctx.strokeStyle = PAL.slate;
     ctx.lineWidth = 1;
-    ctx.strokeRect(ex + 0.5, top + 7.5, 9, 9);
+    ctx.strokeRect(ex + 0.5, midY - 4.5, 9, 9);
     ctx.fillStyle = PAL.mute;
-    ctx.fillText('EMPTY', ex + 16, top + 16);
+    ctx.fillText('EMPTY', ex + 16, midY + 4);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = freeCards === 0 ? PAL.derate : PAL.ink;
     ctx.font = '700 13px ' + MONO;
-    ctx.fillText(freeCards + ' FREE', right - 12, top + 16);
+    ctx.fillText(freeCards + ' FREE', right - 12, midY + 4);
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 12px ' + MONO;
-    ctx.fillText(mtr.wip + ' / ' + total + ' CARDS', right - 112, top + 16);
+    ctx.fillText(mtr.wip + ' / ' + total + ' CARDS', right - 112, midY + 4);
 }
 
 function recordFigureTrend(m) {
@@ -5837,16 +6069,22 @@ function ensureCellBayBg() {
     /* Static machined fixture table */
     const fx0 = ox + 840 * sc, fx1 = ox + 1240 * sc, fy = oy - 470 * sc, fw = fx1 - fx0;
     r.fillStyle = PAL.castShadow; r.fillRect(fx0 + 10, oy - 3, fw + 4, 6);
-    r.fillStyle = PAL.slate;
-    r.fillRect(fx0 + 4, fy + 8, 7, oy - fy - 8);
-    r.fillRect(fx1 - 11, fy + 8, 7, oy - fy - 8);
-    r.fillRect(fx0 + 11, oy - 24, fw - 22, 5);
+    /* Fixture outlines match the 1.8 px contour of the elevation arm links */
+    const fixturePart = (x, y, w, h, fill) => {
+        r.fillStyle = fill;
+        r.fillRect(x, y, w, h);
+        r.strokeStyle = PAL.ink;
+        r.lineWidth = 1.8;
+        r.strokeRect(x, y, w, h);
+    };
+    fixturePart(fx0 + 11, oy - 24, fw - 22, 5, PAL.slate);
+    fixturePart(fx0 + 4, fy + 8, 7, oy - fy - 8, PAL.slate);
+    fixturePart(fx1 - 11, fy + 8, 7, oy - fy - 8, PAL.slate);
     r.fillStyle = PAL.steelMid; r.fillRect(fx0, fy, fw, 9);
     r.fillStyle = PAL.steelHi;  r.fillRect(fx0, fy, fw, 3);
-    r.strokeStyle = PAL.ink; r.lineWidth = 1.2; r.strokeRect(fx0 + 0.5, fy + 0.5, fw - 1, 8);
-    r.fillStyle = PAL.fanucSh;
-    r.fillRect(fx0 + 6, fy - 7, 6, 7);
-    r.fillRect(fx1 - 12, fy - 7, 6, 7);
+    r.strokeStyle = PAL.ink; r.lineWidth = 1.8; r.strokeRect(fx0 + 0.5, fy + 0.5, fw - 1, 8);
+    fixturePart(fx0 + 6, fy - 7, 6, 7, PAL.fanucSh);
+    fixturePart(fx1 - 12, fy - 7, 6, 7, PAL.fanucSh);
 
     const pw = 354, ph = 268;
     xyBgCanvas = document.createElement('canvas');
@@ -5959,9 +6197,11 @@ function drawCellTitleBlock(x, y, w, h, st, tel, viewName, wide) {
 
 function drawJointFaces(g, tel, x0, y0, w, h, cols) {
     cols = cols || 6;
+    const phone = cols === 3;
     const rows = Math.ceil(6 / cols);
     const cw = w / cols;
     const rh = h / rows;
+    const angle = v => (v < 0 ? '−' : (v > 0 ? '+' : '')) + Math.round(Math.abs(v)) + '°';
     for (let j = 0; j < 6; j++) {
         const spec = (tel.jSpec && tel.jSpec[j]) || JOINT_SPEC[j];
         const x = x0 + (j % cols) * cw;
@@ -5972,11 +6212,19 @@ function drawJointFaces(g, tel, x0, y0, w, h, cols) {
         const nearLim = margin <= 18;
         const hot = tel.down || nearLim || (trq / Math.max(1, spec.tMax)) > 0.85;
         const cx = x + cw / 2;
-        const cy = yFace + Math.min(46, rh * 0.42);
-        const rad = Math.min(28, cw * 0.28, rh * 0.28);
         const limMin = spec.limMin;
         const limMax = spec.limMax;
         const span = Math.max(1, limMax - limMin);
+        const toMin = deg - limMin;
+        const toMax = limMax - deg;
+        const nearest = toMin < toMax ? limMin : limMax;
+        const remaining = Math.max(0, Math.round(Math.min(toMin, toMax)));
+
+        const lineH = phone ? 16 : 15;
+        const textTop = yFace + rh - 4 * lineH - 5;
+        const dialH = textTop - yFace;
+        const rad = Math.max(12, Math.min(28, cw * 0.28, (dialH - 10) / 1.75));
+        const cy = yFace + 6 + rad;
         const start = Math.PI * 0.78;
         const sweep = Math.PI * 1.44;
         const toAng = v => start + Math.max(0, Math.min(1, (v - limMin) / span)) * sweep;
@@ -5989,6 +6237,18 @@ function drawJointFaces(g, tel, x0, y0, w, h, cols) {
         g.lineWidth = 2.2;
         g.arc(cx, cy, rad, start, start + sweep);
         g.stroke();
+
+        /* End stops of the joint range; the nearer limit is emphasized */
+        [start, start + sweep].forEach(a => {
+            const active = a === (toMin < toMax ? start : start + sweep);
+            g.strokeStyle = active ? (nearLim ? PAL.fault : PAL.ink) : PAL.slate;
+            g.lineWidth = active ? 2.4 : 1.2;
+            g.beginPath();
+            g.moveTo(cx + Math.cos(a) * (rad - 3), cy + Math.sin(a) * (rad - 3));
+            g.lineTo(cx + Math.cos(a) * (rad + 3), cy + Math.sin(a) * (rad + 3));
+            g.stroke();
+        });
+
         const needle = toAng(deg);
         g.strokeStyle = hot ? PAL.fault : PAL.ink;
         g.lineWidth = 1.6;
@@ -6002,9 +6262,9 @@ function drawJointFaces(g, tel, x0, y0, w, h, cols) {
         g.fill();
 
         if (nearLim) {
-            const mark = (deg - limMin) < (limMax - deg) ? start : start + sweep;
-            const mx = cx + Math.cos(mark) * (rad + 5);
-            const my = cy + Math.sin(mark) * (rad + 5);
+            const mark = toMin < toMax ? start : start + sweep;
+            const mx = cx + Math.cos(mark) * (rad + 7);
+            const my = cy + Math.sin(mark) * (rad + 7);
             g.fillStyle = PAL.fault;
             g.beginPath();
             g.moveTo(mx, my - 4);
@@ -6016,13 +6276,22 @@ function drawJointFaces(g, tel, x0, y0, w, h, cols) {
 
         const sign = deg >= 0 ? '+' : '−';
         const degStr = sign + String(Math.round(Math.abs(deg))).padStart(3, '0') + '°';
-        g.fillStyle = hot ? PAL.fault : PAL.ink;
-        g.font = '700 ' + (cols === 3 ? PHONE_TYPE : 12) + 'px ' + MONO;
+        const fs = phone ? PHONE_TYPE : 11;
+        const maxW = cw - 12;
         g.textAlign = 'center';
-        g.fillText(spec.id + '  ' + degStr, cx, yFace + rh - 28);
-        g.fillStyle = PAL.mute;
-        g.font = '400 ' + (cols === 3 ? PHONE_TYPE : 11) + 'px ' + MONO;
-        g.fillText(Math.round(trq) + ' Nm', cx, yFace + rh - 12);
+        g.textBaseline = 'alphabetic';
+        const base = yFace + rh - 10;
+        const lines = [
+            [spec.id + '  ' + degStr, '700 ', hot ? PAL.fault : PAL.ink],
+            [Math.round(trq) + ' Nm', '400 ', PAL.mute],
+            ['LIM ' + angle(nearest), '400 ', nearLim ? PAL.fault : PAL.ink],
+            [remaining + '° LEFT', '700 ', nearLim ? PAL.fault : PAL.ink],
+        ];
+        lines.forEach(([text, weight, color], k) => {
+            g.fillStyle = color;
+            g.font = weight + fs + 'px ' + MONO;
+            g.fillText(text, cx, base - (3 - k) * lineH, maxW);
+        });
     }
 }
 
@@ -6091,7 +6360,7 @@ function drawRobotBay(st, mtr) {
 
     const fx0 = ox + 840 * sc, fx1 = ox + 1240 * sc, fy = oy - 470 * sc;
     if (!tel.holding) {
-        drawSkuPart((fx0 + fx1) * 0.5, fy - 11, 20, tel.sku, tel.down);
+        drawSkuPart((fx0 + fx1) * 0.5, fy - 11, 20, tel.sku, tel.down, 1.8);
     }
 
     /* Velocity-coded process path trail projected to R-Z (solid ochre active feed vs dashed rapid) */
@@ -6138,7 +6407,7 @@ function drawRobotBay(st, mtr) {
         projRZ(tel.fk.pw), tc,
     ], tel.down);
     if (tel.holding && !skuDrawnAtEoat(tel.prog)) {
-        drawSkuPart(tc[0] + 12, tc[1] + 10, 18, tel.sku, tel.down);
+        drawSkuPart(tc[0] + 12, tc[1] + 10, 18, tel.sku, tel.down, 1.8);
     }
     if (tel.working && !tel.down) {
         ctx.strokeStyle = PAL.arcCore;
@@ -6367,6 +6636,40 @@ function drawRobotBay(st, mtr) {
     drawJointFaces(ctx, tel, 96, jy + 6, 834, 136);
 }
 
+function drawCycleLabel(cx, top, bottom, total, step, phone, alert, lift) {
+    const label = total.toFixed(1) + (phone && step < 36 ? '' : 's');
+    const fs = phone ? PHONE_TYPE : (step < 55 ? 10 : 11);
+    ctx.save();
+    ctx.font = '700 ' + fs + 'px ' + MONO;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = ctx.measureText(label).width;
+
+    if (!phone || w <= step - 3) {
+        const y = top - fs / 2 - 4 - (lift || 0);
+        ctx.fillStyle = PAL.paper;
+        ctx.fillRect(cx - w / 2 - 2, y - fs / 2 - 1, w + 4, fs + 2);
+        ctx.fillStyle = alert ? PAL.fault : PAL.ink;
+        ctx.fillText(label, cx, y + 0.5);
+    } else {
+        /* Narrow phone columns: print the cycle vertically inside the bar */
+        const inside = bottom - top >= w + 10;
+        ctx.translate(cx, inside ? bottom - 6 : top - 4);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = inside ? 'left' : 'right';
+        if (!inside) {
+            ctx.fillStyle = PAL.paper;
+            ctx.fillRect(-w - 2, -fs / 2 - 1, w + 4, fs + 2);
+        } else {
+            ctx.fillStyle = alert ? PAL.fault : PAL.slate;
+            ctx.fillRect(-2, -fs / 2 - 1, w + 4, fs + 2);
+        }
+        ctx.fillStyle = inside ? PAL.paper : (alert ? PAL.fault : PAL.ink);
+        ctx.fillText(label, 0, 0);
+    }
+    ctx.restore();
+}
+
 function drawYamazumi(gates, mtr) {
     const x0 = 978, x1 = 1864, w = x1 - x0;
     const y = 584;
@@ -6513,6 +6816,9 @@ function drawYamazumi(gates, mtr) {
             ctx.strokeRect(bx + 0.5, smedTop + 0.5, bw - 1, hSmed);
         }
 
+        drawCycleLabel(cx, base - hVa - hNva - hSmed, base, brk.total, step, false,
+            isAlert || brk.total > mtr.takt + 0.05);
+
         /* Station short label */
         ctx.fillStyle = isAlert ? PAL.fault : PAL.mute;
         ctx.font = '700 11px ' + MONO;
@@ -6537,6 +6843,21 @@ function niceStep(range, target) {
     const mag = Math.pow(10, Math.floor(Math.log10(raw)));
     const norm = raw / mag;
     return (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+}
+
+function drawFlowEventSymbol(x, y, kind, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (kind === 'STOP') {
+        ctx.rect(x - 4, y - 4, 8, 8);
+    } else {
+        ctx.moveTo(x, y - 5);
+        ctx.lineTo(x + 5, y);
+        ctx.lineTo(x, y + 5);
+        ctx.lineTo(x - 5, y);
+        ctx.closePath();
+    }
+    ctx.fill();
 }
 
 function drawFlowTrace(mtr, phoneBox) {
@@ -6579,6 +6900,17 @@ function drawFlowTrace(mtr, phoneBox) {
     ctx.font = '400 ' + fs + 'px ' + MONO;
     ctx.textAlign = 'left';
     ctx.fillText('pcs/min', left, top - 7);
+
+    /* Event legend beside the rate unit */
+    let evX = left + ctx.measureText('pcs/min').width + (phone ? 14 : 24);
+    [['STOP', PAL.fault], ['ANDON', PAL.fanucSh]].forEach(([name, color]) => {
+        drawFlowEventSymbol(evX + 4, top - 11, name, color);
+        ctx.fillStyle = PAL.mute;
+        ctx.font = '400 ' + fs + 'px ' + MONO;
+        ctx.textAlign = 'left';
+        ctx.fillText(name, evX + 13, top - 7);
+        evX += 13 + ctx.measureText(name).width + (phone ? 12 : 20);
+    });
 
     const capY = Y(cap);
     for (let v = 0; v <= maxV + step * 0.001; v += step) {
@@ -6633,6 +6965,60 @@ function drawFlowTrace(mtr, phoneBox) {
         ctx.stroke();
     }
 
+    /* Stops and andon events along the time axis */
+    const events = (lineState && lineState.flowEvents ? lineState.flowEvents : [])
+        .filter(ev => ev.end >= tStart && ev.start <= Math.max(tEnd, now));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, right - left, bottom - top);
+    ctx.clip();
+    const lanes = [];
+    const laneCount = phone ? 3 : 2;
+    events.forEach(ev => {
+        const color = ev.kind === 'STOP' ? PAL.fault : PAL.fanucSh;
+        const a = X(Math.max(tStart, ev.start));
+        const b = X(Math.min(tEnd, ev.end));
+        ctx.fillStyle = ev.kind === 'STOP' ? 'rgba(163,50,38,0.16)' : 'rgba(203,167,82,0.25)';
+        ctx.fillRect(a, top, Math.max(2, b - a), bottom - top);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash(ev.kind === 'STOP' ? [] : [3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(a, top);
+        ctx.lineTo(a, bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.fillRect(a, bottom - 4, Math.max(3, b - a), 4);
+    });
+    ctx.restore();
+
+    events.forEach(ev => {
+        const color = ev.kind === 'STOP' ? PAL.fault : PAL.fanucSh;
+        const a = X(Math.max(tStart, ev.start));
+        const label = ev.id;
+        ctx.font = '700 ' + fs + 'px ' + MONO;
+        const lw = ctx.measureText(label).width;
+        const totalW = lw + 14;
+        const lx = Math.max(left + 2, Math.min(right - totalW - 2, a - 4));
+        let lane = 0;
+        while (lane < laneCount && lanes[lane] != null && lanes[lane] > lx - 3) lane++;
+        if (lane >= laneCount) {
+            drawFlowEventSymbol(Math.max(left + 5, Math.min(right - 5, a)), bottom - 11, ev.kind, color);
+            return;
+        }
+        lanes[lane] = lx + totalW;
+        const ly = top + 4 + lane * (fs + 5);
+        ctx.fillStyle = PAL.paper;
+        ctx.fillRect(lx, ly, totalW, fs + 3);
+        drawFlowEventSymbol(lx + 5, ly + (fs + 3) / 2, ev.kind, color);
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lx + 12, ly + (fs + 3) / 2 + 0.5);
+        ctx.textBaseline = 'alphabetic';
+    });
+
     /* Capacity reference and its marker on the rate axis */
     ctx.strokeStyle = PAL.fanucSh;
     ctx.lineWidth = 1.5;
@@ -6666,7 +7052,8 @@ function drawFlowTrace(mtr, phoneBox) {
     ctx.textBaseline = 'alphabetic';
 
     /* Time axis, in seconds before the latest sample */
-    const tStep = span > 90 ? 30 : (span > 40 ? 20 : (span > 15 ? 10 : 5));
+    let tStep = span > 90 ? 30 : (span > 40 ? 20 : (span > 15 ? 10 : 5));
+    if (phone && (right - left) * tStep / span < 58) tStep *= 2;
     ctx.font = '400 ' + fs + 'px ' + MONO;
     for (let ago = 0; ago <= span + 0.001; ago += tStep) {
         const tx = X(tEnd - ago);
@@ -6881,6 +7268,24 @@ function drawPhoneYamazumi(gates, mtr, x0, y0, w, h) {
     ctx.stroke();
     ctx.setLineDash([]);
 
+    let prevLabel = null;
+    gates.forEach((st, i) => {
+        const m = lineState.machines.get(st.rm.n);
+        const alert = (m && (m.mode === 'down' || m.mode === 'andon')) || cycles[i].total > mtr.takt + 0.05;
+        const cx = left + (i + 0.5) * step;
+        const barTop = Y(cycles[i].total);
+        ctx.font = '700 ' + PHONE_TYPE + 'px ' + MONO;
+        const label = cycles[i].total.toFixed(1) + (step < 36 ? '' : 's');
+        const lw = ctx.measureText(label).width;
+        let lift = 0;
+        if (prevLabel && lw <= step - 3 && cx - prevLabel.cx < (lw + prevLabel.w) / 2 + 5
+            && Math.abs(barTop - prevLabel.y) < PHONE_TYPE + 3) {
+            lift = Math.max(0, barTop - (prevLabel.y - PHONE_TYPE - 4));
+        }
+        drawCycleLabel(cx, barTop, base, cycles[i].total, step, true, alert, lift);
+        prevLabel = { cx, y: barTop - lift, w: lw };
+    });
+
     ctx.fillStyle = mtr.overTakt ? PAL.fault : PAL.ink;
     ctx.font = '700 ' + PHONE_TYPE + 'px ' + MONO;
     ctx.textAlign = 'right';
@@ -6904,15 +7309,15 @@ function drawPhoneYamazumi(gates, mtr, x0, y0, w, h) {
 }
 
 function phoneConwipHeight(w) {
-    const perRow = Math.max(1, Math.floor((w - 12) / 22));
+    const perRow = Math.max(1, Math.floor((w - 12) / 42));
     const rows = Math.max(1, Math.ceil(params.kanban / perRow));
-    return 26 + rows * 24 + 24;
+    return 26 + rows * 40 + 24;
 }
 
 function drawPhoneConwip(mtr, x, y, w) {
     const total = Math.max(0, params.kanban);
-    const used = Math.max(0, Math.min(total, mtr.wip));
     const free = Math.max(0, total - mtr.wip);
+    const cards = conwipCards();
     phoneHeading('CONWIP', x, y + 14);
 
     ctx.textAlign = 'right';
@@ -6920,10 +7325,10 @@ function drawPhoneConwip(mtr, x, y, w) {
     ctx.fillStyle = free === 0 ? PAL.derate : PAL.ink;
     ctx.fillText(free + ' FREE', x + w, y + 14);
 
-    const perRow = Math.max(1, Math.floor((w - 12) / 22));
+    const perRow = Math.max(1, Math.floor((w - 12) / 42));
     const rows = Math.max(1, Math.ceil(total / perRow));
     const top = y + 23;
-    const railH = rows * 24 + 2;
+    const railH = rows * 40 + 2;
     ctx.fillStyle = PAL.floor;
     ctx.fillRect(x, top, w, railH);
     ctx.strokeStyle = PAL.slate;
@@ -6931,19 +7336,31 @@ function drawPhoneConwip(mtr, x, y, w) {
     ctx.strokeRect(x + 0.5, top + 0.5, w - 1, railH - 1);
 
     const pitch = (w - 12) / perRow;
+    const cardW = pitch - 4;
     for (let k = 0; k < total; k++) {
         const row = Math.floor(k / perRow);
         const col = k % perRow;
-        const cx = x + 6 + col * pitch + (pitch - 16) / 2;
-        const cy = top + 4 + row * 24;
-        const filled = k < used;
+        const cx = x + 6 + col * pitch + 2;
+        const cy = top + 4 + row * 40;
+        const h = cards[k];
+        const filled = !!h;
         ctx.fillStyle = filled ? PAL.slate : PAL.paper;
-        ctx.fillRect(cx, cy, 16, 18);
+        ctx.fillRect(cx, cy, cardW, 34);
+        ctx.fillStyle = filled ? PAL.fanucHi : PAL.floorDeep;
+        ctx.fillRect(cx + 1, cy + 1, cardW - 2, 15);
         ctx.strokeStyle = filled ? PAL.ink : PAL.slate;
-        ctx.strokeRect(cx + 0.5, cy + 0.5, 15, 17);
-        ctx.fillStyle = filled ? PAL.fanucHi : PAL.slate;
-        ctx.fillRect(cx + 4, cy + 3, 8, 1.5);
-        if (filled) ctx.fillRect(cx + 3, cy + 9, 10, 2);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx + 0.5, cy + 0.5, cardW - 1, 33);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = PAL.ink;
+        ctx.font = '700 ' + PHONE_TYPE + 'px ' + MONO;
+        ctx.fillText(pad(k + 1, 2), cx + cardW / 2, cy + 9);
+        ctx.fillStyle = filled ? PAL.paper : PAL.mute;
+        ctx.font = '400 ' + PHONE_TYPE + 'px ' + MONO;
+        ctx.fillText(filled ? h.at : 'FREE', cx + cardW / 2, cy + 25, cardW - 2);
+        ctx.textBaseline = 'alphabetic';
     }
 
     const ly = top + railH + 17;
@@ -6963,6 +7380,59 @@ function drawPhoneConwip(mtr, x, y, w) {
     ctx.fillText('EMPTY', ex + 15, ly);
     ctx.textAlign = 'right';
     ctx.fillText(mtr.wip + ' / ' + total + ' CARDS', x + w, ly);
+}
+
+let phoneIndexKey = '';
+
+function updatePhoneStationIndex(focusSt) {
+    const nav = document.getElementById('phoneStationIndex');
+    if (!nav || !lineState) return;
+    const gates = lineState.stations.filter(s => s.gate);
+    const key = gates.map((st, i) => st.rm.n + ':' + (st.rel ? st.rel.stnId : i) + ':' + st.rm.program).join('|');
+    if (key !== phoneIndexKey) {
+        phoneIndexKey = key;
+        nav.textContent = '';
+        gates.forEach((st, i) => {
+            const id = st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2));
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.room = String(st.rm.n);
+            b.setAttribute('aria-label', 'Show ' + id + ' ' + st.rm.program + ' on the process line');
+            const num = document.createElement('b');
+            num.textContent = id;
+            const name = document.createElement('span');
+            name.textContent = st.rm.program;
+            b.appendChild(num);
+            b.appendChild(name);
+            b.addEventListener('click', () => {
+                const roomN = Number(b.dataset.room);
+                const hit = stationHits.find(h => h.roomN === roomN);
+                const scroller = document.getElementById('lineScroll');
+                const line = document.getElementById('sheetLine');
+                if (!hit || !scroller || !line) return;
+                inspectCell = roomN;
+                renderWorkbench();
+                if (view) drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+                const current = stationHits.find(h => h.roomN === roomN) || hit;
+                const mid = ((current.x0 + current.x1) / 2) / W * line.clientWidth;
+                const max = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+                scroller.scrollLeft = Math.max(0, Math.min(max, mid - scroller.clientWidth / 2));
+                phoneLinePlaced = true;
+            });
+            nav.appendChild(b);
+        });
+    }
+    const buttons = nav.children;
+    for (let i = 0; i < gates.length && i < buttons.length; i++) {
+        const st = gates[i];
+        const b = buttons[i];
+        const m = lineState.machines.get(st.rm.n);
+        const mode = m ? m.mode : 'starve';
+        const pressed = String(!!focusSt && focusSt.rm.n === st.rm.n);
+        if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+        b.classList.toggle('is-idle', mode === 'starve');
+        b.classList.toggle('is-alert', mode === 'down' || mode === 'andon');
+    }
 }
 
 function presentPhoneBoard(mtr, dutyIn) {
@@ -7005,6 +7475,7 @@ function presentPhoneBoard(mtr, dutyIn) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const gates = lineState ? lineState.stations.filter(s => s.gate) : [];
     const focusSt = activeRobotStation(gates, m);
+    updatePhoneStationIndex(focusSt);
     const tel = focusSt && lineState ? robotCellTelemetry(focusSt, lineState.machines.get(focusSt.rm.n)) : null;
     const padX = 10;
     const inner = cssW - padX * 2;
@@ -7016,9 +7487,9 @@ function presentPhoneBoard(mtr, dutyIn) {
     const planH = inner * 268 / 354;
     const yamaH = 318;
     const flowH = 226;
-    const jointH = 240;
+    const jointH = 320;
     const regRows = stationRegisterRows(gates, duty);
-    const regH = 30 + 28 + regRows.length * 28;
+    const regH = 30 + 28 + regRows.reduce((sum, r) => sum + 28 + (r.open ? 24 : 0), 0);
 
     const sections = [];
     let cursor = 8;
@@ -7120,9 +7591,11 @@ function stationRegisterRows(gates, duty) {
     const orders = duty && duty.orders ? duty.orders : [];
     orders.forEach(o => {
         if (o.state === 'OPEN' && !completedWOs.has(o.key)) {
-            openByRoom.set(o.room.n, (openByRoom.get(o.room.n) || 0) + 1);
+            if (!openByRoom.has(o.room.n)) openByRoom.set(o.room.n, []);
+            openByRoom.get(o.room.n).push(o);
         }
     });
+    openByRoom.forEach(list => list.sort((a, b) => a.days - b.days));
     return gates.map((st, i) => {
         const m = lineState.machines.get(st.rm.n);
         const mode = m ? m.mode : 'starve';
@@ -7132,6 +7605,8 @@ function stationRegisterRows(gates, duty) {
         else if (mode === 'block') state = 'BLOCKED';
         if (m && m.dcsHold && mode !== 'down' && mode !== 'andon') state = 'DCS HOLD';
         const alert = mode === 'down' || mode === 'andon';
+        const list = openByRoom.get(st.rm.n) || [];
+        const first = list[0];
         return {
             id: st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2)),
             name: st.rm.program,
@@ -7140,20 +7615,122 @@ function stationRegisterRows(gates, duty) {
                 : (mode === 'run' ? PAL.run
                 : (mode === 'setup' || mode === 'block' || (m && m.dcsHold) ? PAL.derate : PAL.mute)),
             cycle: expectedCycle(st).total,
-            open: openByRoom.get(st.rm.n) || 0,
+            open: list.length,
+            work: first ? ((first.wo == null ? 'PM' : ('WO' + first.wo)) + (list.length > 1 ? (' +' + (list.length - 1)) : '')) : '—',
+            due: first ? ('D' + pad(params.day + Math.floor(Math.max(0, first.days)), 3)) : '—',
+            dueToday: !!first && first.days < 1,
             focus: inspectCell != null && inspectCell === st.rm.n,
         };
     });
+}
+
+function drawPhoneRegisterTable(rows, x, y, w) {
+    const headH = 28;
+    const cols = [0, 0.39, 0.65, 0.84];
+    const X = k => x + w * cols[k];
+    const p = 6;
+    const totalH = headH + rows.reduce((sum, r) => sum + 28 + (r.open ? 24 : 0), 0);
+
+    ctx.fillStyle = PAL.paper;
+    ctx.fillRect(x, y, w, totalH);
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(x, y, w, headH);
+    ctx.textBaseline = 'middle';
+    ctx.letterSpacing = '0px';
+
+    ctx.font = '700 ' + PHONE_TYPE + 'px ' + MONO;
+    ctx.fillStyle = PAL.ink;
+    ['STATION', 'STATE', 'CYCLE', 'OPEN'].forEach((hd, k) => {
+        if (k >= 2) {
+            ctx.textAlign = 'right';
+            ctx.fillText(hd, (k === 3 ? x + w : X(k + 1)) - p, y + headH / 2);
+        } else {
+            ctx.textAlign = 'left';
+            ctx.fillText(hd, X(k) + p, y + headH / 2);
+        }
+    });
+
+    let ry = y + headH;
+    rows.forEach(r => {
+        const cy = ry + 14;
+        const h = 28 + (r.open ? 24 : 0);
+        if (r.focus) {
+            ctx.fillStyle = PAL.floorDeep;
+            ctx.fillRect(x + 1, ry, w - 2, h);
+        }
+        ctx.font = '400 ' + PHONE_TYPE + 'px ' + MONO;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = PAL.ink;
+        ctx.fillText(r.id + ' ' + r.name, x + p, cy, X(1) - x - p * 2);
+
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(X(1) + p + 3, cy, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText(r.state, X(1) + p + 12, cy, X(2) - X(1) - p * 2 - 12);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = PAL.ink;
+        ctx.fillText(r.cycle.toFixed(1) + ' s', X(3) - p, cy);
+        ctx.fillStyle = r.open ? PAL.ink : PAL.mute;
+        ctx.font = (r.open ? '700 ' : '400 ') + PHONE_TYPE + 'px ' + MONO;
+        ctx.fillText(pad(r.open, 2), x + w - p, cy);
+
+        ctx.strokeStyle = PAL.floorLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let k = 1; k < 4; k++) {
+            ctx.moveTo(Math.round(X(k)) + 0.5, ry);
+            ctx.lineTo(Math.round(X(k)) + 0.5, ry + 28);
+        }
+        ctx.stroke();
+
+        if (r.open) {
+            ctx.fillStyle = PAL.floor;
+            ctx.fillRect(x + 1, ry + 28, w - 2, 24);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = PAL.ink;
+            ctx.font = '700 ' + PHONE_TYPE + 'px ' + MONO;
+            ctx.fillText('OPEN ' + r.work, x + p, ry + 40);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = r.dueToday ? PAL.fault : PAL.ink;
+            ctx.font = '400 ' + PHONE_TYPE + 'px ' + MONO;
+            ctx.fillText('DUE ' + r.due, x + w - p, ry + 40);
+        }
+
+        ry += h;
+        ctx.strokeStyle = PAL.floorLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, ry + 0.5);
+        ctx.lineTo(x + w, ry + 0.5);
+        ctx.stroke();
+    });
+
+    ctx.strokeStyle = PAL.slate;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y + headH + 0.5);
+    ctx.lineTo(x + w, y + headH + 0.5);
+    for (let k = 1; k < 4; k++) {
+        ctx.moveTo(Math.round(X(k)) + 0.5, y);
+        ctx.lineTo(Math.round(X(k)) + 0.5, y + headH);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, totalH - 1);
+    ctx.textBaseline = 'alphabetic';
 }
 
 function drawRegisterTable(rows, x, y, w, rowH, phone) {
     const fs = phone ? PHONE_TYPE : 13;
     const headH = phone ? 28 : 24;
     const cols = phone
-        ? [0, 0.39, 0.65, 0.84]
-        : [0, 0.36, 0.62, 0.82];
+        ? [0, 0.32, 0.555, 0.705, 0.865]
+        : [0, 0.28, 0.48, 0.63, 0.83];
     const X = k => x + w * cols[k];
-    const p = phone ? 6 : 10;
+    const p = phone ? 4 : 10;
     const totalH = headH + rows.length * rowH;
 
     ctx.fillStyle = PAL.paper;
@@ -7163,17 +7740,17 @@ function drawRegisterTable(rows, x, y, w, rowH, phone) {
     ctx.textBaseline = 'middle';
     ctx.letterSpacing = '0px';
 
-    const headers = ['STATION', 'STATE', 'CYCLE', 'OPEN'];
+    const headers = ['STATION', 'STATE', 'CYCLE', phone ? 'WORK' : 'OPEN WORK', 'DUE'];
     ctx.font = '700 ' + (phone ? PHONE_TYPE : 12) + 'px ' + MONO;
     ctx.fillStyle = PAL.ink;
     headers.forEach((hd, k) => {
-        if (k >= 2) {
+        const end = k === headers.length - 1 ? x + w : X(k + 1);
+        if (k === 2) {
             ctx.textAlign = 'right';
-            const end = k === 3 ? x + w : X(k + 1);
-            ctx.fillText(hd, end - p, y + headH / 2);
+            ctx.fillText(hd, end - p, y + headH / 2, end - X(k) - p * 2);
         } else {
             ctx.textAlign = 'left';
-            ctx.fillText(hd, X(k) + p, y + headH / 2);
+            ctx.fillText(hd, X(k) + p, y + headH / 2, end - X(k) - p * 2);
         }
     });
 
@@ -7189,18 +7766,25 @@ function drawRegisterTable(rows, x, y, w, rowH, phone) {
         ctx.fillStyle = PAL.ink;
         ctx.fillText(r.id + ' ' + r.name, X(0) + p, cy, X(1) - X(0) - p * 2);
 
+        const dot = phone ? 2.5 : 3;
+        const stateOff = phone ? 9 : 12;
         ctx.fillStyle = r.color;
         ctx.beginPath();
-        ctx.arc(X(1) + p + 3, cy, 3, 0, Math.PI * 2);
+        ctx.arc(X(1) + p + dot, cy, dot, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillText(r.state, X(1) + p + 12, cy, X(2) - X(1) - p * 2 - 12);
+        ctx.fillText(r.state, X(1) + p + stateOff, cy, X(2) - X(1) - p * 2 - stateOff);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = PAL.ink;
-        ctx.fillText(r.cycle.toFixed(1) + ' s', X(3) - p, cy);
+        ctx.fillText(r.cycle.toFixed(1) + ' s', X(3) - p, cy, X(3) - X(2) - p * 2);
+
+        ctx.textAlign = 'left';
         ctx.fillStyle = r.open ? PAL.ink : PAL.mute;
         ctx.font = (r.open ? '700 ' : '400 ') + fs + 'px ' + MONO;
-        ctx.fillText(pad(r.open, 2), x + w - p, cy);
+        ctx.fillText(r.work, X(3) + p, cy, X(4) - X(3) - p * 2);
+        ctx.fillStyle = r.dueToday ? PAL.fault : (r.open ? PAL.ink : PAL.mute);
+        ctx.font = '400 ' + fs + 'px ' + MONO;
+        ctx.fillText(r.due, X(4) + p, cy, x + w - X(4) - p * 2);
 
         ctx.strokeStyle = PAL.floorLine;
         ctx.lineWidth = 1;
@@ -7215,7 +7799,7 @@ function drawRegisterTable(rows, x, y, w, rowH, phone) {
     ctx.beginPath();
     ctx.moveTo(x, y + headH + 0.5);
     ctx.lineTo(x + w, y + headH + 0.5);
-    for (let k = 1; k < 4; k++) {
+    for (let k = 1; k < cols.length; k++) {
         ctx.moveTo(Math.round(X(k)) + 0.5, y);
         ctx.lineTo(Math.round(X(k)) + 0.5, y + totalH);
     }
@@ -7244,7 +7828,7 @@ function drawStationRegister(rows, duty, x, y, w, phone, site) {
     ctx.fillText(pad(open, 2) + ' OPEN' + (!phone && site ? ('   ·   ' + site.toUpperCase()) : ''), x + w, y + (phone ? 14 : 16));
 
     if (phone) {
-        drawRegisterTable(rows, x, y + 28, w, 28, true);
+        drawPhoneRegisterTable(rows, x, y + 28, w);
         return;
     }
 

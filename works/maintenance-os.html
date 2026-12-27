@@ -7369,18 +7369,6 @@ function ensureCellBayBg() {
     r.restore();
     r.strokeStyle = PAL.steelMid; r.lineWidth = 1.4;
     r.beginPath(); r.moveTo(8, oy + 0.5); r.lineTo(ew - 8, oy + 0.5); r.stroke();
-    const reachR = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * sc;
-    const innerR = 460 * sc, shY = oy - ROBOT_DH.D1 * sc;
-    r.fillStyle = 'rgba(203,167,82,0.045)';
-    r.beginPath();
-    r.arc(ox, shY, reachR, -Math.PI * 0.52, 0.18);
-    r.arc(ox, shY, innerR, 0.18, -Math.PI * 0.52, true);
-    r.closePath(); r.fill();
-    r.strokeStyle = 'rgba(67,76,86,0.28)'; r.lineWidth = 1; r.setLineDash([5, 5]);
-    r.beginPath(); r.arc(ox, shY, reachR, -Math.PI * 0.52, 0.18); r.stroke();
-    r.strokeStyle = 'rgba(163,50,38,0.24)'; r.setLineDash([3, 4]);
-    r.beginPath(); r.arc(ox, shY, innerR, -Math.PI * 0.45, 0.18); r.stroke();
-    r.setLineDash([]);
     const pw = 354, ph = 316;
     xyBgCanvas = document.createElement('canvas');
     xyBgCanvas.width = pw; xyBgCanvas.height = ph;
@@ -7394,18 +7382,6 @@ function ensureCellBayBg() {
     for (let d = -ph; d < pw + ph; d += 9) { x.moveTo(d, ph); x.lineTo(d + ph, 0); }
     x.stroke();
     x.restore();
-    const pReachOut = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * psc;
-    const pReachIn = 460 * psc;
-    x.fillStyle = 'rgba(203,167,82,0.045)';
-    x.beginPath();
-    x.arc(pcx, pcy, pReachOut, -Math.PI * 0.48, Math.PI * 0.48);
-    x.arc(pcx, pcy, pReachIn, Math.PI * 0.48, -Math.PI * 0.48, true);
-    x.closePath(); x.fill();
-    x.strokeStyle = 'rgba(67,76,86,0.28)'; x.lineWidth = 1; x.setLineDash([5, 5]);
-    x.beginPath(); x.arc(pcx, pcy, pReachOut, -Math.PI * 0.48, Math.PI * 0.48); x.stroke();
-    x.strokeStyle = 'rgba(163,50,38,0.22)'; x.setLineDash([3, 4]);
-    x.beginPath(); x.arc(pcx, pcy, pReachIn, -Math.PI * 0.48, Math.PI * 0.48); x.stroke();
-    x.setLineDash([]);
     x.strokeStyle = 'rgba(67,76,86,0.26)'; x.lineWidth = 1;
     x.beginPath(); x.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65); x.stroke();
 }
@@ -7491,14 +7467,52 @@ function cellPartDimensions(prog) {
     return {width,height:heights[prog]||20,depth:depths[prog]||24};
 }
 
+/* Reach limits from the installed model. The inner limit is the folded-arm
+   distance: shoulder offset, difference between the main links, and wrist. */
+function cellReachLimits(fam) {
+    const d=fam.dhMm;
+    const forearm=Math.hypot(d.A3||0,d.D4);
+    return {
+        inner:Math.round(d.A1+Math.abs(d.A2-forearm)+d.D6),
+        outer:fam.reachMm
+    };
+}
+
+/* Each cell depicts its robot at the normalized reference arm size.
+   Scale that model's actual reach to the same depicted arm. */
+function cellReachScale(plan, fam) {
+    const reference=ROBOT_DH.A1+ROBOT_DH.A2+ROBOT_DH.D4;
+    return (plan?.165:.168)*reference/fam.reachMm;
+}
+
+function drawCellReachFill(plan,x,y,fam) {
+    const lim=cellReachLimits(fam),k=cellReachScale(plan,fam);
+    const cx=x+(plan?62:74);
+    const cy=y+(plan?110:238-ROBOT_DH.D1*.168);
+    const a0=plan?-Math.PI*.48:-Math.PI*.52;
+    const a1=plan?Math.PI*.48:.18;
+    ctx.save();
+    ctx.beginPath();
+    if(plan)ctx.rect(x+1,y+1,352,phoneFontScale>0?217:263);
+    else ctx.rect(x+1,y+1,460,237);
+    ctx.clip();
+    ctx.fillStyle='rgba(203,167,82,0.07)';
+    ctx.beginPath();
+    ctx.arc(cx,cy,lim.outer*k,a0,a1);
+    ctx.arc(cx,cy,lim.inner*k,a1,a0,true);
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+}
+
 function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, fixtureScale) {
     const plan=view==='plan';
     const ox=x+(plan?62:74), oy=y+(plan?110:238);
     const sc=plan?.165:.168;
     const cx=ox, cy=plan?oy:oy-ROBOT_DH.D1*sc;
-    const outerMm=ROBOT_DH.A1+ROBOT_DH.A2+ROBOT_DH.D4;
-    const innerMm=460;
-    const outer=outerMm*sc,inner=innerMm*sc;
+    const reach=cellReachLimits(tel.fam||fanucFamilyFor(tel.prog));
+    const outerMm=reach.outer,innerMm=reach.inner;
+    const reachScale=cellReachScale(plan,tel.fam||fanucFamilyFor(tel.prog));
+    const outer=outerMm*reachScale,inner=innerMm*reachScale;
     const phone=phoneFontScale>0;
     const gap=phone?PHONE_TYPE/phoneFontScale+5:15;
     const idle=state.mode==='starve';
@@ -7588,9 +7602,14 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const outerLabel='OUTER '+outerMm+' mm';
         const outerY=y+40;
         const outerDy=outerY-cy;
-        const outerX=cx+Math.sqrt(Math.max(0,outer*outer-outerDy*outerDy));
         const outerLeft=x+w-8-textWidth(outerLabel);
-        leader(outerX,outerY,outerLeft-3,outerY,outerColor);
+        if(Math.abs(outerDy)<outer*.85){
+            const outerX=cx+Math.sqrt(Math.max(0,outer*outer-outerDy*outerDy));
+            leader(outerX,outerY,outerLeft-3,outerY,outerColor);
+        }else{
+            const a=-Math.PI*.30;
+            leader(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer,outerLeft-3,outerY,outerColor);
+        }
         cellAnnotation(outerLabel,x+w-8,outerY,'right',PAL.ink);
 
         const ia=-Math.PI*.78;
@@ -7629,11 +7648,17 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const outerLabelY=y+14;
         const targetY=y+27;
         const dy=targetY-cy;
-        const bx=cx+Math.sqrt(Math.max(0,outer*outer-dy*dy));
-        leader(bx,targetY,bx,outerLabelY,outerColor);
-        ctx.strokeStyle=outerColor;ctx.lineWidth=.9;
-        ctx.beginPath();ctx.moveTo(bx,outerLabelY);
-        ctx.lineTo(x+w-8-textWidth(outerLabel),outerLabelY);ctx.stroke();
+        const labelLeft=x+w-8-textWidth(outerLabel);
+        if(Math.abs(dy)<outer*.85){
+            const bx=cx+Math.sqrt(Math.max(0,outer*outer-dy*dy));
+            leader(bx,targetY,bx,outerLabelY,outerColor);
+            ctx.strokeStyle=outerColor;ctx.lineWidth=.9;
+            ctx.beginPath();ctx.moveTo(bx,outerLabelY);
+            ctx.lineTo(labelLeft,outerLabelY);ctx.stroke();
+        }else{
+            const a=-Math.PI*.30;
+            leader(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer,labelLeft-3,outerLabelY,outerColor);
+        }
         cellAnnotation(outerLabel,x+w-8,outerLabelY,'right',PAL.ink);
 
         const ia=Math.PI*.72;
@@ -7907,6 +7932,7 @@ function drawRobotBay(st, mtr) {
     const seatX = fixtureX + (tel.prog === 'PACK' ? -17 * fixtureScale : 0);
     const seatY = oy - (cellSpec.seat + (tel.prog === 'DOCK' ? 9 : 0)) * fixtureScale
         - 40 * fixtureScale * cellPartHalfHeight(tel.prog);
+    drawCellReachFill(false, ex, ey, tel.fam);
     drawCellFloor(fixtureX, oy, fixtureScale, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
     drawCellRobotFootprint(ox, oy, 39 * (CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50']).base, cellState, false);
     drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8);
@@ -8040,6 +8066,7 @@ function drawRobotBay(st, mtr) {
     ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
     const planScale = 1.02;
+    drawCellReachFill(true, px0, py0, tel.fam);
     drawCellFloor(convX, pcy, planScale, tel.prog, cellState, 'plan');
     const footprintStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
     drawCellRobotFootprint(pcx, pcy, 18 * footprintStyle.base + 7, cellState, true);

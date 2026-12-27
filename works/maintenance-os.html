@@ -4263,109 +4263,786 @@ function drawSculptedLink(ax, ay, bx, by, w0, w1, theme, isCell, waisted) {
     ctx.stroke();
 }
 
-/* Process-specific station workholding fixture table sitting beside the robot bay. */
-function drawStationFixture(x, floorY, prog, colSpan, isAlert, isIdle, sku, holding) {
-    const fw = Math.round(Math.min(58, Math.max(34, colSpan * 0.36)));
-    const fh = 17;
-    const fx = Math.round(x + Math.min(16, colSpan * 0.08));
-    const fy = floorY - fh;
-    const body = isIdle ? PAL.idleSlate : PAL.slate;
-    const hi = isIdle ? PAL.idleHi : PAL.steelHi;
-    const line = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.ink);
-    const clamp = isAlert ? PAL.fault : (isIdle ? PAL.idleSlate : PAL.fanucSh);
+/* Station-specific fixtures, workpieces, and process descriptions shared by
+   the process line, the focused elevation, and the focused plan. */
+const CELL_DRAW = {
+    DOCK:   { fixture: 'DEPALLETIZING PALLET', part: 'STAMPED BLANK', process: 'VACUUM DEPALLETIZING', seat: 22 },
+    KITT:   { fixture: 'DIVIDED KIT CART',     part: 'KIT TRAY',      process: 'KIT PICKING',          seat: 48 },
+    ASRS:   { fixture: 'STORAGE RACK',         part: 'STORAGE TOTE',  process: 'RACK SHUTTLE',         seat: 62 },
+    PRESS:  { fixture: 'H-FRAME PRESS',        part: 'PRESSED PANEL', process: 'DIE FORMING',          seat: 48 },
+    CNC:    { fixture: 'CNC MACHINING CENTER', part: 'MACHINED HOUSING', process: 'CNC MACHINING',     seat: 52 },
+    LASER:  { fixture: 'SLAT CUTTING BED',     part: 'CUT FENDER',    process: 'FIBER LASER CUTTING',  seat: 62 },
+    WELD:   { fixture: 'WELD POSITIONER',      part: 'WELDED FRAME',  process: 'MIG WELDING',          seat: 62 },
+    ROBOT:  { fixture: 'TRANSFER ROLLER NEST', part: 'DOOR PANEL',    process: 'VACUUM TRANSFER',      seat: 52 },
+    GANTRY: { fixture: 'OVERHEAD GANTRY',      part: 'LIFT PANEL',    process: 'SERVO LIFTING',        seat: 38 },
+    ASSY:   { fixture: 'ASSEMBLY NEST',        part: 'BOLTED HOUSING',process: 'NUTRUNNER ASSEMBLY',   seat: 60 },
+    PAINT:  { fixture: 'SPRAY BOOTH',          part: 'COATED HOOD',   process: 'SPRAY COATING',        seat: 40 },
+    VISION: { fixture: 'BACKLIT CAMERA ARCH',  part: 'INSPECTED PANEL',process: 'CAMERA INSPECTION',   seat: 56 },
+    METRO:  { fixture: 'GRANITE CMM BRIDGE',   part: 'MEASURED PANEL',process: 'OPTICAL MEASUREMENT',  seat: 48 },
+    TEST:   { fixture: 'PROBE TEST BED',       part: 'TESTED FENDER', process: 'END-OF-LINE TEST',     seat: 58 },
+    PACK:   { fixture: 'PALLETIZING PALLET',   part: 'PACKING CARTON',process: 'FORK PALLETIZING',     seat: 16 },
+};
 
-    ctx.fillStyle = PAL.castShadow;
-    ctx.fillRect(fx + 3, floorY - 3, fw + 3, 5);
+const CELL_ROBOT_DRAW = {
+    'R-2000iC/210F': { bulk: 1.30, base: 1.22 },
+    'M-710iC/50':    { bulk: 0.86, base: 0.94 },
+    'M-410iC/185':   { bulk: 1.16, base: 1.30 },
+    'P-250iB/15':    { bulk: 0.72, base: 1.02 },
+    'LR Mate 200iD': { bulk: 0.50, base: 0.62 },
+    'CRX-10iA/L':    { bulk: 0.58, base: 0.62 },
+};
 
-    /* Stand, cross brace, and anchored feet */
-    ctx.fillStyle = body;
-    ctx.fillRect(fx + 4, fy + 5, 4, fh - 5);
-    ctx.fillRect(fx + fw - 8, fy + 5, 4, fh - 5);
-    ctx.fillRect(fx + 2, floorY - 2, 9, 2);
-    ctx.fillRect(fx + fw - 11, floorY - 2, 9, 2);
-    ctx.strokeStyle = body;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(fx + 8, fy + 6);
-    ctx.lineTo(fx + fw - 8, floorY - 2);
-    ctx.stroke();
+function cellDrawSpec(prog) {
+    return CELL_DRAW[prog] || CELL_DRAW.ROBOT;
+}
 
-    /* Recessed nest bed */
-    ctx.fillStyle = hi;
-    ctx.fillRect(fx, fy, fw, 6);
-    ctx.fillStyle = isIdle ? PAL.idleMid : PAL.floorDeep;
-    ctx.fillRect(fx + 7, fy - 1, fw - 14, 4);
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(fx + 0.5, fy + 0.5, fw - 1, 5);
+function cellPartState(m, pose) {
+    const present = !!(m && m.busy);
+    const held = present && !!(pose && pose.holding);
+    const sku = skuTestOverride || (present && m.busy.sku) || (m && m.lastSku) || 'A';
+    return {
+        present, held, seated: present && !held, sku,
+        mode: m ? m.mode : 'starve',
+        working: !!(present && pose && pose.working && m.mode === 'run' && !m.dcsHold),
+        phase: pose ? pose.phase : 'IDLE',
+        pulse: pose ? (pose.toolPulse || 0) : 0,
+        u: m ? Math.max(0, Math.min(1, m.u || 0)) : 0,
+    };
+}
 
-    /* Part seated in the nest */
-    const pw = fw - 18;
-    const ph = 11;
-    const px = fx + 9;
-    const py = fy - ph + 1;
-    ctx.fillStyle = PAL.castShadow;
-    ctx.fillRect(px + 2, fy, pw, 2);
-    ctx.beginPath();
-    ctx.moveTo(px + 2, py);
-    ctx.lineTo(px + pw - 2, py);
-    ctx.lineTo(px + pw, py + 2);
-    ctx.lineTo(px + pw, py + ph);
-    ctx.lineTo(px, py + ph);
-    ctx.lineTo(px, py + 2);
-    ctx.closePath();
-    ctx.fillStyle = isAlert ? PAL.faultSoft : (sku === 'B' ? PAL.steelHi : (sku === 'C' ? PAL.paper : PAL.steelMid));
-    if (isAlert) {
-        ctx.fillStyle = PAL.paper;
-        ctx.fill();
-    }
-    ctx.fill();
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-    ctx.fillStyle = isAlert ? PAL.fault : (isIdle ? PAL.idleLine : PAL.fanucMid);
-    ctx.fillRect(px + pw / 2 - 2, py + 4, 4, 4);
-    ctx.strokeStyle = isIdle ? PAL.idleLine : PAL.slate;
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(px + 3, py + 3);
-    ctx.lineTo(px + pw - 3, py + 3);
-    ctx.stroke();
+function cellColors(state) {
+    const idle = state.mode === 'starve';
+    const alert = state.mode === 'down' || state.mode === 'andon';
+    return {
+        line: alert ? PAL.fault : (idle ? PAL.idleLine : PAL.ink),
+        dark: idle ? PAL.idleSlate : PAL.slate,
+        mid: idle ? PAL.idleSh : PAL.steelMid,
+        light: idle ? PAL.idleHi : PAL.steelHi,
+        pale: idle ? PAL.floor : PAL.paper,
+        ochre: idle ? PAL.idleMid : PAL.fanucMid,
+        brass: idle ? PAL.idleLine : PAL.fanucSh,
+        deep: PAL.floorDeep,
+        green: idle ? PAL.idleMid : '#b7c8b8',
+    };
+}
 
-    /* Locating jaws on both sides of the nest */
-    ctx.fillStyle = body;
-    ctx.fillRect(fx + 3, fy - 6, 5, 7);
-    ctx.fillRect(fx + fw - 8, fy - 6, 5, 7);
-
-    /* Toggle clamps: closed over the part, or lifted while the robot carries a part */
-    const lift = holding ? 5 : 0;
-    ctx.strokeStyle = clamp;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'miter';
-    ctx.beginPath();
-    ctx.moveTo(fx + 1.5, fy);
-    ctx.lineTo(fx + 1.5, fy - 15 - lift);
-    ctx.lineTo(fx + 12, fy - 15 - lift);
-    ctx.lineTo(fx + 12, fy - 11 - lift);
-    ctx.moveTo(fx + fw - 1.5, fy);
-    ctx.lineTo(fx + fw - 1.5, fy - 15 - lift);
-    ctx.lineTo(fx + fw - 12, fy - 15 - lift);
-    ctx.lineTo(fx + fw - 12, fy - 11 - lift);
-    ctx.stroke();
-    ctx.fillStyle = PAL.paper;
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 1;
-    [fx + 1.5, fx + fw - 1.5].forEach(cx => {
-        ctx.beginPath();
-        ctx.arc(cx, fy - 9, 1.8, 0, Math.PI * 2);
-        ctx.fill();
+function cellPen(cx, cy, s, lw, state) {
+    const c = cellColors(state);
+    const finish = fill => {
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = lw;
         ctx.stroke();
-    });
+    };
+    return {
+        c,
+        X: x => cx + x * s,
+        Y: y => cy + y * s,
+        rect(x, y, w, h, fill) {
+            if (fill) { ctx.fillStyle = fill; ctx.fillRect(cx + x * s, cy + y * s, w * s, h * s); }
+            ctx.strokeStyle = c.line; ctx.lineWidth = lw;
+            ctx.strokeRect(cx + x * s, cy + y * s, w * s, h * s);
+        },
+        poly(pts, fill, close = true) {
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * s);
+                else ctx.lineTo(cx + p[0] * s, cy + p[1] * s);
+            });
+            if (close) { ctx.closePath(); finish(fill); }
+            else { ctx.strokeStyle = c.line; ctx.lineWidth = lw; ctx.stroke(); }
+        },
+        line(pts, color, width) {
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * s);
+                else ctx.lineTo(cx + p[0] * s, cy + p[1] * s);
+            });
+            ctx.strokeStyle = color || c.dark;
+            ctx.lineWidth = width || Math.max(0.8, lw * 0.6);
+            ctx.stroke();
+        },
+        circle(x, y, r, fill, ry) {
+            ctx.beginPath();
+            ctx.ellipse(cx + x * s, cy + y * s, Math.max(0.1, r * s), Math.max(0.1, (ry || r) * s), 0, 0, Math.PI * 2);
+            finish(fill);
+        },
+        dot(x, y, r, fill) {
+            ctx.fillStyle = fill || c.dark;
+            ctx.beginPath();
+            ctx.arc(cx + x * s, cy + y * s, Math.max(0.1, r * s), 0, Math.PI * 2);
+            ctx.fill();
+        },
+    };
+}
 
-    if (prog === 'PRESS') {
-        ctx.fillStyle = body;
-        ctx.fillRect(fx + 14, fy - 23, fw - 28, 2);
+/* Workpiece shape follows the process; the printed letter identifies its SKU. */
+function drawCellPart(x, y, size, prog, state, view, lw) {
+    const p = cellPen(x, y, size / 40, lw, state);
+    const c = p.c;
+    const fill = state.sku === 'B' ? c.light : (state.sku === 'C' ? c.pale : (state.mode === 'starve' ? PAL.idleMid : '#d9d2bf'));
+    const plan = view === 'plan';
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineJoin = 'round';
+
+    if (prog === 'DOCK') {
+        p.poly([[-20,-5],[16,-5],[20,-1],[20,5],[-20,5]], fill);
+        if (plan) {
+            p.rect(-20,-13,40,26,fill);
+            p.circle(-12,0,3,c.pale); p.circle(12,0,3,c.pale);
+        } else {
+            p.line([[-20,0],[20,0]], c.mid);
+        }
+    } else if (prog === 'KITT') {
+        p.poly([[-20,-9],[20,-9],[16,10],[-16,10]], fill);
+        p.line([[-7,-9],[-6,10]]); p.line([[7,-9],[6,10]]);
+    } else if (prog === 'ASRS') {
+        p.poly([[-18,-10],[18,-10],[15,11],[-15,11]], fill);
+        p.rect(-20,-12,40,5,c.mid);
+        if (plan) {
+            p.line([[-18,0],[18,0]], c.mid);
+        } else {
+            p.line([[-13,-3],[-12,8]], c.mid);
+            p.line([[13,-3],[12,8]], c.mid);
+        }
+    } else if (prog === 'PRESS' || prog === 'ROBOT' || prog === 'GANTRY') {
+        if (plan) {
+            p.poly([[-20,-12],[12,-14],[20,-7],[20,13],[-20,13]], fill);
+            p.poly([[-12,-7],[10,-8],[13,0],[10,6],[-12,6]], c.pale);
+        } else {
+            p.poly([[-20,7],[-20,1],[-14,-6],[-5,-8],[12,-8],[20,-1],[20,7],[15,7],[12,-2],[-11,-2],[-15,7]], fill);
+            if (prog === 'GANTRY') {
+                p.line([[-8,1],[8,1]], c.dark, lw);
+            }
+        }
+    } else if (prog === 'CNC') {
+        if (plan) {
+            p.circle(0,0,14,fill);
+            p.circle(0,0,7,c.pale);
+        } else {
+            p.poly([[-18,10],[-18,-3],[-11,-3],[-11,-10],[11,-10],[11,-3],[18,-3],[18,10]], fill);
+            p.line([[-11,3],[11,3]], c.mid);
+        }
+    } else if (prog === 'LASER' || prog === 'TEST') {
+        p.poly([[-20,9],[-20,-3],[-13,-10],[10,-11],[20,-4],[20,9],[10,9],[6,2],[-6,2],[-10,9]], fill);
+        if (prog === 'TEST') {
+            p.dot(-13,0,1.8,c.brass); p.dot(13,-1,1.8,c.brass);
+        } else {
+            p.circle(12,-3,2.5,c.pale);
+        }
+    } else if (prog === 'WELD') {
+        if (plan) {
+            p.poly([[-20,13],[-20,-5],[-10,-14],[12,-14],[20,-4],[20,13]], fill);
+            p.poly([[-13,7],[-13,-3],[-7,-8],[9,-8],[13,-2],[13,7]], c.pale);
+        } else {
+            p.poly([[-20,10],[-20,-2],[-10,-12],[10,-12],[20,-2],[20,10]], null);
+            p.line([[-20,10],[20,10]], c.line, lw + 1);
+            p.line([[-20,-2],[20,-2]], c.line, lw);
+            [[-10,-12],[10,-12],[-20,-2],[20,-2]].forEach(([a,b]) => p.dot(a,b,2.5,c.brass));
+        }
+    } else if (prog === 'ASSY') {
+        p.poly([[-18,10],[-18,-5],[-12,-10],[12,-10],[18,-5],[18,10]], fill);
+        if (plan) {
+            [[-12,-5],[12,-5],[-12,5],[12,5]].forEach(([a,b]) => p.circle(a,b,2.4,c.ochre));
+        } else {
+            p.rect(-12,-14,5,4,c.ochre); p.rect(7,-14,5,4,c.ochre);
+        }
+    } else if (prog === 'PAINT') {
+        const coated = state.working || state.phase === 'HOME';
+        const coat = coated && state.mode !== 'starve' ? c.ochre : fill;
+        if (plan) {
+            p.poly([[-20,-10],[15,-13],[20,-8],[20,10],[-20,13]], coat);
+            p.line([[-10,-10],[-12,11]], c.mid);
+            p.line([[10,-11],[12,10]], c.mid);
+        } else {
+            p.poly([[-13,-22],[12,-22],[16,-15],[16,16],[-16,16],[-16,-15]], coat);
+            p.line([[-8,-15],[-9,10]], c.mid);
+        }
+    } else if (prog === 'METRO' || prog === 'VISION') {
+        p.poly([[-20,8],[-20,-6],[-8,-6],[-8,-11],[18,-11],[20,8]], fill);
+        p.circle(-13,1,2.5,c.pale);
+        p.circle(13,1,2.5,c.pale);
+    } else if (prog === 'PACK') {
+        p.rect(-17,-14,34,28,state.mode === 'starve' ? PAL.idleMid : '#d8c49b');
+        if (plan) {
+            p.line([[0,-14],[0,14]], c.brass, lw);
+            p.line([[-17,0],[17,0]], c.brass);
+        } else {
+            p.line([[-17,-7],[17,-7]], c.brass);
+            p.rect(-4,-14,8,7,c.ochre);
+        }
     }
+
+    /* SKU tag beside or on the workpiece */
+    const tag = phoneFontScale > 0 ? PHONE_TYPE / phoneFontScale + 2 : Math.max(8, Math.min(13, size * 0.36));
+    const tx = x + (plan ? 0 : size * 0.02);
+    const ty = y + (prog === 'DOCK' && !plan
+        ? (state.held ? 1 : -1) * (tag * 0.5 + size * 0.16) : 0);
+    ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.fault : PAL.paper;
+    ctx.fillRect(tx - tag / 2, ty - tag / 2, tag, tag);
+    ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.paper : PAL.ink;
+    ctx.font = '700 ' + Math.round(tag * 0.82) + 'px ' + MONO;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.sku, tx, ty + 0.5);
+    ctx.restore();
+}
+
+function cellPartHalfHeight(prog) {
+    if (prog === 'DOCK') return 5 / 40;
+    if (prog === 'PAINT') return 16 / 40;
+    if (prog === 'PACK') return 14 / 40;
+    if (prog === 'WELD' || prog === 'CNC' || prog === 'ASSY') return 10 / 40;
+    if (prog === 'KITT') return 10 / 40;
+    if (prog === 'ASRS') return 11 / 40;
+    if (prog === 'LASER' || prog === 'TEST') return 9 / 40;
+    if (prog === 'METRO' || prog === 'VISION') return 8 / 40;
+    return 7 / 40;
+}
+
+function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
+    const p = cellPen(cx, floor, s, lw, state);
+    const c = p.c;
+    const spec = cellDrawSpec(prog);
+    const seat = -spec.seat;
+    const active = state.working;
+    const pulse = state.pulse;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'butt';
+
+    ctx.fillStyle = PAL.castShadow;
+    ctx.fillRect(cx - 46 * s, floor - 1, 98 * s, 4 * s);
+
+    const legs = (top, half = 40) => {
+        p.rect(-half, top, 7, -top, c.dark);
+        p.rect(half - 7, top, 7, -top, c.dark);
+        p.rect(-half - 3, -4, 13, 4, c.mid);
+        p.rect(half - 10, -4, 13, 4, c.mid);
+    };
+    const pallet = () => {
+        p.rect(-48,-16,96,5,c.brass);
+        [-46,-6,34].forEach(x => p.rect(x,-11,12,7,c.ochre));
+        p.rect(-48,-4,96,4,c.brass);
+    };
+    const clamps = (half, y) => {
+        const closed = state.seated && !(CARRY_PROGS[prog] && state.phase === 'PICK');
+        [-1, 1].forEach(d => {
+            const x = d * half;
+            p.rect(x - 4, y - 8, 8, 8, c.dark);
+            if (closed) p.poly([[x,y-7],[x,y-17],[x-d*13,y-17],[x-d*13,y-12]], null, false);
+            else p.poly([[x,y-7],[x+d*4,y-22],[x-d*5,y-27]], null, false);
+            p.circle(x,y-7,2.4,c.ochre);
+        });
+    };
+
+    switch (prog) {
+        case 'DOCK':
+            pallet();
+            /* Remaining blanks in the depalletizing stack */
+            for (let k = 0; k < 3; k++) p.rect(-34 + k, -19 - k * 3, 68 - k * 2, 3, k % 2 ? c.pale : c.light);
+            p.rect(-50,-65,5,65,c.dark);
+            p.rect(45,-65,5,65,c.dark);
+            p.rect(-50,-70,10,5,c.ochre);
+            p.rect(40,-70,10,5,c.ochre);
+            break;
+        case 'KITT':
+            p.rect(-43,-48,86,8,c.light);
+            p.rect(-39,-40,5,29,c.dark);
+            p.rect(34,-40,5,29,c.dark);
+            p.rect(-39,-23,78,5,c.mid);
+            [-35,-11,13].forEach(x => p.poly([[x,-36],[x+20,-36],[x+17,-23],[x+3,-23]], c.ochre));
+            p.circle(-32,-6,6,c.dark); p.circle(32,-6,6,c.dark);
+            p.poly([[43,-40],[49,-40],[49,-78],[42,-78]], null, false);
+            break;
+        case 'ASRS':
+            p.rect(-49,-137,6,137,c.dark);
+            p.rect(43,-137,6,137,c.dark);
+            [-5,-58,-98,-134].forEach(y => p.rect(-49,y,98,5,c.mid));
+            p.line([[-43,-53],[43,-10]], c.mid, lw);
+            p.line([[43,-53],[-43,-10]], c.mid, lw);
+            p.rect(-37,-121,30,23,c.light);
+            p.rect(4,-121,32,23,c.ochre);
+            p.rect(-37,-25,27,20,c.ochre);
+            p.rect(3,-25,32,20,c.light);
+            {
+                const sh = active ? Math.sin(pulse * Math.PI * 2) * 8 : 0;
+                p.rect(-40 + sh,-62,80,4,c.brass);
+            }
+            break;
+        case 'PRESS': {
+            p.rect(-48,-40,96,40,c.mid);
+            p.rect(-40,-32,80,22,c.deep);
+            p.rect(-49,-137,12,97,c.dark);
+            p.rect(37,-137,12,97,c.dark);
+            p.rect(-50,-145,100,17,c.ochre);
+            p.rect(-10,-128,20,15,c.light);
+            const ram = active ? Math.sin(pulse * Math.PI) * 25 : 0;
+            p.rect(-5,-114,10,12 + ram,c.light);
+            p.rect(-33,-102 + ram,66,10,c.dark);
+            p.poly([[-25,-92+ram],[25,-92+ram],[20,-85+ram],[-20,-85+ram]], c.mid);
+            p.rect(-38,-48,76,8,c.light);
+            break;
+        }
+        case 'CNC': {
+            p.rect(-49,-132,98,132,c.light);
+            p.rect(-41,-119,82,73,c.pale);
+            p.rect(-41,-40,82,31,c.mid);
+            p.line([[0,-38],[0,-11]], c.dark);
+            p.rect(34,-128,12,13,c.dark);
+            p.rect(-12,-119,24,20,c.dark);
+            const sp = active ? 5 + Math.sin(pulse * Math.PI) * 12 : 0;
+            p.rect(-7,-99,14,10+sp,c.mid);
+            p.line([[0,-89+sp],[0,-80+sp]], c.line, lw);
+            p.rect(-34,-52,68,6,c.dark);
+            p.rect(-30,-64,9,12,c.ochre);
+            p.rect(21,-64,9,12,c.ochre);
+            p.rect(-45,-8,12,8,c.dark); p.rect(33,-8,12,8,c.dark);
+            break;
+        }
+        case 'LASER':
+            p.poly([[-48,-62],[48,-62],[48,-48],[15,-25],[-15,-25],[-48,-48]], c.light);
+            p.rect(-9,-25,18,17,c.mid);
+            p.rect(40,-31,10,31,c.dark);
+            p.line([[-9,-16],[40,-16]], c.dark, lw + 2);
+            legs(-47,46);
+            for (let k = -42; k <= 36; k += 13) p.poly([[k,-62],[k+6,-68],[k+12,-62]], c.mid);
+            p.rect(-50,-126,100,6,c.dark);
+            p.rect(43,-120,7,58,c.dark);
+            p.rect(-50,-120,5,58,c.mid);
+            p.rect(-38,-116,22,8,c.ochre);
+            break;
+        case 'WELD':
+            /* Rear welding screen and headstock/tailstock positioner */
+            p.rect(-48,-132,96,70,c.deep);
+            for (let k = -36; k < 48; k += 12) p.line([[k,-130],[k,-64]], c.light);
+            for (let k = -118; k < -62; k += 14) p.line([[-47,k],[47,k]], c.light);
+            p.rect(-49,-83,12,83,c.dark);
+            p.rect(37,-83,12,83,c.dark);
+            p.circle(-43,-70,8,c.ochre);
+            p.circle(43,-70,8,c.ochre);
+            p.rect(-37,-62,74,8,c.light);
+            p.line([[-35,-54],[-35,-70],[-37,-70]], c.line, lw);
+            p.line([[35,-54],[35,-70],[37,-70]], c.line, lw);
+            clamps(30,-62);
+            break;
+        case 'ROBOT':
+            legs(-43,43);
+            p.rect(-49,-52,98,10,c.dark);
+            for (let k = -42; k <= 42; k += 14) p.circle(k,-47,4,c.pale);
+            p.line([[-36,-12],[36,-36]], c.mid, lw);
+            p.rect(-48,-65,7,13,c.ochre);
+            p.rect(41,-65,7,13,c.ochre);
+            break;
+        case 'GANTRY':
+            p.rect(-50,-140,100,10,c.ochre);
+            p.rect(-49,-130,9,130,c.dark);
+            p.rect(40,-130,9,130,c.dark);
+            p.line([[-40,-108],[-25,-130]], c.line, lw);
+            p.line([[40,-108],[25,-130]], c.line, lw);
+            {
+                const gx = active ? -20 + pulse * 40 : 0;
+                p.rect(gx-12,-130,24,10,c.mid);
+                p.line([[gx-5,-120],[gx-5,-106]], c.dark);
+                p.line([[gx+5,-120],[gx+5,-106]], c.dark);
+                p.rect(gx-10,-106,20,5,c.dark);
+            }
+            p.rect(-36,-38,72,9,c.light);
+            p.rect(-30,-29,10,29,c.mid);
+            p.rect(20,-29,10,29,c.mid);
+            break;
+        case 'ASSY':
+            legs(-52,43);
+            p.rect(-48,-60,96,8,c.light);
+            p.rect(-30,-52,60,24,c.deep);
+            p.rect(25,-103,6,43,c.dark);
+            p.poly([[12,-111],[46,-111],[39,-99],[20,-99]], c.ochre);
+            p.line([[17,-99],[8,-82]], c.dark, lw + 1);
+            p.rect(-25,-65,7,5,c.mid); p.rect(18,-65,7,5,c.mid);
+            clamps(36,-60);
+            break;
+        case 'PAINT':
+            p.rect(-50,-130,100,130,c.pale);
+            p.poly([[-50,-130],[-22,-145],[22,-145],[50,-130]], c.light);
+            p.rect(-12,-151,24,6,c.mid);
+            p.rect(34,-123,12,111,c.light);
+            for (let k = -118; k < -14; k += 10) p.line([[35,k],[45,k+5]], c.dark);
+            p.rect(-50,-130,6,130,c.dark);
+            p.rect(-44,-12,78,12,c.dark);
+            for (let k = -40; k < 34; k += 9) p.line([[k,-11],[k,-2]], c.light);
+            p.rect(-8,-34,16,22,c.mid);
+            p.rect(-34,-40,68,6,c.ochre);
+            break;
+        case 'VISION':
+            legs(-48,43);
+            p.rect(-48,-56,96,8,c.light);
+            p.rect(-47,-132,8,76,c.dark);
+            p.rect(39,-132,8,76,c.dark);
+            p.rect(-47,-132,94,9,c.dark);
+            p.rect(-13,-123,26,17,c.ochre);
+            p.rect(-7,-106,14,6,c.dark);
+            p.rect(-35,-60,70,4,c.pale);
+            p.rect(-37,-91,5,25,c.ochre);
+            p.rect(32,-91,5,25,c.ochre);
+            break;
+        case 'METRO':
+            p.rect(-35,-32,12,32,c.dark); p.rect(23,-32,12,32,c.dark);
+            p.rect(-50,-48,100,16,c.mid);
+            [[-38,-41],[-24,-37],[-8,-42],[9,-38],[25,-42],[39,-37]].forEach(([a,b]) => p.dot(a,b,1.2,c.dark));
+            p.rect(-45,-128,10,80,c.light);
+            p.rect(35,-128,10,80,c.light);
+            p.rect(-48,-136,96,10,c.light);
+            {
+                const gx = active ? -18 + pulse * 36 : 16;
+                p.rect(gx-7,-138,14,16,c.ochre);
+                p.rect(gx-3,-122,6,18,c.dark);
+                p.circle(gx,-101,3,c.brass);
+            }
+            break;
+        case 'TEST':
+            legs(-43,43);
+            p.rect(-48,-51,96,8,c.dark);
+            p.rect(-43,-55,86,4,c.light);
+            for (let k = -30; k <= 30; k += 10) p.line([[k,-55],[k,-58]], c.brass, lw);
+            p.rect(30,-111,20,60,c.light);
+            p.rect(33,-106,14,17,c.dark);
+            p.line([[34,-98],[37,-98],[39,-103],[42,-93],[46,-98]], c.pale);
+            p.circle(36,-77,2.5,active ? PAL.run : c.mid);
+            p.circle(44,-77,2.5,c.ochre);
+            p.line([[35,-43],[35,-20],[48,-20]], c.dark, lw);
+            clamps(34,-55);
+            break;
+        case 'PACK':
+            pallet();
+            /* Cartons already stacked at the rear of the pallet */
+            p.rect(12,-42,34,26,c.deep);
+            p.rect(12,-68,34,26,c.light);
+            p.line([[29,-68],[29,-61]], c.brass);
+            p.line([[29,-42],[29,-35]], c.brass);
+            p.rect(-50,-30,5,30,c.dark);
+            break;
+    }
+
+    if (state.seated) {
+        const size = 40;
+        let y = seat - cellPartHalfHeight(prog) * size;
+        let x = 0;
+        if (prog === 'DOCK') y -= 9;
+        if (prog === 'PACK') x = -17;
+        if (prog === 'PAINT') y = seat - 16;
+        drawCellPart(p.X(x), p.Y(y), size * s, prog, state, 'elev', lw);
+    }
+    ctx.restore();
+}
+
+function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
+    const p = cellPen(cx, cy, s, lw, state);
+    const c = p.c;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineJoin = 'miter';
+
+    const clamps = (w, h) => {
+        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b]) => {
+            const x = a * w, y = b * h;
+            p.rect(x-5,y-5,10,10,c.dark);
+            const closed = state.seated;
+            p.line([[x,y],[x-a*(closed ? 13 : 3), y-b*(closed ? 10 : -5)]], c.brass, lw + 1);
+        });
+    };
+    const pallet = () => {
+        p.rect(-49,-43,98,86,c.deep);
+        for (let k = -43; k <= 31; k += 18) p.rect(-49,k,98,12,c.ochre);
+    };
+
+    switch (prog) {
+        case 'DOCK':
+            pallet();
+            [[-52,-48],[45,-48],[-52,41],[45,41]].forEach(([x,y]) => p.rect(x,y,7,7,c.dark));
+            p.rect(53,-30,10,60,c.dark);
+            break;
+        case 'KITT':
+            p.rect(-48,-43,96,86,c.light);
+            for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+                p.rect(-43+col*29,-38+row*26,26,23,(row+col)%2 ? c.pale : c.deep);
+                if (row !== 1 || col !== 1) p.dot(-30+col*29,-26+row*26,3.5,c.brass);
+            }
+            p.line([[48,-30],[57,-30],[57,30],[48,30]], c.line, lw);
+            break;
+        case 'ASRS':
+            p.rect(-48,-88,96,176,c.deep);
+            p.rect(-48,-88,6,176,c.dark); p.rect(42,-88,6,176,c.dark);
+            [-84,-30,30].forEach(y => {
+                p.line([[-42,y],[42,y]], c.line, lw);
+            });
+            p.rect(-35,-77,30,40,c.light); p.rect(5,-77,30,40,c.ochre);
+            p.rect(-35,38,30,40,c.ochre); p.rect(5,38,30,40,c.light);
+            p.rect(-40,-25,80,50,c.light);
+            p.line([[-55,-88],[-55,88]], c.dark, lw);
+            break;
+        case 'PRESS':
+            p.rect(-50,-49,100,98,c.mid);
+            p.rect(-49,-48,13,96,c.dark); p.rect(36,-48,13,96,c.dark);
+            p.rect(-32,-37,64,74,c.light);
+            p.rect(-24,-27,48,54,c.deep);
+            p.circle(0,-43,4,c.ochre); p.circle(0,43,4,c.ochre);
+            [[-42,-38],[42,-38],[-42,38],[42,38]].forEach(([x,y]) => p.dot(x,y,2.5,c.pale));
+            break;
+        case 'CNC':
+            p.rect(-52,-65,104,130,c.light);
+            p.rect(-44,-56,88,112,c.pale);
+            p.circle(0,0,25,c.mid);
+            for (let k=0;k<3;k++) {
+                const a=k*Math.PI*2/3;
+                p.circle(Math.cos(a)*21,Math.sin(a)*21,5,c.ochre);
+            }
+            p.rect(29,-51,11,102,c.dark);
+            for (let k=-43;k<50;k+=15) p.circle(34.5,k,3,c.pale);
+            p.line([[-52,-20],[-52,20]], c.brass, lw+2);
+            break;
+        case 'LASER':
+            p.rect(-50,-57,100,114,c.dark);
+            p.rect(-44,-51,88,102,c.deep);
+            for (let k=-43;k<=43;k+=12) p.line([[-43,k],[43,k]], c.mid, lw);
+            p.rect(-55,-65,7,130,c.light); p.rect(48,-65,7,130,c.light);
+            p.rect(-55,-65,110,7,c.ochre);
+            p.circle(0,68,9,c.mid);
+            break;
+        case 'WELD':
+            p.rect(-38,-39,76,78,c.light);
+            p.rect(-53,-20,15,40,c.dark); p.rect(38,-20,15,40,c.dark);
+            p.circle(-45,0,5,c.ochre); p.circle(45,0,5,c.ochre);
+            clamps(30,29);
+            p.poly([[-48,-76],[48,-76],[57,-62]], null, false);
+            p.poly([[-48,76],[48,76],[57,62]], null, false);
+            break;
+        case 'ROBOT':
+            p.rect(-43,-86,86,172,c.deep);
+            for (let k=-78;k<=78;k+=13) p.rect(-38,k,76,7,c.light);
+            p.rect(-48,-86,6,172,c.dark); p.rect(42,-86,6,172,c.dark);
+            p.rect(-38,-34,12,8,c.ochre); p.rect(26,26,12,8,c.ochre);
+            break;
+        case 'GANTRY':
+            p.rect(-36,-39,72,78,c.light);
+            p.rect(-53,-83,12,166,c.dark); p.rect(41,-83,12,166,c.dark);
+            p.rect(-53,-60,106,12,c.ochre);
+            p.rect(-10,-63,20,18,c.mid);
+            clamps(28,29);
+            break;
+        case 'ASSY':
+            p.rect(-45,-43,90,86,c.light);
+            p.rect(-29,-28,58,56,c.deep);
+            clamps(36,33);
+            p.rect(-35,51,70,25,c.ochre);
+            for(let k=0;k<5;k++) p.circle(-25+k*12.5,63,3.2,c.pale);
+            p.circle(0,-61,15,c.mid); p.circle(0,-61,6,c.pale);
+            break;
+        case 'PAINT':
+            p.rect(-53,-79,106,158,c.pale);
+            p.rect(39,-73,10,146,c.light);
+            for(let k=-68;k<72;k+=12) p.line([[40,k],[48,k+6]],c.dark);
+            p.circle(0,0,36,c.deep);
+            ctx.save(); ctx.setLineDash([4,3]);
+            p.circle(0,0,43,null);
+            ctx.restore();
+            for(let k=-30;k<=30;k+=15) {
+                p.line([[k,-72],[k,-53]],c.mid);
+                p.line([[k,53],[k,72]],c.mid);
+            }
+            break;
+        case 'VISION':
+            p.rect(-43,-43,86,86,c.pale);
+            p.rect(-52,-51,12,102,c.dark); p.rect(40,-51,12,102,c.dark);
+            ctx.save(); ctx.setLineDash([5,3]);
+            p.rect(-46,-10,92,20,null);
+            ctx.restore();
+            p.rect(-30,-65,60,10,c.ochre);
+            p.rect(-30,55,60,10,c.ochre);
+            break;
+        case 'METRO':
+            p.rect(-51,-57,102,114,c.mid);
+            p.rect(-44,-50,88,100,c.light);
+            p.rect(-51,-57,11,114,c.dark); p.rect(40,-57,11,114,c.dark);
+            p.rect(-51,-45,102,10,c.ochre);
+            p.circle(27,35,7,c.pale); p.dot(27,35,2,c.dark);
+            [[-32,-25],[32, -25],[-32,35]].forEach(([x,y])=>p.circle(x,y,3,c.pale));
+            break;
+        case 'TEST':
+            p.rect(-45,-43,90,86,c.light);
+            p.rect(-35,-32,70,64,c.deep);
+            for(let a=-27;a<=27;a+=13.5) for(let b=-24;b<=24;b+=12) p.dot(a,b,1.8,c.brass);
+            clamps(38,35);
+            p.rect(-32,53,64,25,c.dark);
+            p.rect(-26,58,30,15,c.green);
+            p.circle(13,65,4,c.ochre); p.circle(24,65,4,c.pale);
+            break;
+        case 'PACK':
+            pallet();
+            p.rect(3,-39,40,36,c.deep);
+            p.rect(3,3,40,36,c.deep);
+            p.rect(-43,3,40,36,c.light);
+            p.line([[23,-39],[23,-3]],c.brass);
+            p.line([[23,3],[23,39]],c.brass);
+            p.line([[-23,3],[-23,39]],c.brass);
+            break;
+    }
+
+    if (state.seated) {
+        const x = prog === 'PACK' ? -23 : 0;
+        const y = prog === 'PACK' ? -21 : 0;
+        drawCellPart(p.X(x), p.Y(y), (prog === 'PACK' ? 36 : 43) * s, prog, state, 'plan', lw);
+    }
+    ctx.restore();
+}
+
+/* Process indication between the tool and the seated workpiece. */
+function drawCellProcess(prog, state, tool, target, scale, plan) {
+    if (!state.working || !state.present) return;
+    ctx.save();
+    ctx.setLineDash([]);
+    const [tx, ty] = tool;
+    const [x, y] = target;
+    const pulse = state.pulse;
+    if (prog === 'PAINT') {
+        const dx=x-tx, dy=y-ty, len=Math.hypot(dx,dy)||1;
+        const nx=-dy/len, ny=dx/len, spread=17*scale;
+        ctx.fillStyle='rgba(154,122,51,0.20)';
+        ctx.beginPath(); ctx.moveTo(tx,ty);
+        ctx.lineTo(x+nx*spread,y+ny*spread);
+        ctx.lineTo(x-nx*spread,y-ny*spread);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle=PAL.fanucSh;
+        for(let k=0;k<9;k++){
+            const f=((k*0.173+pulse*1.7)%1);
+            const side=Math.sin(k*2.4)*spread*f;
+            ctx.fillRect(tx+dx*f+nx*side,ty+dy*f+ny*side,1.5,1.5);
+        }
+    } else if (prog === 'LASER' || prog === 'WELD') {
+        ctx.strokeStyle=prog==='LASER'?PAL.fault:PAL.arcCore;
+        ctx.lineWidth=Math.max(1.2,2*scale);
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+        ctx.fillStyle=PAL.arcGlow;
+        ctx.beginPath();ctx.arc(x,y,8*scale,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle=PAL.arcCore;ctx.lineWidth=1.1;
+        ctx.beginPath();
+        for(let k=0;k<6;k++){
+            const a=-Math.PI+k*Math.PI/5+(plan?pulse*2:0);
+            const r=(8+(k%3)*3)*scale;
+            ctx.moveTo(x+Math.cos(a)*3*scale,y+Math.sin(a)*3*scale);
+            ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+        }
+        ctx.stroke();
+    } else if (prog === 'METRO' || prog === 'VISION') {
+        ctx.fillStyle=PAL.runSoft;ctx.strokeStyle=PAL.run;ctx.lineWidth=1;
+        ctx.setLineDash([3,3]);
+        ctx.beginPath();ctx.moveTo(tx,ty);
+        ctx.lineTo(x-18*scale,y);ctx.lineTo(x+18*scale,y);
+        ctx.closePath();ctx.fill();ctx.stroke();
+    } else if (prog === 'ASSY' || prog === 'TEST' || prog === 'CNC' || prog === 'PRESS') {
+        ctx.strokeStyle=prog==='TEST'||prog==='ASSY'?PAL.run:PAL.fanucSh;
+        ctx.lineWidth=Math.max(1.1,1.6*scale);
+        ctx.beginPath();
+        if(prog==='TEST'){
+            ctx.moveTo(tx-5*scale,ty);ctx.lineTo(x-5*scale,y);
+            ctx.moveTo(tx+5*scale,ty);ctx.lineTo(x+5*scale,y);
+        }else if(prog==='PRESS'){
+            ctx.moveTo(x,y-30*scale);ctx.lineTo(x,y-13*scale);
+            ctx.moveTo(x-5*scale,y-19*scale);ctx.lineTo(x,y-13*scale);ctx.lineTo(x+5*scale,y-19*scale);
+        }else{
+            ctx.arc(x,y,12*scale,pulse*8,pulse*8+Math.PI*1.4);
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+/* Model-specific castings and linkages over the common joint animation. */
+function drawCellRobotDetails(opts, theme) {
+    const { fk, proj, prog, detail } = opts;
+    const isCell = detail === 'cell';
+    const fam = fanucFamilyFor(prog);
+    const key = fam.key;
+    const k = isCell ? 1 : 0.5;
+    const lw = isCell ? 1.8 : 1.25;
+    const b0=proj(fk.p0), j2=proj(fk.p2), j3=proj(fk.p3), jw=proj(fk.pw), tc=proj(fk.tcp);
+    const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    const rod=(a,b,width,fill)=>{
+        ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+        ctx.strokeStyle=theme.line;ctx.lineWidth=width+lw*1.4;ctx.stroke();
+        ctx.strokeStyle=fill;ctx.lineWidth=width;ctx.stroke();
+    };
+    const joint=(a,r,fill)=>{
+        ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);
+        ctx.fillStyle=fill||theme.slate;ctx.fill();
+        ctx.strokeStyle=theme.line;ctx.lineWidth=lw;ctx.stroke();
+    };
+    const rect=(x,y,w,h,fill)=>{
+        ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
+        ctx.strokeStyle=theme.line;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);
+    };
+    ctx.save();
+    ctx.setLineDash([]);
+    if(key==='M-410iC/185'){
+        /* Four-axis palletizer: parallel rods and a vertical self-leveling wrist */
+        const ul=Math.hypot(j3[0]-j2[0],j3[1]-j2[1])||1;
+        let ox=(j3[1]-j2[1])/ul*17*k, oy=-(j3[0]-j2[0])/ul*17*k;
+        if(ox>0){ox=-ox;oy=-oy;}
+        const a=[j2[0]+ox,j2[1]+oy];
+        const b=[j3[0]+ox,j3[1]+oy];
+        const d=[jw[0],jw[1]-12*k];
+        const e=[j3[0],j3[1]-12*k];
+        rod(j2,a,5*k,theme.mid);
+        rod(a,b,6*k,theme.hi);
+        rod(b,e,6*k,theme.mid);
+        rod(e,d,4.5*k,theme.hi);
+        rod(d,jw,6*k,theme.mid);
+        rod(jw,[jw[0],tc[1]-2*k],7*k,theme.mid);
+        joint(a,4*k);joint(b,4*k);joint(e,4*k);joint(d,3.5*k);
+    }else if(key==='R-2000iC/210F'){
+        /* Heavy rear counterweight and nitrogen balancing cylinder */
+        rect(j2[0]-34*k,j2[1]-5*k,19*k,25*k,theme.slate);
+        const a=[j2[0]+9*k,b0[1]-25*k];
+        const b=lerp(j2,j3,.48);
+        const m=lerp(a,b,.58);
+        rod(a,b,4*k,theme.metalHi);
+        rod(a,m,10*k,theme.slate);
+        joint(a,3.5*k,theme.mid);joint(b,3.5*k,theme.mid);
+    }else if(key==='M-710iC/50'){
+        /* Inline rear drive pack */
+        const dx=jw[0]-j3[0],dy=jw[1]-j3[1],len=Math.hypot(dx,dy)||1;
+        const ux=dx/len,uy=dy/len;
+        [-1,1].forEach(side=>{
+            const a=[j3[0]-ux*8*k-uy*side*5*k,j3[1]-uy*8*k+ux*side*5*k];
+            const b=[j3[0]-ux*29*k-uy*side*5*k,j3[1]-uy*29*k+ux*side*5*k];
+            rod(a,b,6*k,theme.mid);
+        });
+    }else if(key==='P-250iB/15'){
+        /* Sealed paint-robot bellows and purge control box */
+        [[j2,j3,.12,.34],[j3,jw,.08,.30],[jw,tc,.05,.65]].forEach(([a,b,t0,t1])=>{
+            const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+            const nx=-dy/len,ny=dx/len;
+            rod(lerp(a,b,t0),lerp(a,b,t1),10*k,theme.slate);
+            for(let i=0;i<=4;i++){
+                const q=lerp(a,b,t0+(t1-t0)*i/4);
+                ctx.strokeStyle=theme.metalHi;ctx.lineWidth=1.2*k+.3;
+                ctx.beginPath();ctx.moveTo(q[0]-nx*5*k,q[1]-ny*5*k);
+                ctx.lineTo(q[0]+nx*5*k,q[1]+ny*5*k);ctx.stroke();
+            }
+        });
+        rect(b0[0]-34*k,b0[1]-43*k,17*k,27*k,theme.mid);
+        joint([b0[0]-25.5*k,b0[1]-31*k],4*k,theme.metalHi);
+    }
+    ctx.restore();
+}
+
+function drawStationFixture(x, floorY, prog, colSpan, isAlert, isIdle, sku, holding, state) {
+    const scale = Math.min(0.76, colSpan * 0.46 / 100);
+    const cx = x + colSpan * 0.235;
+    const st = state || { present: !holding, seated: !holding, held: holding, sku, mode: isIdle ? 'starve' : 'run' };
+    drawCellElevationFixture(cx, floorY, scale, prog, st, 1.25);
 }
 
 /* Slim 3-lens industrial stack-light tower mounted on each cell guarding stanchion. */
@@ -4407,6 +5084,8 @@ function drawFanucArm(opts) {
     const isCell = detail === 'cell';
     const theme = armTheme(mode);
     const lw = isCell ? 2.2 : 1.25;
+    const robotStyle = CELL_ROBOT_DRAW[fanucFamilyFor(prog).key] || CELL_ROBOT_DRAW['M-710iC/50'];
+    const bulk = robotStyle.bulk;
 
     const b0 = proj(fk.p0);
     const b1 = proj(fk.p1);
@@ -4426,7 +5105,7 @@ function drawFanucArm(opts) {
     const unx = -uuy, uny = uux;
 
     /* ---- 0. Grounded Cool Cast Floor Shadow (upper-left key light) ---- */
-    const baseW = isCell ? 32 : 14;
+    const baseW = (isCell ? 32 : 14) * robotStyle.base;
     const baseH = isCell ? 9 : 4.5;
     ctx.fillStyle = PAL.castShadow;
     ctx.beginPath();
@@ -4434,10 +5113,11 @@ function drawFanucArm(opts) {
     ctx.fill();
 
     /* ---- 1. Bolted Floor Baseplate & J1 Slewing Pedestal ---- */
-    const drumW = isCell ? 20 : 9;
+    const drumW = (isCell ? 20 : 9) * robotStyle.base;
     const drumTop = Math.min(b1[1], j2[1] + (isCell ? 5 : 2.5));
     const drumH = Math.max(isCell ? 26 : 12, b0[1] - baseH - drumTop);
-    const ringY = drumTop + drumH * 0.54;
+    const compact = fanucFamilyFor(prog).key === 'LR Mate 200iD';
+    const ringY = drumTop + drumH * (compact ? 0.22 : 0.54);
 
     /* Baseplate shadow & top lit steel flange */
     ctx.fillStyle = theme.slate;
@@ -4449,7 +5129,7 @@ function drawFanucArm(opts) {
     ctx.strokeRect(b0[0] - baseW + 0.5, b0[1] - baseH + 0.5, baseW * 2 - 1, baseH - 1);
 
     /* Anchor bolt pattern along baseplate (stroke only in hero cell view to cut 40 line-mode strokes/frame) */
-    const boltOffsets = isCell ? [-26, -15, 15, 26] : [-11, -5.5, 5.5, 11];
+    const boltOffsets = (isCell ? [-26, -15, 15, 26] : [-11, -5.5, 5.5, 11]).map(v => v * robotStyle.base);
     ctx.fillStyle = theme.metalHi;
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = 0.8;
@@ -4463,13 +5143,14 @@ function drawFanucArm(opts) {
 
     /* Lower pedestal casting (cool slate below slewing ring) */
     const lowerH = Math.max(4, b0[1] - baseH - ringY);
-    ctx.fillStyle = theme.slate;
-    ctx.fillRect(b0[0] - drumW * 1.05, ringY, drumW * 2.1, lowerH);
-    ctx.fillStyle = theme.metalMid;
-    ctx.fillRect(b0[0] - drumW * 1.05, ringY, drumW * 0.62, lowerH);
+    const lowerW = drumW * (compact ? 0.62 : 1.05);
+    ctx.fillStyle = compact ? theme.metalMid : theme.slate;
+    ctx.fillRect(b0[0] - lowerW, ringY, lowerW * 2, lowerH);
+    ctx.fillStyle = compact ? theme.metalHi : theme.metalMid;
+    ctx.fillRect(b0[0] - lowerW, ringY, lowerW * (compact ? .45 : 1.18), lowerH);
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = lw;
-    ctx.strokeRect(b0[0] - drumW * 1.05, ringY, drumW * 2.1, lowerH);
+    ctx.strokeRect(b0[0] - lowerW, ringY, lowerW * 2, lowerH);
 
     /* Rear J1 cable junction box */
     const jbx = b0[0] - drumW * 1.05 - (isCell ? 10 : 5);
@@ -4565,7 +5246,7 @@ function drawFanucArm(opts) {
     }
 
     /* ---- 4. Upper Arm (Link 2) with Cast Contours, Pocket & Fasteners ---- */
-    drawSculptedLink(j2[0], j2[1], j3[0], j3[1], isCell ? 11.5 : 5.6, isCell ? 8.2 : 4.0, theme, isCell, true);
+    drawSculptedLink(j2[0], j2[1], j3[0], j3[1], (isCell ? 11.5 : 5.6) * bulk, (isCell ? 8.2 : 4.0) * bulk, theme, isCell, true);
 
     /* ---- 5. Upper Dress-Pack Cable Loop (J3 Rear Guide → J5 Wrist with Secondary Motion) ---- */
     const rearGuideX = j3[0] - fux * (isCell ? 10 : 5) - fnx * (isCell ? 9 : 4.5);
@@ -4602,8 +5283,8 @@ function drawFanucArm(opts) {
     }
 
     /* ---- 6. J3 Rear Servo Motor Pack + Counterbalance Fin Housing ---- */
-    const aft = isCell ? 30 : 14;
-    const mh = isCell ? 8.8 : 4.4;
+    const aft = (isCell ? 30 : 14) * bulk;
+    const mh = (isCell ? 8.8 : 4.4) * bulk;
     ctx.beginPath();
     ctx.moveTo(j3[0] + fnx * mh, j3[1] + fny * mh);
     ctx.lineTo(j3[0] - fux * aft + fnx * (mh * 0.84), j3[1] - fuy * aft + fny * (mh * 0.84));
@@ -4642,7 +5323,7 @@ function drawFanucArm(opts) {
     }
 
     /* ---- 7. Forearm (Link 3) + J4 Machined Roll Collar ---- */
-    drawSculptedLink(j3[0], j3[1], jw[0], jw[1], isCell ? 8.2 : 4.0, isCell ? 5.4 : 2.6, theme, isCell, false);
+    drawSculptedLink(j3[0], j3[1], jw[0], jw[1], (isCell ? 8.2 : 4.0) * bulk, (isCell ? 5.4 : 2.6) * bulk, theme, isCell, false);
 
     const j4x = j3[0] + fdx * 0.46, j4y = j3[1] + fdy * 0.46;
     const j4w = isCell ? 8.6 : 4.2;
@@ -4925,15 +5606,48 @@ function drawFanucArm(opts) {
         ctx.moveTo(flx - wnx * jawSpread, fly - wny * jawSpread);
         ctx.lineTo(flx - wnx * jawSpread + wux * jawLen, fly - wny * jawSpread + wuy * jawLen);
         ctx.stroke();
+        if (prog === 'DOCK' || prog === 'ASRS' || prog === 'ROBOT') {
+            /* Vacuum spreader and suction cups */
+            const spread = isCell ? 20 : 10;
+            ctx.strokeStyle = theme.line;
+            ctx.lineWidth = isCell ? 3.2 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(flx - wnx * spread, fly - wny * spread);
+            ctx.lineTo(flx + wnx * spread, fly + wny * spread);
+            [-1, 0, 1].forEach(d => {
+                const ax = flx + wnx * spread * d, ay = fly + wny * spread * d;
+                const bx = ax + wux * jawLen * .65, by = ay + wuy * jawLen * .65;
+                ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+                ctx.moveTo(bx - wnx * 3 * (isCell ? 1 : .5), by - wny * 3 * (isCell ? 1 : .5));
+                ctx.lineTo(bx + wnx * 3 * (isCell ? 1 : .5), by + wny * 3 * (isCell ? 1 : .5));
+            });
+            ctx.stroke();
+        } else if (prog === 'PACK') {
+            /* Horizontal palletizing forks */
+            ctx.strokeStyle = theme.line;
+            ctx.lineWidth = isCell ? 3 : 1.7;
+            ctx.beginPath();
+            ctx.moveTo(flx, fly); ctx.lineTo(tc[0] - 13 * (isCell ? 1 : .5), tc[1] - 5 * (isCell ? 1 : .5));
+            ctx.lineTo(tc[0] - 13 * (isCell ? 1 : .5), tc[1] + 8 * (isCell ? 1 : .5));
+            ctx.lineTo(tc[0] + 17 * (isCell ? 1 : .5), tc[1] + 8 * (isCell ? 1 : .5));
+            ctx.stroke();
+        }
         if (holding && !theme.isIdle) {
-            drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault, isCell ? 1.8 : 0);
+            if (opts.cellState) {
+                const size = isCell ? 34 : 18;
+                drawCellPart(tc[0], tc[1] + size * cellPartHalfHeight(prog) * .55,
+                    size, prog, opts.cellState, 'elev', isCell ? 1.8 : 1.25);
+            } else {
+                drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault, isCell ? 1.8 : 0);
+            }
         }
     }
 
     /* ---- 10. Circular Servo Motor Caps on J2, J3, J5 ---- */
-    drawMotorCap(j2[0], j2[1], isCell ? 11.2 : 5.4, theme, isCell);
-    drawMotorCap(j3[0], j3[1], isCell ? 9.2 : 4.5, theme, isCell);
-    drawMotorCap(jw[0], jw[1], isCell ? 6.0 : 3.0, theme, isCell);
+    drawCellRobotDetails(opts, theme);
+    drawMotorCap(j2[0], j2[1], (isCell ? 11.2 : 5.4) * Math.sqrt(bulk), theme, isCell);
+    drawMotorCap(j3[0], j3[1], (isCell ? 9.2 : 4.5) * Math.sqrt(bulk), theme, isCell);
+    drawMotorCap(jw[0], jw[1], (isCell ? 6.0 : 3.0) * Math.sqrt(bulk), theme, isCell);
 
     /* ---- 11. Explicit J1..J6 Architectural Callouts in 6-AXIS CELL ---- */
     if (isCell) {
@@ -4946,11 +5660,16 @@ function drawFanucArm(opts) {
         ctx.textAlign = 'center';
         const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 14) : (j3[1] - 14);
         ctx.fillText('J3', j3[0] + 10, j3LabelY);
-        ctx.fillText('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
-        ctx.textAlign = 'left';
-        ctx.fillText('J5', jw[0] + 11, jw[1] - 7);
-        ctx.fillStyle = working && !theme.isFault ? PAL.arcCore : (theme.isFault ? PAL.fault : PAL.mute);
-        ctx.fillText('J6', tc[0] + 12, tc[1] + 4);
+        if (fanucFamilyFor(prog).axes === 4) {
+            ctx.textAlign = 'left';
+            ctx.fillText('J4', tc[0] + 14, tc[1] - 8);
+        } else {
+            ctx.fillText('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
+            ctx.textAlign = 'left';
+            ctx.fillText('J5', jw[0] + 11, jw[1] - 7);
+            ctx.fillStyle = working && !theme.isFault ? PAL.arcCore : (theme.isFault ? PAL.fault : PAL.mute);
+            ctx.fillText('J6', tc[0] + 12, tc[1] + 4);
+        }
     }
 }
 
@@ -5377,9 +6096,14 @@ function drawLineBoard(geom, duty, t, mtrIn) {
 
         /* Solve live 6-axis pose (memoized for static idle/faulted poses to save mobile CPU) */
         const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
-        /* Station workholding nest beside the robot pedestal */
+        /* Station-specific fixture and the part currently in this cell */
+        const cellState = cellPartState(m, pose);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x - colSpan / 2 + 1, 127, colSpan - 2, armBaseY - 127 + 7);
+        ctx.clip();
         drawStationFixture(x, armBaseY, st.rm.program, colSpan, isAlert, isIdle,
-            (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A', pose.holding);
+            cellState.sku, cellState.held, cellState);
         poses[i] = pose;
         let q, fk;
         if (isIdle || isAlert || (m && m.dcsHold)) {
@@ -5398,7 +6122,7 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             q = ik6(pose.pos, pose.pitch, pose.yaw, pose.roll, null, fanucFamilyFor(st.rm.program));
             fk = fk6(q);
         }
-        const sku = (m && m.busy && m.busy.sku) || (m && m.lastSku) || 'A';
+        const sku = cellState.sku;
         const baseX = x - Math.min(34, colSpan * 0.21);
         const projLine = p => [
             baseX + (p[0] * 0.56 + p[1] * 0.34) * armScale,
@@ -5408,13 +6132,23 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             fk, q, proj: projLine,
             prog: st.rm.program,
             mode,
-            working: pose.working,
-            holding: pose.holding,
+            working: cellState.working,
+            holding: cellState.held,
             sway: pose.sway,
             toolPulse: pose.toolPulse,
             sku,
+            cellState,
             detail: 'line',
         });
+        {
+            const fs = Math.min(0.76, colSpan * 0.46 / 100);
+            const spec = cellDrawSpec(st.rm.program);
+            const tx = x + colSpan * .235 + (st.rm.program === 'PACK' ? -17 * fs : 0);
+            const ty = armBaseY - (spec.seat + (st.rm.program === 'DOCK' ? 9 : 0)) * fs
+                - 40 * fs * cellPartHalfHeight(st.rm.program);
+            drawCellProcess(st.rm.program, cellState, projLine(fk.tcp), [tx, ty], fs, false);
+        }
+        ctx.restore();
 
         const stateLabel = isAlert
             ? (st.faultCode || (mode === 'andon' ? 'ANDON' : 'FAULT'))
@@ -5423,7 +6157,9 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         ctx.fillStyle = isAlert ? PAL.fault : (isFocus ? PAL.ink : PAL.mute);
         ctx.font = '700 ' + (n > 14 ? '9px ' : '10px ') + MONO;
         ctx.textAlign = 'center';
-        ctx.fillText(stateLabel, x, beltY + 43, Math.max(30, colSpan - 10));
+        const partLabel = cellState.held ? (' · HELD ' + cellState.sku)
+            : (cellState.seated ? (' · SEATED ' + cellState.sku) : ' · EMPTY');
+        ctx.fillText(stateLabel + partLabel, x, beltY + 43, Math.max(30, colSpan - 10));
 
         /* Station number below the conveyor matches the plate */
         const stnId = st.rel ? st.rel.stnId : ('ST' + pad(i + 1, 2));
@@ -6066,26 +6802,6 @@ function ensureCellBayBg() {
     r.strokeStyle = 'rgba(163,50,38,0.24)'; r.setLineDash([3, 4]);
     r.beginPath(); r.arc(ox, shY, innerR, -Math.PI * 0.45, 0.18); r.stroke();
     r.setLineDash([]);
-    /* Static machined fixture table */
-    const fx0 = ox + 840 * sc, fx1 = ox + 1240 * sc, fy = oy - 470 * sc, fw = fx1 - fx0;
-    r.fillStyle = PAL.castShadow; r.fillRect(fx0 + 10, oy - 3, fw + 4, 6);
-    /* Fixture outlines match the 1.8 px contour of the elevation arm links */
-    const fixturePart = (x, y, w, h, fill) => {
-        r.fillStyle = fill;
-        r.fillRect(x, y, w, h);
-        r.strokeStyle = PAL.ink;
-        r.lineWidth = 1.8;
-        r.strokeRect(x, y, w, h);
-    };
-    fixturePart(fx0 + 11, oy - 24, fw - 22, 5, PAL.slate);
-    fixturePart(fx0 + 4, fy + 8, 7, oy - fy - 8, PAL.slate);
-    fixturePart(fx1 - 11, fy + 8, 7, oy - fy - 8, PAL.slate);
-    r.fillStyle = PAL.steelMid; r.fillRect(fx0, fy, fw, 9);
-    r.fillStyle = PAL.steelHi;  r.fillRect(fx0, fy, fw, 3);
-    r.strokeStyle = PAL.ink; r.lineWidth = 1.8; r.strokeRect(fx0 + 0.5, fy + 0.5, fw - 1, 8);
-    fixturePart(fx0 + 6, fy - 7, 6, 7, PAL.fanucSh);
-    fixturePart(fx1 - 12, fy - 7, 6, 7, PAL.fanucSh);
-
     const pw = 354, ph = 268;
     xyBgCanvas = document.createElement('canvas');
     xyBgCanvas.width = pw; xyBgCanvas.height = ph;
@@ -6099,20 +6815,6 @@ function ensureCellBayBg() {
     for (let d = -ph; d < pw + ph; d += 9) { x.moveTo(d, ph); x.lineTo(d + ph, 0); }
     x.stroke();
     x.restore();
-    const convX = pcx + 1040 * psc;
-    x.fillStyle = '#e5e7ea'; x.fillRect(convX - 34, 10, 68, planBottom - 18);
-    x.strokeStyle = PAL.guardLine; x.lineWidth = 1;
-    x.beginPath();
-    for (let cy = 18; cy < planBottom - 10; cy += 12) { x.moveTo(convX - 32, cy); x.lineTo(convX + 32, cy); }
-    x.stroke();
-    x.strokeStyle = PAL.slate; x.lineWidth = 1.8;
-    x.beginPath();
-    x.moveTo(convX - 34, 10); x.lineTo(convX - 34, planBottom - 8);
-    x.moveTo(convX + 34, 10); x.lineTo(convX + 34, planBottom - 8);
-    x.stroke();
-    const rx = pcx + 690 * psc, ry = pcy + 470 * psc;
-    x.fillStyle = PAL.steelHi; x.fillRect(rx - 11, ry - 7, 22, 14);
-    x.strokeStyle = PAL.slate; x.lineWidth = 1.2; x.strokeRect(rx - 11, ry - 7, 22, 14);
     const pReachOut = (ROBOT_DH.A1 + ROBOT_DH.A2 + ROBOT_DH.D4) * psc;
     const pReachIn = 460 * psc;
     x.fillStyle = 'rgba(203,167,82,0.045)';
@@ -6127,11 +6829,6 @@ function ensureCellBayBg() {
     x.setLineDash([]);
     x.strokeStyle = 'rgba(67,76,86,0.26)'; x.lineWidth = 1;
     x.beginPath(); x.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65); x.stroke();
-}
-
-function skuDrawnAtEoat(prog) {
-    return !(prog === 'WELD' || prog === 'LASER' || prog === 'PAINT' || prog === 'ASSY'
-        || prog === 'METRO' || prog === 'VISION' || prog === 'TEST');
 }
 
 function drawJointRings(points, fault) {
@@ -6315,13 +7012,13 @@ function drawRobotBay(st, mtr) {
     ctx.font = '600 16px ' + SANS;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
-    ctx.fillText('6-AXIS CELL', 96, 584);
+    ctx.fillText(tel.fam.axes + '-AXIS CELL', 96, 584);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 13.5px ' + MONO;
     const pInfo = tel.payload ? (' · SKU ' + tel.sku + ' ' + tel.payload.totalKg + '/' + tel.payload.maxKg + 'kg' + (tel.holding ? ' LOADED' : ' EOAT') + ' · Δt +' + tel.payload.inertiaDeltaS.toFixed(2) + 's') : '';
     const cellSub = st.rel
-        ? (st.rel.stnId + ' ' + tel.prog + ' · ' + st.rel.prof.robot.replace('FANUC ', '') + pInfo)
+        ? (st.rel.stnId + ' ' + tel.prog + ' · ' + tel.fam.key + pInfo)
         : (tel.prog + '  ·  ' + tel.eoat + pInfo);
     ctx.fillText(cellSub, 236, 584);
 
@@ -6352,15 +7049,19 @@ function drawRobotBay(st, mtr) {
     const sc = 0.168;
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
 
+    const cellState = cellPartState(m, tel);
+    const cellSpec = cellDrawSpec(tel.prog);
+    const fixtureScale = 1.04;
+    const fixtureX = ox + 1040 * sc;
+    const seatX = fixtureX + (tel.prog === 'PACK' ? -17 * fixtureScale : 0);
+    const seatY = oy - (cellSpec.seat + (tel.prog === 'DOCK' ? 9 : 0)) * fixtureScale
+        - 40 * fixtureScale * cellPartHalfHeight(tel.prog);
+    drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8);
+
     /* Fault safety-curtain hatch overlay inside cell elevation */
     if (tel.down) {
         ctx.fillStyle = PAL.faultSoft;
         ctx.fillRect(ex + 1, ey + 1, ew - 2, oy - ey - 1);
-    }
-
-    const fx0 = ox + 840 * sc, fx1 = ox + 1240 * sc, fy = oy - 470 * sc;
-    if (!tel.holding) {
-        drawSkuPart((fx0 + fx1) * 0.5, fy - 11, 20, tel.sku, tel.down, 1.8);
     }
 
     /* Velocity-coded process path trail projected to R-Z (solid ochre active feed vs dashed rapid) */
@@ -6393,21 +7094,24 @@ function drawRobotBay(st, mtr) {
         prog: tel.prog,
         mode: tel.mode,
         working: tel.working,
-        holding: tel.holding,
+        holding: cellState.held,
         sway: tel.sway,
         toolPulse: tel.toolPulse,
-        sku: tel.sku,
+        sku: cellState.sku,
+        cellState,
         detail: 'cell',
         topLimit: ey,
     });
+    drawCellProcess(tel.prog, cellState, projRZ(tel.fk.tcp), [seatX, seatY], fixtureScale, false);
 
     const tc = projRZ(tel.fk.tcp);
     drawJointRings([
         projRZ(tel.fk.p0), projRZ(tel.fk.p2), projRZ(tel.fk.p3),
         projRZ(tel.fk.pw), tc,
     ], tel.down);
-    if (tel.holding && !skuDrawnAtEoat(tel.prog)) {
-        drawSkuPart(tc[0] + 12, tc[1] + 10, 18, tel.sku, tel.down, 1.8);
+    if (cellState.held) {
+        drawCellPart(tc[0], tc[1] + 34 * cellPartHalfHeight(tel.prog) * .55,
+            34, tel.prog, cellState, 'elev', 1.8);
     }
     if (tel.working && !tel.down) {
         ctx.strokeStyle = PAL.arcCore;
@@ -6435,8 +7139,16 @@ function drawRobotBay(st, mtr) {
     ctx.textAlign = 'right';
     ctx.fillText('R_MAX 1645mm', ex + ew - 10, ey + 16);
     ctx.textAlign = 'left';
-    if (phoneFontScale > 0) ctx.fillText('R_MIN 460', ex + 10, ey + 16);
-    else ctx.fillText('R_MIN 460', ox + 460 * sc + 5, oy - 6);
+    ctx.fillStyle = PAL.ink;
+    ctx.font = '700 10px ' + MONO;
+    const partState = cellState.held ? ('HELD ' + cellState.sku)
+        : (cellState.seated ? ('SEATED ' + cellState.sku) : 'EMPTY');
+    const elevLabel = cellSpec.fixture + ' · ' + partState;
+    ctx.fillText(elevLabel, ex + 10, ey + 16, ew - 125);
+    ctx.textAlign = 'left';
+    ctx.textAlign = 'right';
+    ctx.fillText('R_MIN 460', ex + ew - 10, ey + (phoneFontScale > 0 ? 34 : 30));
+    ctx.textAlign = 'left';
 
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 11px ' + MONO;
@@ -6488,6 +7200,9 @@ function drawRobotBay(st, mtr) {
     ctx.textAlign = 'right';
     ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
+    const planScale = 1.02;
+    drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5);
+
     /* Velocity-coded process path projected to X-Y */
     ctx.strokeStyle = tel.working && !tel.down ? PAL.fanucSh : 'rgba(67,76,86,0.44)';
     ctx.lineWidth = tel.working && !tel.down ? 2.1 : 1.4;
@@ -6502,6 +7217,9 @@ function drawRobotBay(st, mtr) {
     ctx.setLineDash([]);
 
     /* Top-down Fanuc arm links (ochre/slate) + J1 turret yaw index + J6 flange spin cross */
+    const robotStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
+    const planBulk = robotStyle.bulk;
+    const planBase = 18 * robotStyle.base;
     const q0 = projXY(tel.fk.p0);
     const q2 = projXY(tel.fk.p2);
     const q3 = projXY(tel.fk.p3);
@@ -6511,19 +7229,19 @@ function drawRobotBay(st, mtr) {
     /* Top-down base cast shadow */
     ctx.fillStyle = PAL.castShadow;
     ctx.beginPath();
-    ctx.arc(q0[0] + 4, q0[1] + 4, 21, 0, Math.PI * 2);
+    ctx.arc(q0[0] + 4, q0[1] + 4, planBase + 3, 0, Math.PI * 2);
     ctx.fill();
 
     /* Bolted square floor baseplate in plan */
     ctx.fillStyle = theme.slate;
-    ctx.fillRect(q0[0] - 18, q0[1] - 18, 36, 36);
+    ctx.fillRect(q0[0] - planBase, q0[1] - planBase, planBase * 2, planBase * 2);
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = 1.6;
-    ctx.strokeRect(q0[0] - 18, q0[1] - 18, 36, 36);
+    ctx.strokeRect(q0[0] - planBase, q0[1] - planBase, planBase * 2, planBase * 2);
     ctx.fillStyle = PAL.steelHi;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 0.8;
-    [[-13, -13], [13, -13], [-13, 13], [13, 13]].forEach(([bx, by]) => {
+    [[-13, -13], [13, -13], [-13, 13], [13, 13]].map(([a, b]) => [a * robotStyle.base, b * robotStyle.base]).forEach(([bx, by]) => {
         ctx.beginPath();
         ctx.arc(q0[0] + bx, q0[1] + by, 2.4, 0, Math.PI * 2);
         ctx.fill();
@@ -6542,7 +7260,7 @@ function drawRobotBay(st, mtr) {
     /* J1 circular turntable in plan */
     ctx.fillStyle = theme.mid;
     ctx.beginPath();
-    ctx.arc(q0[0], q0[1], 14.5, 0, Math.PI * 2);
+    ctx.arc(q0[0], q0[1], 14.5 * robotStyle.base, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = 1.6;
@@ -6557,24 +7275,24 @@ function drawRobotBay(st, mtr) {
     /* Top-down ochre Link 2 + Link 3 + slate wrist */
     ctx.lineCap = 'round';
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 6 * planBulk + 3;
     ctx.beginPath();
     ctx.moveTo(q0[0], q0[1]);
     ctx.lineTo(q2[0], q2[1]);
     ctx.lineTo(q3[0], q3[1]);
     ctx.stroke();
     ctx.strokeStyle = theme.mid;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 6 * planBulk;
     ctx.stroke();
 
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 6.5;
+    ctx.lineWidth = 4 * planBulk + 2.5;
     ctx.beginPath();
     ctx.moveTo(q3[0], q3[1]);
     ctx.lineTo(qw[0], qw[1]);
     ctx.stroke();
     ctx.strokeStyle = theme.hi;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4 * planBulk;
     ctx.stroke();
 
     ctx.lineWidth = 2.6;
@@ -6584,6 +7302,90 @@ function drawRobotBay(st, mtr) {
     ctx.moveTo(qw[0], qw[1]);
     ctx.lineTo(qt[0], qt[1]);
     ctx.stroke();
+
+    /* Plan details identifying the installed Fanuc model */
+    ctx.save();
+    const planRod = (a, b, width, color) => {
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        ctx.strokeStyle = theme.line; ctx.lineWidth = width + 2; ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    };
+    const offset = (a, b, d) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+        return [[a[0] - dy / len * d, a[1] + dx / len * d],
+                [b[0] - dy / len * d, b[1] + dx / len * d]];
+    };
+    if (tel.fam.key === 'M-410iC/185') {
+        [-1, 1].forEach(side => {
+            const a = offset(q2, q3, side * 9);
+            const b = offset(q3, qw, side * 8);
+            planRod(a[0], a[1], 3, theme.hi);
+            planRod(b[0], b[1], 3, theme.hi);
+            planRod(a[1], b[0], 3, theme.mid);
+        });
+    } else if (tel.fam.key === 'R-2000iC/210F') {
+        const a = offset(q2, q3, 10);
+        planRod(a[0], [a[0][0] + (a[1][0] - a[0][0]) * .55, a[0][1] + (a[1][1] - a[0][1]) * .55], 6, theme.slate);
+        ctx.fillStyle = theme.slate;
+        ctx.fillRect(q0[0] - planBase - 7, q0[1] - 10, 9, 20);
+        ctx.strokeStyle = theme.line; ctx.lineWidth = 1.5;
+        ctx.strokeRect(q0[0] - planBase - 7, q0[1] - 10, 9, 20);
+    } else if (tel.fam.key === 'M-710iC/50') {
+        const dx = qw[0] - q3[0], dy = qw[1] - q3[1], len = Math.hypot(dx, dy) || 1;
+        [-1, 1].forEach(side => {
+            const a = [q3[0] - dy / len * side * 4, q3[1] + dx / len * side * 4];
+            planRod(a, [a[0] - dx / len * 17, a[1] - dy / len * 17], 4, theme.slate);
+        });
+    } else if (tel.fam.key === 'P-250iB/15') {
+        [[q2, q3], [q3, qw]].forEach(([a, b]) => {
+            for (let k = 1; k <= 4; k++) {
+                const t = k * .07;
+                const c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                const d = [c[0] + b[0] - a[0], c[1] + b[1] - a[1]];
+                const l = offset(c, d, -5)[0], r = offset(c, d, 5)[0];
+                ctx.strokeStyle = theme.slate; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(r[0], r[1]); ctx.stroke();
+            }
+        });
+        ctx.fillStyle = theme.mid;
+        ctx.fillRect(q0[0] - 9, q0[1] + planBase + 2, 18, 12);
+        ctx.strokeStyle = theme.line; ctx.lineWidth = 1.5;
+        ctx.strokeRect(q0[0] - 9, q0[1] + planBase + 2, 18, 12);
+    } else if (tel.fam.key === 'LR Mate 200iD') {
+        ctx.strokeStyle = theme.slate; ctx.lineWidth = 1.5;
+        ctx.strokeRect(q0[0] - planBase - 5, q0[1] - planBase - 5, planBase * 2 + 10, planBase * 2 + 10);
+    }
+
+    /* Tool outline in plan */
+    const toolAngle = Math.atan2(qt[1] - qw[1], qt[0] - qw[0]);
+    ctx.translate(qt[0], qt[1]);
+    ctx.rotate(toolAngle);
+    ctx.strokeStyle = theme.line;
+    ctx.fillStyle = theme.slate;
+    ctx.lineWidth = 1.5;
+    if (tel.prog === 'DOCK' || tel.prog === 'ASRS' || tel.prog === 'ROBOT') {
+        ctx.fillRect(-4, -16, 5, 32);
+        [-13, 0, 13].forEach(y => { ctx.beginPath(); ctx.arc(3, y, 3, 0, Math.PI * 2); ctx.fill(); });
+    } else if (tel.prog === 'PACK') {
+        ctx.beginPath(); ctx.moveTo(13, -9); ctx.lineTo(-5, -9); ctx.lineTo(-5, 9); ctx.lineTo(13, 9); ctx.stroke();
+    } else if (CARRY_PROGS[tel.prog]) {
+        const gap = cellState.held ? 9 : 13;
+        ctx.beginPath(); ctx.moveTo(9, -gap); ctx.lineTo(-4, -gap); ctx.lineTo(-4, gap); ctx.lineTo(9, gap); ctx.stroke();
+    } else if (tel.prog === 'TEST') {
+        ctx.fillRect(-5, -7, 12, 3); ctx.fillRect(-5, 4, 12, 3);
+    } else if (tel.prog === 'PAINT' || tel.prog === 'METRO' || tel.prog === 'VISION') {
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+    } else {
+        ctx.fillRect(-7, -3, 14, 6);
+    }
+    ctx.restore();
+
+    if (cellState.held) {
+        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
+    }
+    drawCellProcess(tel.prog, cellState, qt,
+        [convX + (tel.prog === 'PACK' ? -23 * planScale : 0),
+         pcy + (tel.prog === 'PACK' ? -21 * planScale : 0)], planScale, true);
 
     /* J6 rotating flange cross on top-down TCP */
     const r6 = 7.5;
@@ -6600,8 +7402,8 @@ function drawRobotBay(st, mtr) {
     ctx.fillStyle = tel.working && !tel.down ? PAL.arcCore : (tel.down ? PAL.fault : PAL.ink);
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
     drawJointRings([q0, q2, q3, qw, qt], tel.down);
-    if (tel.holding && !skuDrawnAtEoat(tel.prog)) {
-        drawSkuPart(qt[0] + 11, qt[1] + 9, 16, tel.sku, tel.down);
+    if (cellState.held) {
+        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
     }
 
     ctx.restore();
@@ -6622,6 +7424,22 @@ function drawRobotBay(st, mtr) {
     ctx.fillText('PLAN X-Y', px0 + 10, py0 + 239);
     ctx.fillText('μ ' + tel.mu.toFixed(2), px0 + 10, py0 + 255);
     drawCellTitleBlock(px0 + pw - 244, py0 + 223, 236, 40, st, tel, 'PLAN', true);
+    ctx.restore();
+
+    /* Fixture and part status at the lower left of the plan */
+    ctx.save();
+    ctx.font = '700 9.5px ' + MONO;
+    ctx.textAlign = 'left';
+    const planLabels = [cellSpec.fixture, cellState.present ? (cellSpec.part + ' · ' + partState) : 'EMPTY FIXTURE'];
+    planLabels.forEach((label, i) => {
+        const ly = py0 + 184 + i * (phoneFontScale > 0 ? 17 : 14);
+        const maxW = 158;
+        ctx.fillStyle = PAL.paper;
+        const tw = Math.min(maxW, ctx.measureText(label).width);
+        ctx.fillRect(px0 + 15, ly - 10, tw + 4, 13);
+        ctx.fillStyle = PAL.ink;
+        ctx.fillText(label, px0 + 17, ly, maxW);
+    });
     ctx.restore();
 
     if (phoneFontScale > 0) return;

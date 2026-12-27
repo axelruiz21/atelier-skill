@@ -4091,19 +4091,16 @@ function drawDressPack(x0, y0, cpx, cpy, x1, y1, width, theme, outline) {
     };
     if (outline) {
         ctx.strokeStyle = theme.line;
-        ctx.lineWidth = width + outline * 2;
         path();
-        ctx.stroke();
+        strokeCellBody(width, outline * 2);
         ctx.strokeStyle = theme.isIdle ? PAL.idleHi : (theme.isFault ? PAL.faultSlate : PAL.steelMid);
-        ctx.lineWidth = width;
         path();
-        ctx.stroke();
+        strokeCellBody(width);
         ctx.strokeStyle = theme.isIdle ? PAL.idleLine : PAL.slate;
     } else {
         ctx.strokeStyle = theme.cable;
-        ctx.lineWidth = width;
         path();
-        ctx.stroke();
+        strokeCellBody(width);
         ctx.strokeStyle = theme.cableRib;
     }
 
@@ -4376,116 +4373,156 @@ function cellPen(cx, cy, s, lw, state) {
     };
 }
 
-/* Workpiece shape follows the process; the printed letter identifies its SKU. */
+/* Formed sheet workpieces: bent flanges, return lips, and a stamped SKU. */
 function drawCellPart(x, y, size, prog, state, view, lw) {
     const p = cellPen(x, y, size / 40, lw, state);
     const c = p.c;
-    const fill = state.sku === 'B' ? c.light : (state.sku === 'C' ? c.pale : (state.mode === 'starve' ? PAL.idleMid : '#d9d2bf'));
+    const idle = state.mode === 'starve';
+    const fill = state.sku === 'B' ? c.light : (state.sku === 'C' ? c.pale : (idle ? PAL.idleMid : '#d9d2bf'));
+    const flange = idle ? PAL.idleSh : (state.sku === 'B' ? PAL.steelMid : '#bfb69f');
     const plan = view === 'plan';
     ctx.save();
     ctx.setLineDash([]);
     ctx.lineJoin = 'round';
 
+    const sideFlanges = (bottom, top, half = 20) => {
+        [-1, 1].forEach(d => {
+            p.poly([[d*(half-5),top],[d*half,top],[d*half,bottom-3],
+                    [d*(half+4),bottom-3],[d*(half+4),bottom],[d*(half-5),bottom]], flange);
+        });
+    };
+
     if (prog === 'DOCK') {
-        p.poly([[-20,-5],[16,-5],[20,-1],[20,5],[-20,5]], fill);
         if (plan) {
-            p.rect(-20,-13,40,26,fill);
-            p.circle(-12,0,3,c.pale); p.circle(12,0,3,c.pale);
+            p.poly([[-24,-13],[-20,-17],[20,-17],[24,-13],[24,13],[20,17],[-20,17],[-24,13]], flange);
+            p.rect(-18,-11,36,22,fill);
+            p.line([[-18,-11],[-24,-13]],c.dark); p.line([[18,-11],[24,-13]],c.dark);
+            p.line([[-18,11],[-24,13]],c.dark); p.line([[18,11],[24,13]],c.dark);
+            p.circle(-14,-5,1.8,c.pale); p.circle(14,5,1.8,c.pale);
         } else {
-            p.line([[-20,0],[20,0]], c.mid);
+            p.poly([[-24,-5],[-24,5],[24,5],[24,-5],[20,-5],[20,1],[-20,1],[-20,-5]], fill);
+            p.line([[-20,3],[20,3]],c.dark);
+            p.line([[-24,-5],[-17,-5]],c.line); p.line([[17,-5],[24,-5]],c.line);
         }
-    } else if (prog === 'KITT') {
-        p.poly([[-20,-9],[20,-9],[16,10],[-16,10]], fill);
-        p.line([[-7,-9],[-6,10]]); p.line([[7,-9],[6,10]]);
-    } else if (prog === 'ASRS') {
-        p.poly([[-18,-10],[18,-10],[15,11],[-15,11]], fill);
-        p.rect(-20,-12,40,5,c.mid);
+    } else if (prog === 'KITT' || prog === 'ASRS') {
         if (plan) {
-            p.line([[-18,0],[18,0]], c.mid);
+            p.poly([[-23,-14],[23,-14],[23,14],[-23,14]],flange);
+            p.rect(-17,-9,34,18,fill);
+            p.line([[-23,-14],[-17,-9]],c.dark); p.line([[23,-14],[17,-9]],c.dark);
+            p.line([[-23,14],[-17,9]],c.dark); p.line([[23,14],[17,9]],c.dark);
+            if (prog === 'KITT') {
+                p.line([[-8,-9],[-8,9]],c.dark); p.line([[8,-9],[8,9]],c.dark);
+            }
         } else {
-            p.line([[-13,-3],[-12,8]], c.mid);
-            p.line([[13,-3],[12,8]], c.mid);
+            p.poly([[-24,-12],[-24,-8],[-20,-8],[-16,11],[16,11],[20,-8],[24,-8],[24,-12],
+                    [16,-12],[12,6],[-12,6],[-16,-12]],fill);
+            p.line([[-16,8],[16,8]],c.dark);
+            if (prog === 'KITT') {
+                p.line([[-8,-8],[-8,6]],c.dark); p.line([[8,-8],[8,6]],c.dark);
+            } else {
+                p.line([[-17,-2],[17,-2]],c.mid);
+            }
         }
     } else if (prog === 'PRESS' || prog === 'ROBOT' || prog === 'GANTRY') {
         if (plan) {
-            p.poly([[-20,-12],[12,-14],[20,-7],[20,13],[-20,13]], fill);
-            p.poly([[-12,-7],[10,-8],[13,0],[10,6],[-12,6]], c.pale);
+            p.poly([[-24,-13],[12,-17],[24,-8],[24,16],[-24,16]],flange);
+            p.poly([[-18,-9],[11,-12],[18,-5],[18,10],[-18,10]],fill);
+            p.poly([[-11,-5],[9,-6],[12,1],[9,5],[-11,5]],c.pale);
+            [[-21,-10],[20,-7],[-21,13],[21,13]].forEach(([a,b])=>p.dot(a,b,1.2,c.line));
         } else {
-            p.poly([[-20,7],[-20,1],[-14,-6],[-5,-8],[12,-8],[20,-1],[20,7],[15,7],[12,-2],[-11,-2],[-15,7]], fill);
-            if (prog === 'GANTRY') {
-                p.line([[-8,1],[8,1]], c.dark, lw);
-            }
+            p.poly([[-24,7],[-24,3],[-19,3],[-19,-2],[-13,-8],[12,-8],[19,-2],[19,3],[24,3],
+                    [24,7],[15,7],[15,0],[10,-4],[-11,-4],[-15,0],[-15,7]],fill);
+            p.line([[-12,-6],[11,-6]],c.dark);
+            if (prog === 'GANTRY') p.line([[-8,1],[8,1]],c.dark,lw);
+            if (prog === 'ROBOT') p.line([[-17,5],[-24,5]],c.dark);
         }
     } else if (prog === 'CNC') {
         if (plan) {
+            p.circle(0,0,20,flange);
             p.circle(0,0,14,fill);
-            p.circle(0,0,7,c.pale);
+            p.circle(0,0,8,c.pale);
+            for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;p.dot(Math.cos(a)*17,Math.sin(a)*17,1.5,c.line);}
         } else {
-            p.poly([[-18,10],[-18,-3],[-11,-3],[-11,-10],[11,-10],[11,-3],[18,-3],[18,10]], fill);
-            p.line([[-11,3],[11,3]], c.mid);
+            p.poly([[-24,10],[-24,5],[-17,5],[-17,-3],[-11,-3],[-11,-10],[11,-10],[11,-3],[17,-3],[17,5],[24,5],[24,10]],fill);
+            p.line([[-17,5],[17,5]],c.dark);
+            p.line([[-8,-7],[-8,2]],c.mid); p.line([[8,-7],[8,2]],c.mid);
         }
     } else if (prog === 'LASER' || prog === 'TEST') {
-        p.poly([[-20,9],[-20,-3],[-13,-10],[10,-11],[20,-4],[20,9],[10,9],[6,2],[-6,2],[-10,9]], fill);
-        if (prog === 'TEST') {
-            p.dot(-13,0,1.8,c.brass); p.dot(13,-1,1.8,c.brass);
-        } else {
-            p.circle(12,-3,2.5,c.pale);
-        }
+        p.poly([[-24,9],[-24,5],[-20,5],[-20,-3],[-13,-11],[10,-12],[20,-4],[20,5],[24,5],
+                [24,9],[10,9],[6,1],[-6,1],[-10,9]],fill);
+        p.line([[-16,5],[-16,-2],[-11,-7],[9,-8],[16,-2],[16,5]],c.dark);
+        p.circle(12,-3,2.2,c.pale);
+        p.circle(-14,-1,1.8,prog==='TEST'?c.brass:c.pale);
+        if(plan) p.line([[-10,6],[10,6]],c.mid);
     } else if (prog === 'WELD') {
         if (plan) {
-            p.poly([[-20,13],[-20,-5],[-10,-14],[12,-14],[20,-4],[20,13]], fill);
-            p.poly([[-13,7],[-13,-3],[-7,-8],[9,-8],[13,-2],[13,7]], c.pale);
+            p.poly([[-24,13],[-24,-5],[-12,-17],[13,-17],[24,-5],[24,13]],flange);
+            p.poly([[-18,8],[-18,-3],[-9,-11],[10,-11],[18,-3],[18,8]],fill);
+            p.poly([[-12,4],[-12,-1],[-7,-6],[8,-6],[12,-1],[12,4]],c.pale);
         } else {
-            p.poly([[-20,10],[-20,-2],[-10,-12],[10,-12],[20,-2],[20,10]], null);
-            p.line([[-20,10],[20,10]], c.line, lw + 1);
-            p.line([[-20,-2],[20,-2]], c.line, lw);
-            [[-10,-12],[10,-12],[-20,-2],[20,-2]].forEach(([a,b]) => p.dot(a,b,2.5,c.brass));
+            p.poly([[-24,10],[-24,6],[-20,6],[-20,-3],[-10,-13],[10,-13],[20,-3],[20,6],[24,6],
+                    [24,10]],fill);
+            p.poly([[-14,5],[-14,-1],[-7,-8],[7,-8],[14,-1],[14,5]],c.pale);
+            p.line([[-20,6],[20,6]],c.dark);
         }
+        [[-10,-11],[10,-11],[-19,-2],[19,-2]].forEach(([a,b])=>{
+            p.line([[a-2,b-2],[a+2,b+2]],c.brass,lw);
+            p.line([[a-2,b+1],[a+2,b-1]],c.brass,lw);
+        });
     } else if (prog === 'ASSY') {
-        p.poly([[-18,10],[-18,-5],[-12,-10],[12,-10],[18,-5],[18,10]], fill);
-        if (plan) {
-            [[-12,-5],[12,-5],[-12,5],[12,5]].forEach(([a,b]) => p.circle(a,b,2.4,c.ochre));
-        } else {
-            p.rect(-12,-14,5,4,c.ochre); p.rect(7,-14,5,4,c.ochre);
-        }
+        p.poly([[-24,10],[-24,5],[-18,5],[-18,-5],[-12,-10],[12,-10],[18,-5],[18,5],[24,5],[24,10]],fill);
+        p.poly([[-13,5],[-13,-3],[-9,-6],[9,-6],[13,-3],[13,5]],flange);
+        p.line([[-24,7],[24,7]],c.dark);
+        [-21,21].forEach(a=>p.dot(a,7.5,1.2,c.line));
+        if(!plan){p.rect(-12,-14,5,4,c.ochre);p.rect(7,-14,5,4,c.ochre);}
     } else if (prog === 'PAINT') {
         const coated = state.working || state.phase === 'HOME';
-        const coat = coated && state.mode !== 'starve' ? c.ochre : fill;
+        const coat = coated && !idle ? c.ochre : fill;
         if (plan) {
-            p.poly([[-20,-10],[15,-13],[20,-8],[20,10],[-20,13]], coat);
-            p.line([[-10,-10],[-12,11]], c.mid);
-            p.line([[10,-11],[12,10]], c.mid);
+            p.poly([[-24,-11],[-19,-16],[16,-16],[24,-9],[24,13],[19,16],[-24,16]],flange);
+            p.poly([[-18,-9],[14,-11],[18,-6],[18,10],[-18,11]],coat);
+            p.line([[-10,-9],[-11,10]],c.dark); p.line([[10,-10],[11,10]],c.dark);
         } else {
-            p.poly([[-13,-22],[12,-22],[16,-15],[16,16],[-16,16],[-16,-15]], coat);
-            p.line([[-8,-15],[-9,10]], c.mid);
+            p.poly([[-13,-22],[12,-22],[16,-15],[16,12],[20,12],[20,16],[-20,16],[-20,12],[-16,12],[-16,-15]],coat);
+            p.poly([[-9,-17],[8,-17],[11,-12],[11,11],[-11,11],[-11,-12]],null,false);
+            p.line([[-16,-15],[-12,-12]],c.dark);p.line([[16,-15],[11,-12]],c.dark);
         }
     } else if (prog === 'METRO' || prog === 'VISION') {
-        p.poly([[-20,8],[-20,-6],[-8,-6],[-8,-11],[18,-11],[20,8]], fill);
-        p.circle(-13,1,2.5,c.pale);
-        p.circle(13,1,2.5,c.pale);
-    } else if (prog === 'PACK') {
-        p.rect(-17,-14,34,28,state.mode === 'starve' ? PAL.idleMid : '#d8c49b');
-        if (plan) {
-            p.line([[0,-14],[0,14]], c.brass, lw);
-            p.line([[-17,0],[17,0]], c.brass);
-        } else {
-            p.line([[-17,-7],[17,-7]], c.brass);
-            p.rect(-4,-14,8,7,c.ochre);
+        if(plan){
+            p.poly([[-24,-12],[-10,-12],[-10,-16],[24,-16],[24,14],[-24,14]],flange);
+            p.poly([[-18,-7],[-5,-7],[-5,-11],[18,-11],[18,8],[-18,8]],fill);
+            [[-21,-9],[21,-13],[-21,11],[21,11]].forEach(([a,b])=>p.dot(a,b,1.1,c.line));
+        }else{
+            p.poly([[-24,8],[-24,4],[-20,4],[-20,-6],[-8,-6],[-8,-11],[18,-11],[20,-6],[20,4],[24,4],[24,8]],fill);
+            p.line([[-16,4],[-16,-2],[-5,-2],[-5,-7],[16,-7],[16,4]],c.dark);
         }
+        p.circle(-13,1,2,c.pale); p.circle(13,1,2,c.pale);
+    } else if (prog === 'PACK') {
+        p.poly([[-17,-10],[-23,-16],[-8,-16],[0,-10],[8,-16],[23,-16],[17,-10],[17,14],[-17,14]],
+            idle ? PAL.idleMid : '#d8c49b');
+        p.line([[-17,-10],[17,-10]],c.brass);
+        p.line([[-13,-6],[-13,10]],c.brass);
+        p.line([[13,-6],[13,10]],c.brass);
+        if(plan) p.line([[0,-10],[0,14]],c.brass,lw);
     }
 
-    /* SKU tag beside or on the workpiece */
-    const tag = phoneFontScale > 0 ? PHONE_TYPE / phoneFontScale + 2 : Math.max(8, Math.min(13, size * 0.36));
+    /* Stamped identification tag */
+    const phone = phoneFontScale > 0;
+    const tag = phone ? PHONE_TYPE / phoneFontScale + 2 : Math.max(8, Math.min(13, size * 0.36));
+    const label = state.sku;
     const tx = x + (plan ? 0 : size * 0.02);
     const ty = y + (prog === 'DOCK' && !plan
         ? (state.held ? 1 : -1) * (tag * 0.5 + size * 0.16) : 0);
     ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.fault : PAL.paper;
     ctx.fillRect(tx - tag / 2, ty - tag / 2, tag, tag);
+    ctx.strokeStyle = c.dark;
+    ctx.lineWidth = Math.max(.7, lw * .5);
+    ctx.strokeRect(tx - tag / 2, ty - tag / 2, tag, tag);
     ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.paper : PAL.ink;
     ctx.font = '700 ' + Math.round(tag * 0.82) + 'px ' + MONO;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(state.sku, tx, ty + 0.5);
+    ctx.fillText(label, tx, ty + 0.5);
     ctx.restore();
 }
 
@@ -4499,6 +4536,374 @@ function cellPartHalfHeight(prog) {
     if (prog === 'LASER' || prog === 'TEST') return 9 / 40;
     if (prog === 'METRO' || prog === 'VISION') return 8 / 40;
     return 7 / 40;
+}
+
+const CELL_FIXTURE_TOP = {
+    DOCK:70, KITT:78, ASRS:137, PRESS:145, CNC:132, LASER:126, WELD:132,
+    ROBOT:65, GANTRY:140, ASSY:111, PAINT:151, VISION:132, METRO:138, TEST:111, PACK:68
+};
+
+/* Station hardware is drawn before the seated workpiece so the part remains visible. */
+function drawCellHardware(p, prog, state, plan, lw) {
+    const c = p.c;
+    const bolt = (x,y,r=1.7) => p.circle(x,y,r,c.pale);
+    const closed = state.seated && !(CARRY_PROGS[prog] && state.phase === 'PICK');
+
+    if (!plan) {
+        switch(prog) {
+        case 'WELD': {
+            /* Pneumatic toggle clamps with cylinders, pivots, and pressure pads */
+            [-1,1].forEach(d=>{
+                const x=d*30;
+                p.rect(x-6,-62,12,5,c.mid);
+                p.rect(x-5,-76,10,14,c.ochre);
+                p.line([[x-5,-71],[x+5,-71]],c.line);
+                p.line([[x,-57],[x,-49],[d*43,-49],[d*43,-30]],c.dark,lw*.8);
+                if(closed){
+                    p.poly([[x+d*3,-79],[x-d*12,-79],[x-d*15,-73],[x-d*10,-72],[x+d*3,-73]],c.light);
+                    p.rect(x-d*13-2,-73,4,5,c.dark);
+                }else{
+                    p.poly([[x-d*3,-75],[x+d*2,-94],[x+d*7,-92],[x+d*3,-73]],c.light);
+                    p.circle(x+d*4,-94,2.5,c.dark);
+                }
+                bolt(x,-75,2.2);
+            });
+            /* Parked spare MIG torch, wire feeder, and shielding-gas cylinder */
+            p.rect(-34,-43,20,25,c.mid);
+            p.circle(-24,-31,6,c.pale); bolt(-24,-31,1.8);
+            p.line([[-30,-23],[-18,-23]],c.pale);
+            p.rect(20,-43,11,34,c.ochre);
+            p.poly([[20,-43],[22,-48],[29,-48],[31,-43]],c.ochre);
+            p.rect(24,-52,3,4,c.dark);
+            p.line([[20,-30],[31,-30]],c.line);
+            p.line([[-14,-35],[-5,-35],[-5,-112],[8,-122],[25,-122]],c.dark,lw);
+            p.poly([[23,-126],[36,-126],[36,-119],[29,-119],[29,-111],[24,-111],[25,-120]],c.ochre);
+            p.poly([[23,-125],[16,-125],[12,-116],[16,-114],[19,-121],[23,-121]],c.light);
+            p.line([[12,-115],[10,-111]],c.brass,lw);
+            p.rect(36,-128,4,15,c.dark);
+            break;
+        }
+        case 'PAINT': {
+            /* Pleated supply and exhaust filter cartridges */
+            [-41,-14].forEach(x=>{
+                p.rect(x,-125,24,20,c.light);
+                const pts=[];
+                for(let k=0;k<=8;k++) pts.push([x+2+k*2.5,k%2?-108:-122]);
+                p.line(pts,c.dark);
+            });
+            p.rect(33,-101,15,83,c.light);
+            for(let k=0;k<3;k++){
+                const y=-101+k*27.5;
+                p.rect(33,y,15,27.5,c.light);
+                const pts=[];
+                for(let j=0;j<=8;j++)pts.push([j%2?45:36,y+2+j*3.2]);
+                p.line(pts,c.dark);
+            }
+            /* Fixed spray gun on a booth bracket */
+            p.rect(-44,-91,5,30,c.dark);
+            p.line([[-39,-78],[-34,-78]],c.line,lw);
+            p.poly([[-36,-85],[-22,-85],[-22,-76],[-28,-76],[-28,-65],[-34,-65],[-33,-77],[-36,-77]],c.ochre);
+            p.rect(-22,-84,5,7,c.dark);
+            p.rect(-34,-94,10,9,c.light);
+            p.line([[-27,-75],[-23,-70],[-27,-68]],c.line);
+            p.line([[-31,-65],[-31,-57],[-40,-52],[-40,-17]],c.dark,lw*.8);
+            p.circle(-38,-48,4,c.pale);
+            p.line([[-38,-48],[-36,-51]],c.line);
+            break;
+        }
+        case 'DOCK':
+        case 'PACK': {
+            /* Individual deck boards and two forklift tines entering the pallet */
+            p.rect(-48,-16,96,5,c.brass);
+            for(let x=-36;x<48;x+=12)p.line([[x,-16],[x,-11]],c.line);
+            [-46,-6,34].forEach(x=>{p.dot(x+3,-13.5,1,c.line);p.dot(x+9,-13.5,1,c.line);});
+            p.rect(49,-48,5,40,c.dark);
+            p.poly([[49,-11],[49,-7],[-40,-7],[-40,-5],[54,-5],[54,-11]],c.ochre);
+            p.poly([[52,-10],[-35,-10],[-39,-8],[52,-8]],c.mid);
+            p.rect(48,-48,7,5,c.light);
+            p.line([[51,-40],[55,-40]],c.line);
+            if(prog==='PACK'){
+                p.line([[12,-55],[46,-55]],c.brass);
+                p.line([[12,-29],[46,-29]],c.brass);
+            }else{
+                [-50,45].forEach(x=>{bolt(x+2.5,-56,1.3);bolt(x+2.5,-35,1.3);});
+            }
+            break;
+        }
+        case 'KITT':
+            p.line([[-43,-48],[-43,-70],[-35,-70]],c.line,lw);
+            p.rect(-47,-73,14,4,c.ochre);
+            [-32,32].forEach(x=>{bolt(x,-6,2);p.rect(x-3,-15,6,4,c.mid);});
+            [-35,-11,13].forEach(x=>p.line([[x+7,-31],[x+14,-31]],c.line));
+            break;
+        case 'ASRS':
+            [-46,46].forEach(x=>{for(let y=-126;y<0;y+=16)p.dot(x,y,1.2,c.pale);});
+            p.rect(-40,-62,80,3,c.ochre);
+            p.rect(34,-70,7,12,c.dark);
+            p.line([[-37,-116],[-7,-116]],c.dark);
+            p.line([[4,-116],[36,-116]],c.dark);
+            break;
+        case 'PRESS':
+            [-43,43].forEach(x=>{
+                p.line([[x,-126],[x,-44]],c.light,lw);
+                bolt(x,-137,2.5);
+                p.rect(x-7,-8,14,8,c.light);bolt(x,-4,1.6);
+            });
+            p.circle(0,-137,5,c.pale);p.line([[0,-137],[3,-140]],c.line);
+            [-30,30].forEach(x=>p.rect(x-4,-48,8,8,c.ochre));
+            break;
+        case 'CNC':
+            p.rect(30,-115,11,22,c.dark);
+            p.rect(32,-113,7,8,c.green);
+            bolt(35,-98,1.5);
+            p.line([[35,-80],[35,-62]],c.line,lw+1);
+            p.line([[-36,-110],[-25,-110],[-20,-101],[-15,-99]],c.brass,lw+1);
+            [-43,43].forEach(x=>bolt(x,-125,1.6));
+            p.rect(-30,-30,22,12,c.light);
+            break;
+        case 'LASER':
+            p.rect(-30,-120,12,8,c.mid);
+            p.poly([[-29,-112],[-19,-112],[-21,-101],[-24,-96],[-27,-101]],c.ochre);
+            p.line([[-24,-120],[-24,-123],[38,-123],[38,-70]],c.dark);
+            p.rect(-20,-25,40,5,c.mid);
+            [-42,42].forEach(x=>bolt(x,-55,1.8));
+            break;
+        case 'ROBOT':
+            for(let k=-42;k<=42;k+=14)p.dot(k,-47,1.3,c.line);
+            p.rect(20,-39,17,12,c.ochre);
+            p.line([[20,-33],[36,-33]],c.line);
+            p.rect(-48,-68,7,3,c.light);p.rect(41,-68,7,3,c.light);
+            [-39,39].forEach(x=>bolt(x,-8,1.6));
+            break;
+        case 'GANTRY': {
+            const gx=state.working?-20+state.pulse*40:0;
+            p.circle(gx-7,-126,2.5,c.pale);p.circle(gx+7,-126,2.5,c.pale);
+            p.line([[gx,-101],[gx,-94],[gx+4,-91],[gx+6,-95]],c.line,lw);
+            [-44,44].forEach(x=>{
+                p.rect(x-7,-5,14,5,c.light);
+                for(let y=-120;y<-10;y+=22)p.dot(x,y,1.3,c.pale);
+            });
+            break;
+        }
+        case 'ASSY':
+            p.rect(3,-108,12,23,c.light);
+            p.line([[3,-102],[15,-102]],c.dark);
+            p.rect(6,-85,6,9,c.dark);
+            p.line([[9,-108],[9,-116],[28,-116],[28,-111]],c.dark);
+            p.rect(-24,-47,48,13,c.mid);
+            p.line([[-5,-41],[5,-41]],c.pale,lw);
+            [-39,39].forEach(x=>bolt(x,-7,1.6));
+            break;
+        case 'VISION':
+            p.line([[-35,-91],[-35,-66]],c.pale);
+            p.line([[34,-91],[34,-66]],c.pale);
+            p.rect(-11,-101,22,4,c.light);
+            p.line([[0,-132],[0,-137],[47,-137],[47,-56]],c.dark);
+            [-43,43].forEach(x=>{bolt(x,-127,1.7);bolt(x,-60,1.7);});
+            break;
+        case 'METRO': {
+            const gx=state.working?-18+state.pulse*36:16;
+            p.line([[-32,-131],[32,-131]],c.dark);
+            for(let x=-30;x<=30;x+=6)p.line([[x,-131],[x,x%12===0?-128:-129.5]],c.line,.7);
+            [-40,40].forEach(x=>{
+                p.rect(x-7,-53,14,5,c.ochre);
+                bolt(x,-120,1.6);
+                p.rect(x*.72-7,-5,14,5,c.light);
+            });
+            p.line([[gx,-104],[gx,-98]],c.line);
+            p.line([[gx-5,-100],[gx+5,-100]],c.line);
+            p.circle(gx-5,-100,1.5,c.brass);p.circle(gx+5,-100,1.5,c.brass);
+            p.rect(-12,-29,24,15,c.light);
+            p.rect(-9,-26,18,8,c.dark);
+            p.line([[-7,-22],[-3,-24],[1,-21],[6,-23]],c.green);
+            break;
+        }
+        case 'TEST':
+            [-22,22].forEach(x=>{
+                p.line([[x,-55],[x,-70]],c.line,lw);
+                p.circle(x,-72,2.5,c.ochre);
+            });
+            p.line([[40,-51],[40,-35],[12,-35],[12,-43]],c.brass,lw);
+            p.rect(-28,-40,40,10,c.mid);
+            for(let x=-24;x<10;x+=7)p.dot(x,-35,1.5,c.pale);
+            break;
+        }
+        return;
+    }
+
+    /* Plan-view hardware */
+    switch(prog){
+    case 'WELD':
+        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{
+            const x=a*31,y=b*30;
+            p.rect(x-5,y-6,10,12,c.ochre);
+            p.poly([[x,y-3],[x-a*(closed?12:2),y-b*(closed?10:-9)],
+                    [x-a*(closed?15:5),y-b*(closed?6:-12)],[x,y+3]],c.light);
+            bolt(x,y,1.8);
+        });
+        p.rect(40,-57,17,25,c.mid);
+        p.circle(48,-45,5,c.pale);
+        p.line([[40,-45],[30,-55],[8,-61]],c.dark,lw);
+        p.poly([[8,-65],[-8,-65],[-8,-58],[3,-58],[3,-51],[8,-51]],c.ochre);
+        p.poly([[-8,-64],[-17,-61],[-17,-58],[-8,-59]],c.light);
+        break;
+    case 'PAINT':
+        [-1,1].forEach(side=>{
+            [-34,0].forEach(x=>{
+                const y=side<0?-74:52;
+                p.rect(x,y,30,22,c.light);
+                const pts=[];
+                for(let j=0;j<=10;j++)pts.push([x+2+j*2.6,j%2?y+19:y+3]);
+                p.line(pts,c.dark);
+            });
+        });
+        p.rect(38,-48,13,96,c.light);
+        for(let k=0;k<3;k++){
+            const y=-48+k*32;
+            p.rect(38,y,13,32,c.light);
+            const pts=[];
+            for(let j=0;j<=8;j++)pts.push([j%2?48:41,y+2+j*3.5]);
+            p.line(pts,c.dark);
+        }
+        p.poly([[-49,-43],[-35,-43],[-35,-35],[-42,-35],[-42,-27],[-48,-27]],c.ochre);
+        p.rect(-35,-42,5,6,c.dark);
+        p.line([[-46,-27],[-47,30],[-40,43]],c.dark);
+        break;
+    case 'DOCK':
+    case 'PACK':
+        /* Deck boards, stringers, and paired fork tines */
+        for(let k=-43;k<=31;k+=18){
+            p.dot(-43,k+6,1.2,c.line);p.dot(43,k+6,1.2,c.line);
+            p.line([[-30,k+6],[-12,k+6]],c.brass,.7);
+        }
+        p.rect(57,-34,6,68,c.dark);
+        [-23,17].forEach(y=>{
+            p.poly([[57,y],[-36,y],[-42,y+3],[-36,y+6],[57,y+6]],c.light);
+            p.line([[-32,y+3],[54,y+3]],c.mid,.7);
+        });
+        break;
+    case 'METRO':
+        p.line([[-46,-54],[-46,54]],c.pale);
+        p.line([[45,-54],[45,54]],c.pale);
+        for(let y=-48;y<=48;y+=12){
+            p.line([[-49,y],[-43,y]],c.mid,.7);
+            p.line([[43,y],[49,y]],c.mid,.7);
+        }
+        p.rect(-8,-49,18,18,c.light);
+        p.circle(1,-40,4,c.dark);
+        [[-36,-48],[36,48]].forEach(([x,y])=>bolt(x,y,2));
+        break;
+    case 'ASRS':
+    case 'GANTRY':
+        [-47,47].forEach(x=>[-70,0,70].forEach(y=>bolt(x,y,1.8)));
+        break;
+    case 'PRESS':
+        [[-43,-43],[43,-43],[-43,43],[43,43]].forEach(([x,y])=>p.rect(x-4,y-4,8,8,c.ochre));
+        p.line([[-32,0],[-25,0]],c.line);p.line([[25,0],[32,0]],c.line);
+        break;
+    case 'CNC':
+        p.rect(43,-30,12,25,c.dark);p.rect(45,-27,8,10,c.green);
+        bolt(49,-11,2);
+        break;
+    case 'LASER':
+        p.rect(-10,-68,20,13,c.dark);p.circle(0,-61,4,c.ochre);
+        [-51,51].forEach(x=>[-50,50].forEach(y=>bolt(x,y,1.6)));
+        break;
+    case 'VISION':
+        p.rect(-10,-68,20,16,c.dark);p.circle(0,-60,5,c.light);
+        [-46,46].forEach(x=>[-44,44].forEach(y=>bolt(x,y,1.7)));
+        break;
+    default:
+        [[-40,-38],[40,-38],[-40,38],[40,38]].forEach(([x,y])=>bolt(x,y,1.8));
+    }
+}
+
+/* Hatched mounting footprint beneath each fixture and robot pedestal. */
+function drawCellFloor(cx, floor, s, prog, state, view, left, right) {
+    const c=cellColors(state);
+    ctx.save();
+    ctx.setLineDash([]);
+    const idle=state.mode==='starve';
+    const ink=state.mode==='down'||state.mode==='andon'?PAL.fault:(idle?PAL.idleLine:PAL.slate);
+    const plan=view==='plan';
+    const deep=prog==='ASRS'||prog==='ROBOT'||prog==='GANTRY'?94:(prog==='PAINT'?85:prog==='WELD'?81:72);
+
+    const footprint=(x,half,depth)=>{
+        let pts;
+        if(plan){
+            pts=[[x-half,floor-depth],[x+half,floor-depth],[x+half,floor+depth],[x-half,floor+depth]];
+        }else{
+            pts=[[x-half+5*s,floor-7*s],[x+half+5*s,floor-7*s],
+                 [x+half-3*s,floor+5*s],[x-half-3*s,floor+5*s]];
+        }
+        ctx.beginPath();
+        pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
+        ctx.closePath();
+        ctx.fillStyle=idle?PAL.floor:PAL.floorDeep;ctx.fill();
+        ctx.save();ctx.clip();
+        const minY=Math.min(...pts.map(q=>q[1])),maxY=Math.max(...pts.map(q=>q[1]));
+        const hh=maxY-minY;
+        ctx.beginPath();
+        const step=Math.max(4,7*s);
+        for(let d=x-half-hh-8;d<x+half+10;d+=step){
+            ctx.moveTo(d,maxY);ctx.lineTo(d+hh,minY);
+        }
+        ctx.strokeStyle=idle?'rgba(120,126,132,0.25)':'rgba(67,76,86,0.38)';
+        ctx.lineWidth=.8;ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
+        ctx.closePath();
+        ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.stroke();
+
+        const r=Math.max(1.2,2.1*s);
+        const bolts=[];
+        if(plan){
+            [-1,0,1].forEach(a=>[-1,1].forEach(b=>bolts.push([x+a*(half-5*s),floor+b*(depth-5*s)])));
+        }else{
+            [-1,-.5,.5,1].forEach(a=>{
+                bolts.push([x+a*(half-5*s)+3*s,floor-4.5*s]);
+                bolts.push([x+a*(half-5*s)-1*s,floor+2.5*s]);
+            });
+        }
+        ctx.beginPath();
+        bolts.forEach(([a,b])=>{ctx.moveTo(a+r,b);ctx.arc(a,b,r,0,Math.PI*2);});
+        ctx.fillStyle=PAL.paper;ctx.fill();
+        ctx.strokeStyle=ink;ctx.lineWidth=.8;ctx.stroke();
+    };
+
+    if(!plan && left!=null){
+        ctx.save();
+        ctx.beginPath();ctx.rect(left,floor-10,right-left,22);ctx.clip();
+        ctx.beginPath();
+        for(let d=left-12;d<right;d+=8){ctx.moveTo(d,floor+10);ctx.lineTo(d+10,floor);}
+        ctx.strokeStyle='rgba(67,76,86,0.30)';ctx.lineWidth=.8;ctx.stroke();
+        ctx.restore();
+    }
+    footprint(cx,58*s,deep*s);
+    ctx.restore();
+}
+
+function drawCellRobotFootprint(x, y, radius, state, plan) {
+    ctx.save();
+    const ink=state.mode==='down'||state.mode==='andon'?PAL.fault:(state.mode==='starve'?PAL.idleLine:PAL.slate);
+    const w=radius*2, h=plan?radius*2:Math.max(8,radius*.38);
+    const top=plan?y-radius:y-h*.55;
+    ctx.fillStyle=PAL.floorDeep;
+    ctx.fillRect(x-radius,top,w,h);
+    ctx.save();
+    ctx.beginPath();ctx.rect(x-radius,top,w,h);ctx.clip();
+    ctx.beginPath();
+    for(let d=-radius-h;d<radius;d+=6){ctx.moveTo(x+d,top+h);ctx.lineTo(x+d+h,top);}
+    ctx.strokeStyle='rgba(67,76,86,0.38)';ctx.lineWidth=.8;ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.strokeRect(x-radius,top,w,h);
+    ctx.fillStyle=PAL.paper;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{
+        ctx.beginPath();ctx.arc(x+a*(radius-3),top+h/2+b*(h/2-2.5),1.8,0,Math.PI*2);
+        ctx.fill();ctx.stroke();
+    });
+    ctx.restore();
 }
 
 function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
@@ -4725,6 +5130,8 @@ function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
             break;
     }
 
+    drawCellHardware(p, prog, state, false, lw);
+
     if (state.seated) {
         const size = 40;
         let y = seat - cellPartHalfHeight(prog) * size;
@@ -4889,6 +5296,8 @@ function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
             break;
     }
 
+    drawCellHardware(p, prog, state, true, lw);
+
     if (state.seated) {
         const x = prog === 'PACK' ? -23 : 0;
         const y = prog === 'PACK' ? -21 : 0;
@@ -4971,8 +5380,8 @@ function drawCellRobotDetails(opts, theme) {
     const rod=(a,b,width,fill)=>{
         ctx.lineCap='round';
         ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
-        ctx.strokeStyle=theme.line;ctx.lineWidth=width+lw*1.4;ctx.stroke();
-        ctx.strokeStyle=fill;ctx.lineWidth=width;ctx.stroke();
+        ctx.strokeStyle=theme.line;strokeCellBody(width,lw*1.4);
+        ctx.strokeStyle=fill;strokeCellBody(width);
     };
     const joint=(a,r,fill)=>{
         ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);
@@ -5038,11 +5447,171 @@ function drawCellRobotDetails(opts, theme) {
     ctx.restore();
 }
 
+/* Cast link housings, bolted joint covers, and a continuous dressed cable pack. */
+function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
+    const [b0,j2,j3,jw,tc]=points;
+    const fam=fanucFamilyFor(prog);
+    const style=CELL_ROBOT_DRAW[fam.key]||CELL_ROBOT_DRAW['M-710iC/50'];
+    const bulk=Math.max(.62,style.bulk);
+    const lw=k<1?1:1.15;
+    const frame=(a,b)=>{
+        const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+        const ux=dx/len,uy=dy/len;
+        let nx=-uy,ny=ux;
+        if(plan){ if(ny<0 || (Math.abs(ny)<.001 && nx<0)){nx=-nx;ny=-ny;} }
+        else if(ny>0 || (Math.abs(ny)<.001 && nx>0)){nx=-nx;ny=-ny;}
+        return {len,ux,uy,nx,ny,at:(t,o=0)=>[a[0]+dx*t+nx*o,a[1]+dy*t+ny*o]};
+    };
+    const poly=(pts,fill,close=true)=>{
+        ctx.beginPath();
+        pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
+        if(close)ctx.closePath();
+        if(fill){ctx.fillStyle=fill;ctx.fill();}
+        ctx.strokeStyle=theme.line;ctx.lineWidth=lw;ctx.stroke();
+    };
+    const circle=(q,r,fill)=>{
+        ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.4,r),0,Math.PI*2);
+        if(fill){ctx.fillStyle=fill;ctx.fill();}
+        ctx.strokeStyle=theme.line;ctx.lineWidth=lw*.85;ctx.stroke();
+    };
+    const upper=frame(j2,j3), fore=frame(j3,jw), wrist=frame(jw,tc);
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+
+    /* Tapered cast housings with recessed webs and reinforcing ribs */
+    [[upper,10.5,8.0],[fore,7.6,5.6]].forEach(([f,w0,w1],idx)=>{
+        if(f.len<12*k)return;
+        const a=w0*k*bulk*(plan?.72:1), b=w1*k*bulk*(plan?.72:1);
+        const t0=.16,t1=idx===0?.84:.88;
+        const P=(t,o)=>f.at(t,o);
+        poly([P(t0,a*.65),P(t0+.07,a),P(t1-.08,b),P(t1,b*.6),
+              P(t1,-b*.65),P(t1-.08,-b),P(t0+.07,-a),P(t0,-a*.65)],theme.mid);
+        poly([P(t0+.08,a*.48),P(t1-.1,b*.45),P(t1-.1,-b*.35),P(t0+.08,-a*.4)],theme.hi);
+        ctx.beginPath();
+        [.38,.62].forEach(t=>{
+            if(idx===1 && t>.4 && t<.5)return;
+            const w=(a+(b-a)*t);
+            const q=P(t,w*.85),r=P(t,-w*.85);
+            ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);
+        });
+        ctx.strokeStyle=theme.sh;ctx.lineWidth=lw;ctx.stroke();
+        [t0+.06,t1-.06].forEach(t=>{
+            const w=a+(b-a)*t;
+            [-1,1].forEach(side=>{
+                const q=P(t,side*w*.68);
+                ctx.fillStyle=theme.line;
+                ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.65,1.05*k),0,Math.PI*2);ctx.fill();
+            });
+        });
+    });
+
+    /* Bolted circular covers over the shoulder, elbow, and wrist */
+    const covers=[[j2,12.2],[j3,10.0],[jw,6.6]];
+    covers.forEach(([q,r0],idx)=>{
+        const r=r0*k*Math.sqrt(bulk);
+        circle(q,r,theme.slate);
+        circle(q,r*.73,theme.metalMid);
+        circle(q,r*.32,theme.metalHi);
+        const count=idx===2?4:6;
+        ctx.fillStyle=theme.bolt;
+        ctx.beginPath();
+        for(let i=0;i<count;i++){
+            const a=i*Math.PI*2/count+.3;
+            const bx=q[0]+Math.cos(a)*r*.86,by=q[1]+Math.sin(a)*r*.86;
+            const br=Math.max(.55,(idx===2?.75:1.05)*k);
+            ctx.moveTo(bx+br,by);ctx.arc(bx,by,br,0,Math.PI*2);
+        }
+        ctx.fill();
+        if(k===1){
+            ctx.beginPath();
+            ctx.moveTo(q[0]-r*.2,q[1]);ctx.lineTo(q[0]+r*.2,q[1]);
+            ctx.moveTo(q[0],q[1]-r*.2);ctx.lineTo(q[0]+0,q[1]+r*.2);
+            ctx.strokeStyle=theme.line;ctx.lineWidth=.8;ctx.stroke();
+        }
+    });
+
+    /* Continuous twin cable bundle, offset from the links and looped at each joint */
+    const d0=(plan?10:15)*k*Math.max(.8,bulk);
+    const d1=(plan?9:12)*k*Math.max(.8,bulk);
+    const d2=(plan?7:9)*k;
+    const base=plan?[b0[0]-12*k,b0[1]+d0]:[b0[0]-22*k*style.base,b0[1]-24*k];
+    const c1=plan?[b0[0],b0[1]+d0]:[b0[0]+2*k,b0[1]-40*k];
+    const c2=upper.at(.20,d0);
+    const c3a=upper.at(.82,d0);
+    const c3b=fore.at(.18,d1);
+    const c4=fore.at(.48,d1);
+    const c5=fore.at(.84,d1);
+    const c6=wrist.at(.62,d2);
+    const sw=(sway||0)*3*k;
+
+    const cablePath=(offset)=>{
+        const O=q=>[q[0],q[1]+offset];
+        const move=q=>{const a=O(q);ctx.moveTo(a[0],a[1]);};
+        const line=q=>{const a=O(q);ctx.lineTo(a[0],a[1]);};
+        const curve=(a,b,c)=>{
+            const A=O(a),B=O(b),C=O(c);
+            ctx.bezierCurveTo(A[0],A[1],B[0],B[1],C[0],C[1]);
+        };
+        ctx.beginPath();
+        move(base);
+        line(c1);
+        curve(plan?[b0[0]+8*k,b0[1]+d0+8*k]:[b0[0]-30*k,b0[1]-65*k],
+              upper.at(-.12,d0+12*k+sw),c2);
+        line(c3a);
+        curve(upper.at(1.12,d0+5*k),fore.at(-.10,d1+13*k+sw),c3b);
+        line(c4);line(c5);
+        curve(fore.at(1.10,d1+4*k),wrist.at(.05,d2+9*k),c6);
+    };
+    const cable=theme.isIdle?PAL.idleLine:PAL.shadow;
+    ctx.strokeStyle=cable;
+    cablePath(0);strokeCellBody(k<.75?1.8:3.2);
+    ctx.strokeStyle=theme.isIdle?PAL.idleHi:PAL.steelHi;
+    ctx.lineWidth=k<.75?.65:1;
+    cablePath(0);ctx.stroke();
+    ctx.strokeStyle=theme.isFault?PAL.fault:(theme.isIdle?PAL.idleLine:PAL.fanucSh);
+    ctx.lineWidth=k<.75?.9:1.35;
+    cablePath(2.8*k);ctx.stroke();
+
+    /* A retaining clamp at J1 through J6 (J1–J4 on the palletizer) */
+    const clamps=[
+        [c1,plan?0:-Math.PI/2],
+        [c2,Math.atan2(upper.uy,upper.ux)],
+        [c3b,Math.atan2(fore.uy,fore.ux)],
+        [c5,Math.atan2(fore.uy,fore.ux)],
+    ];
+    if(fam.axes!==4){
+        clamps.push([c4,Math.atan2(fore.uy,fore.ux)]);
+        clamps.push([c6,Math.atan2(wrist.uy,wrist.ux)]);
+    }
+    clamps.forEach(([q,a])=>{
+        const ux=Math.cos(a),uy=Math.sin(a),nx=-uy,ny=ux;
+        const hw=2.3*k,hh=4.5*k;
+        const cx=q[0],cy=q[1]+1.2*k;
+        poly([
+            [cx-ux*hw-nx*hh,cy-uy*hw-ny*hh],
+            [cx+ux*hw-nx*hh,cy+uy*hw-ny*hh],
+            [cx+ux*hw+nx*hh,cy+uy*hw+ny*hh],
+            [cx-ux*hw+nx*hh,cy-uy*hw+ny*hh]
+        ],theme.metalHi);
+        ctx.fillStyle=theme.line;
+        ctx.beginPath();ctx.arc(cx,cy,Math.max(.55,.9*k),0,Math.PI*2);ctx.fill();
+    });
+    ctx.restore();
+}
+
 function drawStationFixture(x, floorY, prog, colSpan, isAlert, isIdle, sku, holding, state) {
-    const scale = Math.min(0.76, colSpan * 0.46 / 100);
-    const cx = x + colSpan * 0.235;
+    const { scale, cx } = stationFixtureLayout(x, colSpan);
     const st = state || { present: !holding, seated: !holding, held: holding, sku, mode: isIdle ? 'starve' : 'run' };
+    drawCellFloor(cx, floorY, scale, prog, st, 'elev');
     drawCellElevationFixture(cx, floorY, scale, prog, st, 1.25);
+}
+
+function stationFixtureLayout(x, colSpan) {
+    const scale = Math.min(0.88, colSpan * 0.58 / 100);
+    const cx = x + colSpan / 2 - 4 - 55 * scale;
+    return { scale, cx };
 }
 
 /* Slim 3-lens industrial stack-light tower mounted on each cell guarding stanchion. */
@@ -5649,6 +6218,8 @@ function drawFanucArm(opts) {
     drawMotorCap(j3[0], j3[1], (isCell ? 9.2 : 4.5) * Math.sqrt(bulk), theme, isCell);
     drawMotorCap(jw[0], jw[1], (isCell ? 6.0 : 3.0) * Math.sqrt(bulk), theme, isCell);
 
+    drawArmCastingAndCables([b0, j2, j3, jw, tc], prog, theme, isCell ? 1 : 0.5, false, sway);
+
     /* ---- 11. Explicit J1..J6 Architectural Callouts in 6-AXIS CELL ---- */
     if (isCell) {
         ctx.font = '700 11px ' + MONO;
@@ -6098,6 +6669,10 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         const pose = sampleCellPose(st.rm.program, m, m ? m.u : 0);
         /* Station-specific fixture and the part currently in this cell */
         const cellState = cellPartState(m, pose);
+        if (phoneLineOnly) {
+            installCellStrokeCompensation(ctx);
+            cellStrokeScale = 1680 / W;
+        }
         ctx.save();
         ctx.beginPath();
         ctx.rect(x - colSpan / 2 + 1, 127, colSpan - 2, armBaseY - 127 + 7);
@@ -6124,6 +6699,9 @@ function drawLineBoard(geom, duty, t, mtrIn) {
         }
         const sku = cellState.sku;
         const baseX = x - Math.min(34, colSpan * 0.21);
+        drawCellRobotFootprint(baseX, armBaseY,
+            17 * (CELL_ROBOT_DRAW[fam.key] || CELL_ROBOT_DRAW['M-710iC/50']).base,
+            cellState, false);
         const projLine = p => [
             baseX + (p[0] * 0.56 + p[1] * 0.34) * armScale,
             armBaseY - p[2] * armScale,
@@ -6141,14 +6719,15 @@ function drawLineBoard(geom, duty, t, mtrIn) {
             detail: 'line',
         });
         {
-            const fs = Math.min(0.76, colSpan * 0.46 / 100);
+            const { scale: fs, cx: fixtureCenter } = stationFixtureLayout(x, colSpan);
             const spec = cellDrawSpec(st.rm.program);
-            const tx = x + colSpan * .235 + (st.rm.program === 'PACK' ? -17 * fs : 0);
+            const tx = fixtureCenter + (st.rm.program === 'PACK' ? -17 * fs : 0);
             const ty = armBaseY - (spec.seat + (st.rm.program === 'DOCK' ? 9 : 0)) * fs
                 - 40 * fs * cellPartHalfHeight(st.rm.program);
             drawCellProcess(st.rm.program, cellState, projLine(fk.tcp), [tx, ty], fs, false);
         }
         ctx.restore();
+        if (phoneLineOnly) cellStrokeScale = 0;
 
         const stateLabel = isAlert
             ? (st.faultCode || (mode === 'andon' ? 'ANDON' : 'FAULT'))
@@ -6769,11 +7348,11 @@ function drawFigures(m) {
 let rzBgCanvas = null, xyBgCanvas = null, rollerPattern = null;
 function ensureCellBayBg() {
     if (rzBgCanvas && xyBgCanvas) return;
-    const ew = 462, eh = 268;
+    const ew = 462, eh = 292;
     rzBgCanvas = document.createElement('canvas');
     rzBgCanvas.width = ew; rzBgCanvas.height = eh;
     const r = rzBgCanvas.getContext('2d');
-    const ox = 74, oy = eh - 30, sc = 0.168;
+    const ox = 74, oy = 238, sc = 0.168;
     r.fillStyle = PAL.floor; r.fillRect(0, 0, ew, eh);
     r.fillStyle = PAL.floorDeep; r.fillRect(1, oy, ew - 2, eh - oy - 1);
     r.strokeStyle = PAL.floorLine; r.lineWidth = 1;
@@ -6802,11 +7381,11 @@ function ensureCellBayBg() {
     r.strokeStyle = 'rgba(163,50,38,0.24)'; r.setLineDash([3, 4]);
     r.beginPath(); r.arc(ox, shY, innerR, -Math.PI * 0.45, 0.18); r.stroke();
     r.setLineDash([]);
-    const pw = 354, ph = 268;
+    const pw = 354, ph = 316;
     xyBgCanvas = document.createElement('canvas');
     xyBgCanvas.width = pw; xyBgCanvas.height = ph;
     const x = xyBgCanvas.getContext('2d');
-    const pcx = 62, pcy = 110, psc = 0.165, planBottom = 218;
+    const pcx = 62, pcy = 110, psc = 0.165, planBottom = 264;
     x.fillStyle = PAL.floor; x.fillRect(0, 0, pw, ph);
     x.save();
     x.beginPath(); x.rect(1, 1, pw - 2, planBottom - 1); x.clip();
@@ -6842,54 +7421,324 @@ function drawJointRings(points, fault) {
     });
 }
 
-function drawCellTitleBlock(x, y, w, h, st, tel, viewName, wide) {
-    if (wide) {
-        const fam = tel.fam || fanucFamilyFor(tel.prog);
-        const stn = st && st.rel ? st.rel.stnId : 'ST';
-        ctx.fillStyle = PAL.paper;
-        ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = PAL.ink;
-        ctx.lineWidth = 1.1;
-        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        ctx.beginPath();
-        ctx.moveTo(x, y + h / 2 + 0.5);
-        ctx.lineTo(x + w, y + h / 2 + 0.5);
-        ctx.stroke();
-        ctx.textAlign = 'left';
-        ctx.fillStyle = PAL.ink;
-        ctx.font = '700 11px ' + MONO;
-        ctx.fillText(stn + '  ' + tel.prog, x + 6, y + 14);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = PAL.mute;
-        ctx.font = '400 10px ' + MONO;
-        ctx.fillText(viewName, x + w - 6, y + 14);
-        ctx.textAlign = 'left';
-        ctx.fillStyle = PAL.ink;
-        ctx.font = '400 11px ' + MONO;
-        ctx.fillText(fam.key, x + 6, y + 34);
+function cellAnnotation(text, x, y, align='center', color=PAL.ink, maxWidth=0) {
+    ctx.save();
+    ctx.font='600 10px '+MONO;
+    ctx.textAlign=align;
+    ctx.textBaseline='middle';
+    ctx.letterSpacing='0px';
+    let w=ctx.measureText(text).width;
+    if(maxWidth>0)w=Math.min(w,maxWidth);
+    const h=phoneFontScale>0?PHONE_TYPE/phoneFontScale+2:12;
+    const left=align==='left'?x:(align==='right'?x-w:x-w/2);
+    ctx.fillStyle='rgba(243,240,232,0.94)';
+    ctx.fillRect(left-2,y-h/2,w+4,h);
+    ctx.fillStyle=color;
+    if(maxWidth>0)ctx.fillText(text,x,y,maxWidth);else ctx.fillText(text,x,y);
+    ctx.restore();
+}
+
+/* Engineering dimension with extension lines, arrowheads, and a readable label. */
+function cellDimension(x1,y1,x2,y2,label,opts={}) {
+    ctx.save();
+    ctx.setLineDash([]);
+    const color=opts.color||PAL.slate;
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+    const ux=dx/len,uy=dy/len,nx=-uy,ny=ux;
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=.9;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+    ctx.moveTo(x1-nx*4,y1-ny*4);ctx.lineTo(x1+nx*4,y1+ny*4);
+    ctx.moveTo(x2-nx*4,y2-ny*4);ctx.lineTo(x2+nx*4,y2+ny*4);
+    if(opts.from){
+        const [a,b,c,d]=opts.from;
+        ctx.moveTo(a,b);ctx.lineTo(x1,y1);
+        ctx.moveTo(c,d);ctx.lineTo(x2,y2);
+    }
+    ctx.stroke();
+    const arrow=Math.min(5,len/4);
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x1+ux*arrow+nx*2,y1+uy*arrow+ny*2);
+    ctx.lineTo(x1+ux*arrow-nx*2,y1+uy*arrow-ny*2);
+    ctx.closePath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-ux*arrow+nx*2,y2-uy*arrow+ny*2);
+    ctx.lineTo(x2-ux*arrow-nx*2,y2-uy*arrow-ny*2);
+    ctx.closePath();ctx.fill();
+
+    const mx=(x1+x2)/2,my=(y1+y2)/2;
+    if(!label){
+        ctx.restore();
         return;
     }
-    const fam = tel.fam || fanucFamilyFor(tel.prog);
-    const stn = st && st.rel ? st.rel.stnId : 'ST';
-    ctx.fillStyle = PAL.paper;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = PAL.ink;
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    ctx.beginPath();
-    ctx.moveTo(x, y + 16.5);
-    ctx.lineTo(x + w, y + 16.5);
-    ctx.moveTo(x, y + 30.5);
-    ctx.lineTo(x + w, y + 30.5);
-    ctx.stroke();
-    ctx.fillStyle = PAL.ink;
-    ctx.font = '700 10px ' + MONO;
-    ctx.textAlign = 'left';
-    ctx.fillText(stn + '  ' + tel.prog, x + 5, y + 12);
-    ctx.fillStyle = PAL.mute;
-    ctx.font = '400 9px ' + MONO;
-    ctx.fillText(fam.key, x + 5, y + 26);
-    ctx.fillText(viewName, x + 5, y + 40);
+    if(Math.abs(dy)>Math.abs(dx)){
+        ctx.translate(mx+(opts.side|| -1)*(phoneFontScale>0?10/phoneFontScale:8),my);
+        ctx.rotate(-Math.PI/2);
+        cellAnnotation(label,0,0,'center',PAL.ink,opts.maxWidth||0);
+    }else{
+        cellAnnotation(label,mx+(opts.lx||0),my+(opts.ly||0),'center',PAL.ink,opts.maxWidth||0);
+    }
+    ctx.restore();
+}
+
+function cellPartDimensions(prog) {
+    const width=prog==='PACK'?46:(prog==='PAINT'?48:48);
+    const heights={DOCK:10,KITT:23,ASRS:23,PRESS:15,CNC:20,LASER:21,WELD:23,ROBOT:15,
+        GANTRY:15,ASSY:24,PAINT:38,VISION:19,METRO:19,TEST:21,PACK:30};
+    const depths={DOCK:34,KITT:28,ASRS:28,PRESS:33,CNC:40,LASER:21,WELD:30,ROBOT:33,
+        GANTRY:33,ASSY:20,PAINT:32,VISION:30,METRO:30,TEST:21,PACK:30};
+    return {width,height:heights[prog]||20,depth:depths[prog]||24};
+}
+
+function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, fixtureScale) {
+    const plan=view==='plan';
+    const ox=x+(plan?62:74), oy=y+(plan?110:238);
+    const sc=plan?.165:.168;
+    const cx=ox, cy=plan?oy:oy-ROBOT_DH.D1*sc;
+    const outerMm=ROBOT_DH.A1+ROBOT_DH.A2+ROBOT_DH.D4;
+    const innerMm=460;
+    const outer=outerMm*sc,inner=innerMm*sc;
+    const phone=phoneFontScale>0;
+    const gap=phone?PHONE_TYPE/phoneFontScale+5:15;
+    const idle=state.mode==='starve';
+    const outerColor=idle?PAL.idleLine:PAL.slate;
+    const innerColor=idle?PAL.idleLine:PAL.fanucSh;
+
+    ctx.save();
+    ctx.beginPath();ctx.rect(x+1,y+1,w-2,h-2);ctx.clip();
+
+    /* Reach envelope: dashed outer limit and dash-dot inner limit */
+    const a0=plan?-Math.PI*.48:-Math.PI*.52;
+    const a1=plan?Math.PI*.48:.18;
+    ctx.lineWidth=1.15;
+    ctx.strokeStyle=outerColor;ctx.setLineDash([7,4]);
+    ctx.beginPath();ctx.arc(cx,cy,outer,a0,a1);ctx.stroke();
+    ctx.strokeStyle=innerColor;ctx.setLineDash([5,3,1.5,3]);
+    ctx.beginPath();ctx.arc(cx,cy,inner,plan?-Math.PI*.48:-Math.PI*.95,plan?Math.PI*.48:.35);ctx.stroke();
+    ctx.setLineDash([]);
+
+    const leader=(ax,ay,bx,by,color)=>{
+        ctx.strokeStyle=color;ctx.lineWidth=.9;
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(ax,ay,1.8,0,Math.PI*2);ctx.fill();
+    };
+
+    const dims=cellPartDimensions(tel.prog);
+    const partSize=plan?(tel.prog==='PACK'?36:43)*fixtureScale:40*fixtureScale;
+    const partWidth=partSize*dims.width/40;
+    const partMm=Math.round(partWidth/sc);
+    const partDepthMm=Math.round(partSize*(plan?dims.depth:dims.height)/40/sc);
+    let partX=fixtureX,partY=fixtureY;
+    if(tel.prog==='PACK'){
+        partX-= (plan?23:17)*fixtureScale;
+        if(plan)partY-=21*fixtureScale;
+    }
+    if(state.held){
+        const t=tel.fk.tcp;
+        if(plan){
+            partX=ox+t[0]*sc;partY=oy-t[1]*sc;
+        }else{
+            partX=ox+Math.hypot(t[0],t[1])*sc;
+            partY=oy-t[2]*sc+34*cellPartHalfHeight(tel.prog)*.55;
+        }
+    }
+    const heldSize=!plan&&state.held?34:(plan&&state.held?30:partSize);
+    const shownWidth=heldSize*dims.width/40;
+
+    const textWidth=text=>{
+        ctx.save();ctx.font='600 10px '+MONO;
+        const width=ctx.measureText(text).width;ctx.restore();return width;
+    };
+    const partLabel='PART '+partMm+' × '+partDepthMm+' mm';
+    const pLeft=Math.max(x+5,partX-shownWidth/2);
+    const pRight=Math.min(x+w-5,partX+shownWidth/2);
+    const partHalf=heldSize*(plan?dims.depth:dims.height)/80;
+    const labelW=textWidth(partLabel);
+
+    /* Keep the part dimension attached to the workpiece. */
+    const drawPartDimension=()=>{
+        let below=true;
+        const extra=!plan&&tel.prog==='DOCK'&&state.held?(phone?22:16):0;
+        let py=partY+partHalf+8+extra;
+        const limit=plan?y+h-28:oy-8;
+        if(py+gap+4>limit){
+            below=false;
+            py=partY-partHalf-8;
+        }
+        if(plan && !state.held){
+            /* Below the seated part, within the lower portion of the fixture */
+            py=partY+partHalf+7;
+        }
+        const edge=below?partY+partHalf:partY-partHalf;
+        cellDimension(pLeft,py,pRight,py,'',{
+            from:[pLeft,edge,pRight,edge]
+        });
+        const ly=below?py+gap*.62+1:py-gap*.62-1;
+        let lx=partX;
+        const dimensionX=plan
+            ? Math.min(x+w-24,fixtureX+70*fixtureScale)
+            : Math.max(fixtureX+57*fixtureScale+14,x+322);
+        const rightLimit=Math.min(x+w-6,dimensionX-5);
+        lx=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,lx));
+        cellAnnotation(partLabel,lx,ly,'center',PAL.ink);
+    };
+
+    if(!plan){
+        const outerLabel='OUTER '+outerMm+' mm';
+        const outerY=y+40;
+        const outerDy=outerY-cy;
+        const outerX=cx+Math.sqrt(Math.max(0,outer*outer-outerDy*outerDy));
+        const outerLeft=x+w-8-textWidth(outerLabel);
+        leader(outerX,outerY,outerLeft-3,outerY,outerColor);
+        cellAnnotation(outerLabel,x+w-8,outerY,'right',PAL.ink);
+
+        const ia=-Math.PI*.78;
+        const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
+        const innerLabelY=y+16;
+        leader(ix,iy,x+20,innerLabelY+7,innerColor);
+        cellAnnotation('INNER '+innerMm+' mm',x+8,innerLabelY,'left',PAL.ink);
+
+        /* Fixture overall height, with the label outside the fixture */
+        const topMm=CELL_FIXTURE_TOP[tel.prog]||65;
+        const fixtureTop=oy-topMm*fixtureScale;
+        const fixtureRight=fixtureX+57*fixtureScale;
+        const hx=Math.max(fixtureRight+14,x+322);
+        const heightMm=Math.round(topMm*fixtureScale/sc);
+        const hLabel='FIX H '+heightMm+' mm';
+        if(oy-fixtureTop < textWidth(hLabel)+8){
+            cellDimension(hx,fixtureTop,hx,oy,'',{
+                from:[fixtureRight,fixtureTop,fixtureRight,oy]
+            });
+            const mid=(fixtureTop+oy)/2;
+            cellAnnotation(hLabel,hx+8,mid,'left',PAL.ink,x+w-hx-14);
+        }else{
+            cellDimension(hx,fixtureTop,hx,oy,hLabel,{
+                from:[fixtureRight,fixtureTop,fixtureRight,oy],side:1
+            });
+        }
+
+        drawPartDimension();
+
+        /* Horizontal reach dimension beneath the floor */
+        cellDimension(ox,oy+17,ox+outer,oy+17,'REACH '+outerMm+' mm',{
+            from:[ox,oy+7,ox+outer,oy+7]
+        });
+    }else{
+        const outerLabel='OUTER '+outerMm+' mm';
+        const outerLabelY=y+14;
+        const targetY=y+27;
+        const dy=targetY-cy;
+        const bx=cx+Math.sqrt(Math.max(0,outer*outer-dy*dy));
+        leader(bx,targetY,bx,outerLabelY,outerColor);
+        ctx.strokeStyle=outerColor;ctx.lineWidth=.9;
+        ctx.beginPath();ctx.moveTo(bx,outerLabelY);
+        ctx.lineTo(x+w-8-textWidth(outerLabel),outerLabelY);ctx.stroke();
+        cellAnnotation(outerLabel,x+w-8,outerLabelY,'right',PAL.ink);
+
+        const ia=Math.PI*.72;
+        const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
+        leader(ix,iy,x+24,y+158,innerColor);
+        cellAnnotation('INNER '+innerMm+' mm',x+8,y+166,'left',PAL.ink);
+
+        /* Reach dimension across the bottom of the plan */
+        cellDimension(ox,y+h-12,ox+outer,y+h-12,'REACH '+outerMm+' mm');
+
+        /* Fixture depth in plan; its height is dimensioned in elevation */
+        const fx=Math.min(x+w-24,fixtureX+70*fixtureScale);
+        const depth=(tel.prog==='ASRS'||tel.prog==='ROBOT'||tel.prog==='GANTRY')?88:
+            (tel.prog==='PAINT'?79:tel.prog==='WELD'?76:55);
+        cellDimension(fx,fixtureY-depth*fixtureScale,fx,fixtureY+depth*fixtureScale,
+            'FIX D '+Math.round(depth*2*fixtureScale/sc)+' mm',{
+                from:[fixtureX+54*fixtureScale,fixtureY-depth*fixtureScale,
+                      fixtureX+54*fixtureScale,fixtureY+depth*fixtureScale],
+                side:1
+            });
+
+        drawPartDimension();
+    }
+    ctx.restore();
+}
+
+function cellProcessState(tel, state, st) {
+    const mode=state.mode;
+    let status;
+    if(mode==='down')status=(st&&st.faultCode?st.faultCode+' ':'')+'FAULT';
+    else if(mode==='andon')status='ANDON';
+    else if(mode==='starve')status='IDLE';
+    else if(mode==='block')status='BLOCKED';
+    else if(mode==='setup')status='SETUP';
+    else if(tel.dcsHold)status='DCS HOLD';
+    else status=state.working?'ACTIVE':(tel.phase||'RUN');
+    return cellDrawSpec(tel.prog).process+' · '+status;
+}
+
+function drawCellTitleBlock(x,y,w,h,st,tel,viewName,wide) {
+    const fam=tel.fam||fanucFamilyFor(tel.prog);
+    const stn=st&&st.rel?st.rel.stnId:'ST';
+    const m=st&&lineState?lineState.machines.get(st.rm.n):null;
+    const state=cellPartState(m,tel);
+    const spec=cellDrawSpec(tel.prog);
+    const part=spec.part+' · SKU '+state.sku+' · '+(state.held?'HELD':state.seated?'SEATED':'EMPTY');
+    const process=cellProcessState(tel,state,st);
+    const alert=state.mode==='down'||state.mode==='andon';
+
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.letterSpacing='0px';
+    ctx.fillStyle=PAL.paper;ctx.fillRect(x,y,w,h);
+    ctx.textBaseline='middle';ctx.textAlign='left';
+
+    const rows=wide?[
+        [['STATION',stn+' '+tel.prog],['MODEL',fam.key]],
+        [['FIXTURE',spec.fixture]],
+        [['PART',part]],
+        [['PROCESS',process]],
+        [['VIEW',viewName]]
+    ]:[
+        [['STATION',stn+' '+tel.prog],['MODEL',fam.key]],
+        [['FIXTURE',spec.fixture],['VIEW',viewName]],
+        [['PART',part]],
+        [['PROCESS',process]]
+    ];
+
+    const rh=h/rows.length;
+    const fs=wide?PHONE_TYPE:10;
+    rows.forEach((row,i)=>{
+        const ry=y+i*rh;
+        const natural=row.map(([key,value])=>{
+            ctx.font='400 '+fs+'px '+MONO;
+            const kw=wide?65:Math.ceil(ctx.measureText(key).width)+5;
+            ctx.font='700 '+fs+'px '+MONO;
+            return kw+ctx.measureText(value).width+10;
+        });
+        const total=natural.reduce((a,b)=>a+b,0);
+        let cx=x;
+        row.forEach(([key,value],j)=>{
+            const cw=w*natural[j]/total;
+            let tx=cx+5;
+            ctx.font='400 '+fs+'px '+MONO;
+            ctx.fillStyle=PAL.mute;
+            const labelWidth=wide?65:Math.ceil(ctx.measureText(key).width)+5;
+            ctx.fillText(key,tx,ry+rh/2);
+            tx+=labelWidth;
+            ctx.font='700 '+fs+'px '+MONO;
+            ctx.fillStyle=key==='PROCESS'&&alert?PAL.fault:PAL.ink;
+            ctx.fillText(value,tx,ry+rh/2,Math.max(10,cx+cw-tx-4));
+            if(j>0){
+                ctx.strokeStyle=PAL.steelMid;ctx.lineWidth=.8;
+                ctx.beginPath();ctx.moveTo(cx+.5,ry);ctx.lineTo(cx+.5,ry+rh);ctx.stroke();
+            }
+            cx+=cw;
+        });
+        if(i>0){
+            ctx.strokeStyle=PAL.steelMid;ctx.lineWidth=.8;
+            ctx.beginPath();ctx.moveTo(x,ry+.5);ctx.lineTo(x+w,ry+.5);ctx.stroke();
+        }
+    });
+    ctx.strokeStyle=alert?PAL.fault:PAL.ink;ctx.lineWidth=1.2;
+    ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    ctx.restore();
 }
 
 function drawJointFaces(g, tel, x0, y0, w, h, cols) {
@@ -6993,6 +7842,7 @@ function drawJointFaces(g, tel, x0, y0, w, h, cols) {
 }
 
 function drawRobotBay(st, mtr) {
+    const phoneCell = phoneFontScale > 0;
     const topY = 556;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
@@ -7012,7 +7862,7 @@ function drawRobotBay(st, mtr) {
     ctx.font = '600 16px ' + SANS;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
-    ctx.fillText(tel.fam.axes + '-AXIS CELL', 96, 584);
+    ctx.fillText(tel.fam.axes + '-AXIS CELL', 96, phoneCell ? 584 : 576);
     ctx.letterSpacing = '0px';
     ctx.fillStyle = PAL.mute;
     ctx.font = '400 13.5px ' + MONO;
@@ -7020,7 +7870,7 @@ function drawRobotBay(st, mtr) {
     const cellSub = st.rel
         ? (st.rel.stnId + ' ' + tel.prog + ' · ' + tel.fam.key + pInfo)
         : (tel.prog + '  ·  ' + tel.eoat + pInfo);
-    ctx.fillText(cellSub, 236, 584);
+    ctx.fillText(cellSub, 236, phoneCell ? 584 : 576);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = tel.down ? PAL.fault : (tel.degraded ? PAL.derate : (tel.working ? PAL.run : PAL.mute));
@@ -7030,11 +7880,12 @@ function drawRobotBay(st, mtr) {
         : (tel.degraded
             ? (tel.phase + ' · ' + (st.rel && st.rel.cbmTrigger ? st.rel.cbmTrigger.short : 'DERATE'))
             : tel.phase);
-    ctx.fillText(rightTag, 930, 584);
+    ctx.fillText(rightTag, 930, phoneCell ? 584 : 576);
 
     /* ---- Side Elevation (R-Z plane) ---- */
     ensureCellBayBg();
-    const ex = 96, ey = 600, ew = 462, eh = 268;
+    const ex = 96, ey = phoneCell ? 600 : 586, ew = 462, eh = phoneCell ? 268 : 316;
+    const elevDrawH = phoneCell ? 268 : 264;
     ctx.drawImage(rzBgCanvas, ex, ey);
     ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
     ctx.lineWidth = 2.2;
@@ -7042,10 +7893,10 @@ function drawRobotBay(st, mtr) {
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(ex + 1, ey + 1, ew - 2, eh - 2);
+    ctx.rect(ex + 1, ey + 1, ew - 2, elevDrawH - 1);
     ctx.clip();
 
-    const ox = ex + 74, oy = ey + eh - 30;
+    const ox = ex + 74, oy = ey + 238;
     const sc = 0.168;
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
 
@@ -7056,6 +7907,8 @@ function drawRobotBay(st, mtr) {
     const seatX = fixtureX + (tel.prog === 'PACK' ? -17 * fixtureScale : 0);
     const seatY = oy - (cellSpec.seat + (tel.prog === 'DOCK' ? 9 : 0)) * fixtureScale
         - 40 * fixtureScale * cellPartHalfHeight(tel.prog);
+    drawCellFloor(fixtureX, oy, fixtureScale, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
+    drawCellRobotFootprint(ox, oy, 39 * (CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50']).base, cellState, false);
     drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8);
 
     /* Fault safety-curtain hatch overlay inside cell elevation */
@@ -7134,32 +7987,18 @@ function drawRobotBay(st, mtr) {
         ctx.stroke();
     }
 
-    ctx.fillStyle = PAL.mute;
-    ctx.font = '600 9.5px ' + MONO;
-    ctx.textAlign = 'right';
-    ctx.fillText('R_MAX 1645mm', ex + ew - 10, ey + 16);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = PAL.ink;
-    ctx.font = '700 10px ' + MONO;
-    const partState = cellState.held ? ('HELD ' + cellState.sku)
-        : (cellState.seated ? ('SEATED ' + cellState.sku) : 'EMPTY');
-    const elevLabel = cellSpec.fixture + ' · ' + partState;
-    ctx.fillText(elevLabel, ex + 10, ey + 16, ew - 125);
-    ctx.textAlign = 'left';
-    ctx.textAlign = 'right';
-    ctx.fillText('R_MIN 460', ex + ew - 10, ey + (phoneFontScale > 0 ? 34 : 30));
-    ctx.textAlign = 'left';
-
-    ctx.fillStyle = PAL.mute;
-    ctx.font = '400 11px ' + MONO;
-    ctx.textAlign = 'left';
-    const tcp = tel.fk.tcp;
-    ctx.fillText('ELEV R-Z · TCP ' + Math.round(tcp[0]) + ',' + Math.round(tcp[1]) + ',' + Math.round(tcp[2]) + 'mm', ex + 10, ey + eh - 10);
-    drawCellTitleBlock(ex + ew - 156, ey + eh - 58, 146, 44, st, tel, 'ELEVATION');
+    drawCellAnnotations('elev', ex, ey, ew, elevDrawH, tel, cellState, fixtureX, seatY, fixtureScale);
     ctx.restore();
 
+    if (!phoneCell) {
+        const tcp = tel.fk.tcp;
+        drawCellTitleBlock(ex + 1, ey + elevDrawH, ew - 1, eh - elevDrawH, st, tel,
+            'ELEV R-Z · TCP ' + tcp.map(v => Math.round(v)).join(','));
+    }
+
     /* ---- Top Plan View (X-Y plane) ---- */
-    const px0 = 576, py0 = 600, pw = 354, ph = 268;
+    const px0 = 576, py0 = phoneCell ? 600 : 586, pw = 354, ph = phoneCell ? 268 : 316;
+    const planDrawH = phoneCell ? 218 : 264;
     ctx.drawImage(xyBgCanvas, px0, py0);
     ctx.strokeStyle = tel.down ? PAL.fault : PAL.ink;
     ctx.lineWidth = 2.2;
@@ -7167,7 +8006,7 @@ function drawRobotBay(st, mtr) {
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(px0 + 1, py0 + 1, pw - 2, 217);
+    ctx.rect(px0 + 1, py0 + 1, pw - 2, planDrawH - 1);
     ctx.clip();
 
     const pcx = px0 + 62, pcy = py0 + 110;
@@ -7177,12 +8016,12 @@ function drawRobotBay(st, mtr) {
     /* Safety light curtain perimeter */
     if (tel.down) {
         ctx.fillStyle = PAL.faultSoft;
-        ctx.fillRect(px0 + 12, py0 + 8, pw - 24, 204);
+        ctx.fillRect(px0 + 12, py0 + 8, pw - 24, planDrawH - 14);
     }
     ctx.strokeStyle = tel.down ? PAL.fault : 'rgba(67,76,86,0.28)';
     ctx.lineWidth = tel.down ? 2 : 1.1;
     ctx.setLineDash([6, 5]);
-    ctx.strokeRect(px0 + 12.5, py0 + 8.5, pw - 25, 204);
+    ctx.strokeRect(px0 + 12.5, py0 + 8.5, pw - 25, planDrawH - 14);
 
     /* Fanuc DCS Space Check Cartesian interference plane (shared neighbor corridor) */
     const convX = pcx + 1040 * psc;
@@ -7192,7 +8031,7 @@ function drawRobotBay(st, mtr) {
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
     ctx.moveTo(dcsX, py0 + 18);
-    ctx.lineTo(dcsX, py0 + 212);
+    ctx.lineTo(dcsX, py0 + planDrawH - 6);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = tel.dcsHold ? PAL.derate : PAL.mute;
@@ -7201,6 +8040,9 @@ function drawRobotBay(st, mtr) {
     ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
     const planScale = 1.02;
+    drawCellFloor(convX, pcy, planScale, tel.prog, cellState, 'plan');
+    const footprintStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
+    drawCellRobotFootprint(pcx, pcy, 18 * footprintStyle.base + 7, cellState, true);
     drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5);
 
     /* Velocity-coded process path projected to X-Y */
@@ -7275,25 +8117,21 @@ function drawRobotBay(st, mtr) {
     /* Top-down ochre Link 2 + Link 3 + slate wrist */
     ctx.lineCap = 'round';
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 6 * planBulk + 3;
     ctx.beginPath();
     ctx.moveTo(q0[0], q0[1]);
     ctx.lineTo(q2[0], q2[1]);
     ctx.lineTo(q3[0], q3[1]);
-    ctx.stroke();
+    strokeCellBody(6 * planBulk, 3);
     ctx.strokeStyle = theme.mid;
-    ctx.lineWidth = 6 * planBulk;
-    ctx.stroke();
+    strokeCellBody(6 * planBulk);
 
     ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 4 * planBulk + 2.5;
     ctx.beginPath();
     ctx.moveTo(q3[0], q3[1]);
     ctx.lineTo(qw[0], qw[1]);
-    ctx.stroke();
+    strokeCellBody(4 * planBulk, 2.5);
     ctx.strokeStyle = theme.hi;
-    ctx.lineWidth = 4 * planBulk;
-    ctx.stroke();
+    strokeCellBody(4 * planBulk);
 
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'butt';
@@ -7307,8 +8145,8 @@ function drawRobotBay(st, mtr) {
     ctx.save();
     const planRod = (a, b, width, color) => {
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-        ctx.strokeStyle = theme.line; ctx.lineWidth = width + 2; ctx.stroke();
-        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+        ctx.strokeStyle = theme.line; strokeCellBody(width, 2);
+        ctx.strokeStyle = color; strokeCellBody(width);
     };
     const offset = (a, b, d) => {
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
@@ -7355,6 +8193,8 @@ function drawRobotBay(st, mtr) {
         ctx.strokeStyle = theme.slate; ctx.lineWidth = 1.5;
         ctx.strokeRect(q0[0] - planBase - 5, q0[1] - planBase - 5, planBase * 2 + 10, planBase * 2 + 10);
     }
+
+    drawArmCastingAndCables([q0, q2, q3, qw, qt], tel.prog, theme, 0.9, true, tel.sway);
 
     /* Tool outline in plan */
     const toolAngle = Math.atan2(qt[1] - qw[1], qt[0] - qw[0]);
@@ -7408,50 +8248,31 @@ function drawRobotBay(st, mtr) {
 
     ctx.restore();
 
-    /* Dedicated plan title strip, separate from the arm, conveyor, and parts */
     ctx.save();
-    ctx.fillStyle = PAL.paper;
-    ctx.fillRect(px0 + 1, py0 + 218, pw - 2, ph - 219);
-    ctx.strokeStyle = PAL.ink;
-    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(px0, py0 + 218.5);
-    ctx.lineTo(px0 + pw, py0 + 218.5);
-    ctx.stroke();
-    ctx.fillStyle = tel.singularityGuard ? PAL.derate : PAL.mute;
-    ctx.font = '400 11px ' + MONO;
-    ctx.textAlign = 'left';
-    ctx.fillText('PLAN X-Y', px0 + 10, py0 + 239);
-    ctx.fillText('μ ' + tel.mu.toFixed(2), px0 + 10, py0 + 255);
-    drawCellTitleBlock(px0 + pw - 244, py0 + 223, 236, 40, st, tel, 'PLAN', true);
+    ctx.rect(px0 + 1, py0 + 1, pw - 2, planDrawH - 1);
+    ctx.clip();
+    drawCellAnnotations('plan', px0, py0, pw, planDrawH, tel, cellState,
+        convX, pcy, planScale);
     ctx.restore();
 
-    /* Fixture and part status at the lower left of the plan */
-    ctx.save();
-    ctx.font = '700 9.5px ' + MONO;
-    ctx.textAlign = 'left';
-    const planLabels = [cellSpec.fixture, cellState.present ? (cellSpec.part + ' · ' + partState) : 'EMPTY FIXTURE'];
-    planLabels.forEach((label, i) => {
-        const ly = py0 + 184 + i * (phoneFontScale > 0 ? 17 : 14);
-        const maxW = 158;
+    if (!phoneCell) {
         ctx.fillStyle = PAL.paper;
-        const tw = Math.min(maxW, ctx.measureText(label).width);
-        ctx.fillRect(px0 + 15, ly - 10, tw + 4, 13);
-        ctx.fillStyle = PAL.ink;
-        ctx.fillText(label, px0 + 17, ly, maxW);
-    });
-    ctx.restore();
+        ctx.fillRect(px0 + 1, py0 + planDrawH, pw - 2, ph - planDrawH);
+        drawCellTitleBlock(px0 + 1, py0 + planDrawH, pw - 1, ph - planDrawH, st, tel,
+            'PLAN X-Y · μ ' + tel.mu.toFixed(2));
+    }
 
     if (phoneFontScale > 0) return;
     /* ---- 6-Axis Joint Instrument Faces (J1..J6) ---- */
-    const jy = 884;
+    const jy = 907;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(96, jy);
     ctx.lineTo(930, jy);
     ctx.stroke();
-    drawJointFaces(ctx, tel, 96, jy + 6, 834, 136);
+    drawJointFaces(ctx, tel, 96, jy + 3, 834, 128);
 }
 
 function drawCycleLabel(cx, top, bottom, total, step, phone, alert, lift) {
@@ -7908,6 +8729,48 @@ let phoneFontScale = 0;
 const canvasFontDesc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
 let phoneStackContext = null;
 
+let cellStrokeScale = 0;
+let cellBodyStroke = false;
+const cellStrokeContexts = new WeakSet();
+
+/* Preserve drawing line weights independently of the phone's display scale. */
+function installCellStrokeCompensation(g) {
+    if (cellStrokeContexts.has(g)) return;
+    cellStrokeContexts.add(g);
+    const proto = CanvasRenderingContext2D.prototype;
+    const stroke = proto.stroke, strokeRect = proto.strokeRect;
+    g.stroke = function(path) {
+        if (!cellStrokeScale || cellBodyStroke) {
+            if (path !== undefined) return stroke.call(this, path);
+            return stroke.call(this);
+        }
+        const width = this.lineWidth;
+        this.lineWidth = width / cellStrokeScale;
+        if (path !== undefined) stroke.call(this, path); else stroke.call(this);
+        this.lineWidth = width;
+    };
+    g.strokeRect = function(x, y, w, h) {
+        if (!cellStrokeScale || cellBodyStroke) return strokeRect.call(this, x, y, w, h);
+        const width = this.lineWidth;
+        this.lineWidth = width / cellStrokeScale;
+        strokeRect.call(this, x, y, w, h);
+        this.lineWidth = width;
+    };
+}
+
+/* Wide strokes that describe the body of a link or cable retain their geometry. */
+function strokeCellBody(bodyWidth, outlineWidth) {
+    const previous = cellBodyStroke;
+    cellBodyStroke = true;
+    if (outlineWidth != null) {
+        ctx.lineWidth = bodyWidth + outlineWidth / (cellStrokeScale || 1);
+    } else {
+        ctx.lineWidth = bodyWidth;
+    }
+    ctx.stroke();
+    cellBodyStroke = previous;
+}
+
 function getPhoneStackContext(stack) {
     const g = stack.getContext('2d', { alpha: false });
     if (phoneStackContext !== g) {
@@ -7921,6 +8784,7 @@ function getPhoneStackContext(stack) {
                 canvasFontDesc.set.call(this, v);
             },
         });
+        installCellStrokeCompensation(g);
         phoneStackContext = g;
     }
     return g;
@@ -8301,8 +9165,11 @@ function presentPhoneBoard(mtr, dutyIn) {
     const figGap = 8;
     const figW = (inner - figGap) / 2;
     const figH = 130;
-    const elevH = inner * 268 / 462;
-    const planH = inner * 268 / 354;
+    const elevDrawH = inner * 268 / 462;
+    const planDrawH = inner * 218 / 354;
+    const phoneTitleH = 85;
+    const elevH = elevDrawH + 4 + phoneTitleH;
+    const planH = planDrawH + 4 + phoneTitleH;
     const yamaH = 318;
     const flowH = 226;
     const jointH = 320;
@@ -8357,19 +9224,35 @@ function presentPhoneBoard(mtr, dutyIn) {
                 const sx = sec.name === 'elevation' ? 96 : 576;
                 const sw = sec.name === 'elevation' ? 462 : 354;
                 const scale = inner / sw;
+                const drawH = sec.name === 'elevation' ? elevDrawH : planDrawH;
                 ctx.save();
                 ctx.beginPath();
-                ctx.rect(padX - 1, y - 1, inner + 2, sec.h + 2);
+                ctx.rect(padX - 1, y - 1, inner + 2, drawH + 2);
                 ctx.clip();
                 ctx.setTransform(dpr * scale, 0, 0, dpr * scale,
                     dpr * (padX - sx * scale), dpr * (y - 600 * scale));
                 phoneFontScale = scale;
+                cellStrokeScale = scale;
                 try {
                     drawRobotBay(focusSt, m);
                 } finally {
+                    cellStrokeScale = 0;
                     phoneFontScale = 0;
                     ctx.restore();
                 }
+                /* Close the drawing frame and place the title block below it. */
+                ctx.save();
+                ctx.strokeStyle = tel && tel.down ? PAL.fault : PAL.ink;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(padX + .5, y + .5, inner - 1, drawH - 1);
+                if (tel) {
+                    const viewName = sec.name === 'elevation'
+                        ? 'ELEV R-Z · TCP ' + tel.fk.tcp.map(v => Math.round(v)).join(',')
+                        : 'PLAN X-Y · μ ' + tel.mu.toFixed(2);
+                    drawCellTitleBlock(padX, y + drawH + 4, inner, phoneTitleH,
+                        focusSt, tel, viewName, true);
+                }
+                ctx.restore();
             } else if (sec.name === 'yamazumi') {
                 drawPhoneYamazumi(gates, m, padX, y, inner, sec.h);
             } else if (sec.name === 'joints') {
@@ -8384,6 +9267,7 @@ function presentPhoneBoard(mtr, dutyIn) {
             }
         });
     } finally {
+        cellStrokeScale = 0;
         phoneFontScale = 0;
         ctx = previous;
     }

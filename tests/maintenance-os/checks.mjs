@@ -125,8 +125,20 @@ export function checkCell(r) {
     }
     if (!d.inner) fail('robot', `${name}: missing inner reach label`);
     else {
-      expect(/EST|APPROX|≈|~|≃/i.test(d.inner.label.text), 'robot',
-        `${name}: inner reach must be marked as estimated: ${JSON.stringify(d.inner.label.text)}`);
+      const publishedInner = {
+        'R-2000iC/210F': 581,
+        'M-710iC/50': 368,
+        'M-410iC/185': 725,
+        'P-250iB/15': 365,
+        'LR Mate 200iD': 200
+      }[e.model];
+      if (publishedInner != null) {
+        expect(d.inner.value === publishedInner && /\bFANUC\b/.test(d.inner.label.text), 'robot',
+          `${name}: inner reach must show FANUC value ${publishedInner} mm: ${JSON.stringify(d.inner.label.text)}`);
+      } else {
+        expect(/EST|APPROX|≈|~|≃/i.test(d.inner.label.text), 'robot',
+          `${name}: inner reach must be marked as estimated: ${JSON.stringify(d.inner.label.text)}`);
+      }
       expect(d.inner.value > 0 && d.inner.value < e.reach, 'robot',
         `${name}: invalid inner reach ${d.inner.value} mm`);
     }

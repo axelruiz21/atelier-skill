@@ -191,6 +191,49 @@
     .phone-station-index button:focus-visible { outline: 2px solid #9a7a33; outline-offset: 1px; }
     #sheetLine { display: block; width: 1680px; height: auto; }
     #sheetStack { display: block; width: 100%; height: auto; }
+    .phone-stack-wrap { position: relative; }
+    .cell-maint {
+        --cell-status: #245938;
+        color: var(--ink); font: 400 11px/1.3 var(--mono);
+        background: var(--paper); line-height: 1.3;
+    }
+    .cell-maint[hidden] { display: none; }
+    .cell-maint[data-state="fault"], .cell-maint[data-state="andon"] { --cell-status: #a33226; background: #f8eeea; }
+    .cell-maint[data-state="derate"] { --cell-status: #8a5a14; background: #f8f2e5; }
+    .cell-maint-status { color: var(--cell-status); font-weight: 700; }
+    .cell-maint-title { font-weight: 700; overflow-wrap: anywhere; }
+    .cell-maint-detail { color: var(--mute); overflow-wrap: anywhere; }
+    .cell-maint-link {
+        color: var(--ink); font: 700 11px/1.2 var(--mono);
+        text-decoration: underline; text-underline-offset: 3px;
+        display: inline-flex; align-items: center; white-space: nowrap;
+    }
+    .cell-maint-link:focus-visible { outline: 2px solid #181b1f; outline-offset: 2px; }
+    .cell-maint-phone {
+        position: absolute; display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto 1fr;
+        align-content: center; column-gap: 8px;
+        padding: 5px 8px;
+        border: 1px solid var(--cell-status);
+        border-left-width: 4px;
+    }
+    .cell-maint-phone[hidden] { display: none; }
+    .cell-maint-phone .cell-maint-head { grid-column: 1; grid-row: 1; align-self: center; min-width: 0; }
+    .cell-maint-phone .cell-maint-link { grid-column: 2; grid-row: 1; min-height: 24px; }
+    .cell-maint-phone .cell-maint-body { grid-column: 1 / -1; grid-row: 2; align-self: center; min-width: 0; }
+    .cell-maint-desktop {
+        display: flex; align-items: center; gap: 12px;
+        padding: 9px 12px; border-top: 1px solid var(--line);
+        border-left: 4px solid var(--cell-status);
+        font-size: 12px;
+    }
+    .cell-maint-desktop .cell-maint-status { font-size: 12px; white-space: nowrap; }
+    .cell-maint-desktop .cell-maint-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+    .cell-maint-desktop .cell-maint-link { font-size: 12px; min-height: 24px; margin-left: auto; }
+    #canvas-container.is-3d .cell-maint-desktop,
+    #canvas-container.is-2d-phone .cell-maint-desktop { display: none; }
+    .cell-record-target { outline: 2px solid #9a7a33 !important; outline-offset: -2px; }
     #stage3d {
         display: none; position: relative; width: 100%; aspect-ratio: 1960 / 1260;
         background: #efeae0; overflow: hidden; line-height: 1.2;
@@ -1077,8 +1120,26 @@
                 <div class="line-scroll" id="lineScroll">
                     <canvas id="sheetLine" width="1960" height="412" aria-label="Process line"></canvas>
                 </div>
-                <canvas id="sheetStack" width="760" height="1400" aria-label="Cell drawings, charts, and joint faces"></canvas>
+                <div class="phone-stack-wrap">
+                    <canvas id="sheetStack" width="760" height="1400" aria-label="Cell drawings, charts, and joint faces"></canvas>
+                <section class="cell-maint cell-maint-phone" id="cellMaintPhone" aria-label="Selected station maintenance" hidden>
+                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
+                    <div class="cell-maint-body">
+                        <div class="cell-maint-title"></div>
+                        <div class="cell-maint-detail"></div>
+                    </div>
+                    <a class="cell-maint-link" href="#wb-maint"></a>
+                </section>
+                </div>
             </div>
+            <section class="cell-maint cell-maint-desktop" id="cellMaintDesktop" aria-label="Selected station maintenance" hidden>
+                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
+                    <div class="cell-maint-body">
+                        <div class="cell-maint-title"></div>
+                        <div class="cell-maint-detail"></div>
+                    </div>
+                    <a class="cell-maint-link" href="#wb-maint"></a>
+                </section>
         </div>
         <div class="caption">
             <div class="board" id="board" aria-label="Line KPI board">
@@ -4083,6 +4144,7 @@ function armTheme(mode) {
 /* Corrugated flexible dress-pack conduit bundle with live secondary sway. */
 function drawDressPack(x0, y0, cpx, cpy, x1, y1, width, theme, outline) {
     ctx.save();
+    ctx.globalAlpha *= 0.48;
     ctx.lineCap = 'round';
     const path = () => {
         ctx.beginPath();
@@ -4148,10 +4210,13 @@ function drawMotorCap(cx, cy, r, theme, isCell) {
         const bolts = isCell ? 6 : 4;
         const br = r * 0.78;
         ctx.fillStyle = theme.bolt;
+        const motorBoltAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = motorBoltAlpha * .45;
         for (let b = 0; b < bolts; b++) {
             const a = (b / bolts) * Math.PI * 2 + 0.35;
             ctx.fillRect(cx + Math.cos(a) * br - 0.8, cy + Math.sin(a) * br - 0.8, 1.6, 1.6);
         }
+        ctx.globalAlpha = motorBoltAlpha;
     }
 }
 
@@ -4556,9 +4621,18 @@ const CELL_FIXTURE_TOP = {
 };
 
 /* Station hardware is drawn before the seated workpiece so the part remains visible. */
+/* Secondary drafting details recede behind equipment and status indicators. */
+function drawLightCellDetail(draw, alpha=.45) {
+    const previous=ctx.globalAlpha;
+    ctx.globalAlpha=previous*alpha;
+    try { draw(); }
+    finally { ctx.globalAlpha=previous; }
+}
+
 function drawCellHardware(p, prog, state, plan, lw) {
     const c = p.c;
-    const bolt = (x,y,r=1.7) => p.circle(x,y,r,c.pale);
+    const bolt = (x,y,r=1.7) => drawLightCellDetail(() => p.circle(x,y,r,c.pale));
+    const cableLine = (pts,color,width) => drawLightCellDetail(() => p.line(pts,color,width),.55);
     const closed = state.seated && !(CARRY_PROGS[prog] && state.phase === 'PICK');
 
     if (!plan) {
@@ -4570,7 +4644,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
                 p.rect(x-6,-62,12,5,c.mid);
                 p.rect(x-5,-76,10,14,c.ochre);
                 p.line([[x-5,-71],[x+5,-71]],c.line);
-                p.line([[x,-57],[x,-49],[d*43,-49],[d*43,-30]],c.dark,lw*.8);
+                cableLine([[x,-57],[x,-49],[d*43,-49],[d*43,-30]],c.dark,lw*.8);
                 if(closed){
                     p.poly([[x+d*3,-79],[x-d*12,-79],[x-d*15,-73],[x-d*10,-72],[x+d*3,-73]],c.light);
                     p.rect(x-d*13-2,-73,4,5,c.dark);
@@ -4588,7 +4662,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
             p.poly([[20,-43],[22,-48],[29,-48],[31,-43]],c.ochre);
             p.rect(24,-52,3,4,c.dark);
             p.line([[20,-30],[31,-30]],c.line);
-            p.line([[-14,-35],[-5,-35],[-5,-112],[8,-122],[25,-122]],c.dark,lw);
+            cableLine([[-14,-35],[-5,-35],[-5,-112],[8,-122],[25,-122]],c.dark,lw);
             p.poly([[23,-126],[36,-126],[36,-119],[29,-119],[29,-111],[24,-111],[25,-120]],c.ochre);
             p.poly([[23,-125],[16,-125],[12,-116],[16,-114],[19,-121],[23,-121]],c.light);
             p.line([[12,-115],[10,-111]],c.brass,lw);
@@ -4618,7 +4692,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
             p.rect(-22,-84,5,7,c.dark);
             p.rect(-34,-94,10,9,c.light);
             p.line([[-27,-75],[-23,-70],[-27,-68]],c.line);
-            p.line([[-31,-65],[-31,-57],[-40,-52],[-40,-17]],c.dark,lw*.8);
+            cableLine([[-31,-65],[-31,-57],[-40,-52],[-40,-17]],c.dark,lw*.8);
             p.circle(-38,-48,4,c.pale);
             p.line([[-38,-48],[-36,-51]],c.line);
             break;
@@ -4628,7 +4702,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
             /* Individual deck boards and two forklift tines entering the pallet */
             p.rect(-48,-16,96,5,c.brass);
             for(let x=-36;x<48;x+=12)p.line([[x,-16],[x,-11]],c.line);
-            [-46,-6,34].forEach(x=>{p.dot(x+3,-13.5,1,c.line);p.dot(x+9,-13.5,1,c.line);});
+            drawLightCellDetail(()=>[-46,-6,34].forEach(x=>{p.dot(x+3,-13.5,1,c.line);p.dot(x+9,-13.5,1,c.line);}));
             p.rect(49,-48,5,40,c.dark);
             p.poly([[49,-11],[49,-7],[-40,-7],[-40,-5],[54,-5],[54,-11]],c.ochre);
             p.poly([[52,-10],[-35,-10],[-39,-8],[52,-8]],c.mid);
@@ -4652,8 +4726,8 @@ function drawCellHardware(p, prog, state, plan, lw) {
             [-46,46].forEach(x=>{for(let y=-126;y<0;y+=16)p.dot(x,y,1.2,c.pale);});
             p.rect(-40,-62,80,3,c.ochre);
             p.rect(34,-70,7,12,c.dark);
-            p.line([[-37,-116],[-7,-116]],c.dark);
-            p.line([[4,-116],[36,-116]],c.dark);
+            cableLine([[-37,-116],[-7,-116]],c.dark);
+            cableLine([[4,-116],[36,-116]],c.dark);
             break;
         case 'PRESS':
             [-43,43].forEach(x=>{
@@ -4668,15 +4742,15 @@ function drawCellHardware(p, prog, state, plan, lw) {
             p.rect(30,-115,11,22,c.dark);
             p.rect(32,-113,7,8,c.green);
             bolt(35,-98,1.5);
-            p.line([[35,-80],[35,-62]],c.line,lw+1);
-            p.line([[-36,-110],[-25,-110],[-20,-101],[-15,-99]],c.brass,lw+1);
+            cableLine([[35,-80],[35,-62]],c.line,lw+1);
+            cableLine([[-36,-110],[-25,-110],[-20,-101],[-15,-99]],c.brass,lw+1);
             [-43,43].forEach(x=>bolt(x,-125,1.6));
             p.rect(-30,-30,22,12,c.light);
             break;
         case 'LASER':
             p.rect(-30,-120,12,8,c.mid);
             p.poly([[-29,-112],[-19,-112],[-21,-101],[-24,-96],[-27,-101]],c.ochre);
-            p.line([[-24,-120],[-24,-123],[38,-123],[38,-70]],c.dark);
+            cableLine([[-24,-120],[-24,-123],[38,-123],[38,-70]],c.dark);
             p.rect(-20,-25,40,5,c.mid);
             [-42,42].forEach(x=>bolt(x,-55,1.8));
             break;
@@ -4701,7 +4775,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
             p.rect(3,-108,12,23,c.light);
             p.line([[3,-102],[15,-102]],c.dark);
             p.rect(6,-85,6,9,c.dark);
-            p.line([[9,-108],[9,-116],[28,-116],[28,-111]],c.dark);
+            cableLine([[9,-108],[9,-116],[28,-116],[28,-111]],c.dark);
             p.rect(-24,-47,48,13,c.mid);
             p.line([[-5,-41],[5,-41]],c.pale,lw);
             [-39,39].forEach(x=>bolt(x,-7,1.6));
@@ -4710,7 +4784,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
             p.line([[-35,-91],[-35,-66]],c.pale);
             p.line([[34,-91],[34,-66]],c.pale);
             p.rect(-11,-101,22,4,c.light);
-            p.line([[0,-132],[0,-137],[47,-137],[47,-56]],c.dark);
+            cableLine([[0,-132],[0,-137],[47,-137],[47,-56]],c.dark);
             [-43,43].forEach(x=>{bolt(x,-127,1.7);bolt(x,-60,1.7);});
             break;
         case 'METRO': {
@@ -4735,7 +4809,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
                 p.line([[x,-55],[x,-70]],c.line,lw);
                 p.circle(x,-72,2.5,c.ochre);
             });
-            p.line([[40,-51],[40,-35],[12,-35],[12,-43]],c.brass,lw);
+            cableLine([[40,-51],[40,-35],[12,-35],[12,-43]],c.brass,lw);
             p.rect(-28,-40,40,10,c.mid);
             for(let x=-24;x<10;x+=7)p.dot(x,-35,1.5,c.pale);
             break;
@@ -4755,7 +4829,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
         });
         p.rect(40,-57,17,25,c.mid);
         p.circle(48,-45,5,c.pale);
-        p.line([[40,-45],[30,-55],[8,-61]],c.dark,lw);
+        cableLine([[40,-45],[30,-55],[8,-61]],c.dark,lw);
         p.poly([[8,-65],[-8,-65],[-8,-58],[3,-58],[3,-51],[8,-51]],c.ochre);
         p.poly([[-8,-64],[-17,-61],[-17,-58],[-8,-59]],c.light);
         break;
@@ -4779,13 +4853,13 @@ function drawCellHardware(p, prog, state, plan, lw) {
         }
         p.poly([[-49,-43],[-35,-43],[-35,-35],[-42,-35],[-42,-27],[-48,-27]],c.ochre);
         p.rect(-35,-42,5,6,c.dark);
-        p.line([[-46,-27],[-47,30],[-40,43]],c.dark);
+        cableLine([[-46,-27],[-47,30],[-40,43]],c.dark);
         break;
     case 'DOCK':
     case 'PACK':
         /* Deck boards, stringers, and paired fork tines */
         for(let k=-43;k<=31;k+=18){
-            p.dot(-43,k+6,1.2,c.line);p.dot(43,k+6,1.2,c.line);
+            drawLightCellDetail(()=>{p.dot(-43,k+6,1.2,c.line);p.dot(43,k+6,1.2,c.line);});
             p.line([[-30,k+6],[-12,k+6]],c.brass,.7);
         }
         p.rect(57,-34,6,68,c.dark);
@@ -4834,6 +4908,7 @@ function drawCellHardware(p, prog, state, plan, lw) {
 function drawCellFloor(cx, floor, s, prog, state, view, left, right, physical = false) {
     const c=cellColors(state);
     ctx.save();
+    ctx.globalAlpha *= .5;
     ctx.setLineDash([]);
     const idle=state.mode==='starve';
     const ink=state.mode==='down'||state.mode==='andon'?PAL.fault:(idle?PAL.idleLine:PAL.slate);
@@ -4904,6 +4979,7 @@ function drawCellFloor(cx, floor, s, prog, state, view, left, right, physical = 
 
 function drawCellRobotFootprint(x, y, radius, state, plan) {
     ctx.save();
+    ctx.globalAlpha *= .5;
     const ink=state.mode==='down'||state.mode==='andon'?PAL.fault:(state.mode==='starve'?PAL.idleLine:PAL.slate);
     const w=radius*2, h=plan?radius*2:Math.max(8,radius*.38);
     const top=plan?y-radius:y-h*.55;
@@ -5533,7 +5609,7 @@ function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
             [-1,1].forEach(side=>{
                 const q=P(t,side*w*.68);
                 ctx.fillStyle=theme.line;
-                ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.65,1.05*k),0,Math.PI*2);ctx.fill();
+                drawLightCellDetail(()=>{ctx.beginPath();ctx.arc(q[0],q[1],Math.max(.65,1.05*k),0,Math.PI*2);ctx.fill();});
             });
         });
     });
@@ -5547,6 +5623,8 @@ function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
         circle(q,r*.32,theme.metalHi);
         const count=idx===2?4:6;
         ctx.fillStyle=theme.bolt;
+        const coverBoltAlpha=ctx.globalAlpha;
+        ctx.globalAlpha=coverBoltAlpha*.45;
         ctx.beginPath();
         for(let i=0;i<count;i++){
             const a=i*Math.PI*2/count+.3;
@@ -5555,6 +5633,7 @@ function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
             ctx.moveTo(bx+br,by);ctx.arc(bx,by,br,0,Math.PI*2);
         }
         ctx.fill();
+        ctx.globalAlpha=coverBoltAlpha;
         if(k===1){
             ctx.beginPath();
             ctx.moveTo(q[0]-r*.2,q[1]);ctx.lineTo(q[0]+r*.2,q[1]);
@@ -5595,6 +5674,8 @@ function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
         line(c4);line(c5);
         curve(fore.at(1.10,d1+4*k),wrist.at(.05,d2+9*k),c6);
     };
+    const cableAlpha=ctx.globalAlpha;
+    ctx.globalAlpha=cableAlpha*.48;
     const cable=theme.isIdle?PAL.idleLine:PAL.shadow;
     ctx.strokeStyle=cable;
     cablePath(0);strokeCellBody(k<.75?1.8:3.2);
@@ -5629,6 +5710,7 @@ function drawArmCastingAndCables(points, prog, theme, k, plan, sway) {
         ctx.fillStyle=theme.line;
         ctx.beginPath();ctx.arc(cx,cy,Math.max(.55,.9*k),0,Math.PI*2);ctx.fill();
     });
+    ctx.globalAlpha=cableAlpha;
     ctx.restore();
 }
 
@@ -5733,6 +5815,8 @@ function drawFanucArm(opts) {
     ctx.fillStyle = theme.metalHi;
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = 0.8;
+    const boltAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = boltAlpha * 0.45;
     for (let k = 0; k < boltOffsets.length; k++) {
         const bx = b0[0] + boltOffsets[k];
         const bw = isCell ? 5.4 : 2.2;
@@ -5740,6 +5824,7 @@ function drawFanucArm(opts) {
         ctx.fillRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
         if (isCell) ctx.strokeRect(bx - bw / 2, b0[1] - baseH - bh, bw, bh);
     }
+    ctx.globalAlpha = boltAlpha;
 
     /* Lower pedestal casting (cool slate below slewing ring) */
     const lowerH = Math.max(4, b0[1] - baseH - ringY);
@@ -5861,6 +5946,8 @@ function drawFanucArm(opts) {
     drawDressPack(rearGuideX, rearGuideY, cpx2, cpy2, wristClampX, wristClampY, isCell ? 3.8 : 1.9, theme, isCell ? 1.8 : 0);
     if (isCell) {
         /* Brass strain-relief dress-pack cable glands */
+        const glandAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = glandAlpha * 0.5;
         ctx.fillStyle = PAL.fanucSh;
         ctx.fillRect(rearGuideX - 3, rearGuideY - 2.5, 6, 5);
         ctx.fillRect(wristClampX - 2.5, wristClampY - 2, 5, 4);
@@ -5868,6 +5955,7 @@ function drawFanucArm(opts) {
         ctx.lineWidth = 1.8;
         ctx.strokeRect(rearGuideX - 3, rearGuideY - 2.5, 6, 5);
         ctx.strokeRect(wristClampX - 2.5, wristClampY - 2, 5, 4);
+        ctx.globalAlpha = glandAlpha;
         /* Rear-mounted MIG wire-feed drive spool on WELD arms (Fanuc ARC Mate / R-2000iC layout) */
         if (prog === 'WELD') {
             const spX = j3[0] - fux * 18 - fnx * 8;
@@ -7387,19 +7475,19 @@ function ensureCellBayBg() {
     const ox = 74, oy = 238, sc = 0.168;
     r.fillStyle = PAL.floor; r.fillRect(0, 0, ew, eh);
     r.fillStyle = PAL.floorDeep; r.fillRect(1, oy, ew - 2, eh - oy - 1);
-    r.strokeStyle = PAL.floorLine; r.lineWidth = 1;
+    r.strokeStyle = 'rgba(120,126,132,0.16)'; r.lineWidth = 1;
     r.beginPath();
     for (let gx = 44; gx < ew; gx += 44) { r.moveTo(gx, 1); r.lineTo(gx, oy); }
     for (let gy = oy - 44; gy > 4; gy -= 44) { r.moveTo(1, gy); r.lineTo(ew - 1, gy); }
     r.stroke();
     r.save();
     r.beginPath(); r.rect(1, oy - 18, ew - 2, 18); r.clip();
-    r.strokeStyle = 'rgba(67,76,86,0.28)'; r.lineWidth = 1;
+    r.strokeStyle = 'rgba(67,76,86,0.12)'; r.lineWidth = 1;
     r.beginPath();
     for (let d = -18; d < ew + 18; d += 7) { r.moveTo(d, oy); r.lineTo(d + 18, oy - 18); }
     r.stroke();
     r.restore();
-    r.strokeStyle = PAL.steelMid; r.lineWidth = 1.4;
+    r.strokeStyle = 'rgba(130,139,149,0.55)'; r.lineWidth = 1;
     r.beginPath(); r.moveTo(8, oy + 0.5); r.lineTo(ew - 8, oy + 0.5); r.stroke();
     const pw = 354, ph = 316;
     xyBgCanvas = document.createElement('canvas');
@@ -7409,12 +7497,12 @@ function ensureCellBayBg() {
     x.fillStyle = PAL.floor; x.fillRect(0, 0, pw, ph);
     x.save();
     x.beginPath(); x.rect(1, 1, pw - 2, planBottom - 1); x.clip();
-    x.strokeStyle = 'rgba(67,76,86,0.16)'; x.lineWidth = 1;
+    x.strokeStyle = 'rgba(67,76,86,0.07)'; x.lineWidth = 1;
     x.beginPath();
     for (let d = -ph; d < pw + ph; d += 9) { x.moveTo(d, ph); x.lineTo(d + ph, 0); }
     x.stroke();
     x.restore();
-    x.strokeStyle = 'rgba(67,76,86,0.26)'; x.lineWidth = 1;
+    x.strokeStyle = 'rgba(67,76,86,0.13)'; x.lineWidth = 1;
     x.beginPath(); x.arc(pcx, pcy, 44, -Math.PI * 0.65, Math.PI * 0.65); x.stroke();
 }
 
@@ -7812,7 +7900,7 @@ function cellProcessState(tel, state, st) {
     return cellDrawSpec(tel.prog).process+' · '+status;
 }
 
-function drawCellTitleBlock(x,y,w,h,st,tel,viewName,wide) {
+function drawCellTitleBlock(x,y,w,h,st,tel,viewName,wide,shared) {
     const fam=tel.fam||fanucFamilyFor(tel.prog);
     const stn=st&&st.rel?st.rel.stnId:'ST';
     const m=st&&lineState?lineState.machines.get(st.rm.n):null;
@@ -7833,7 +7921,7 @@ function drawCellTitleBlock(x,y,w,h,st,tel,viewName,wide) {
         [['FIXTURE',spec.fixture]],
         [['PART',part]],
         [['PROCESS',process]],
-        [['VIEW',viewName]]
+        [[shared?'VIEWS':'VIEW',viewName]]
     ]:[
         [['STATION',stn+' '+tel.prog],['MODEL',fam.key]],
         [['FIXTURE',spec.fixture],['VIEW',viewName]],
@@ -7875,7 +7963,7 @@ function drawCellTitleBlock(x,y,w,h,st,tel,viewName,wide) {
             ctx.beginPath();ctx.moveTo(x,ry+.5);ctx.lineTo(x+w,ry+.5);ctx.stroke();
         }
     });
-    ctx.strokeStyle=alert?PAL.fault:PAL.ink;ctx.lineWidth=1.2;
+    ctx.strokeStyle=alert?PAL.fault:(tel.degraded?PAL.derate:PAL.ink);ctx.lineWidth=alert||tel.degraded?1.8:1.2;
     ctx.strokeRect(x+.5,y+.5,w-1,h-1);
     ctx.restore();
 }
@@ -8221,6 +8309,8 @@ function drawRobotBay(st, mtr) {
     ctx.fillStyle = PAL.steelHi;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 0.8;
+    const planDetailAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = planDetailAlpha * .48;
     [[-13, -13], [13, -13], [-13, 13], [13, 13]].map(([a, b]) => [a * robotStyle.base, b * robotStyle.base]).forEach(([bx, by]) => {
         ctx.beginPath();
         ctx.arc(q0[0] + bx, q0[1] + by, 2.4, 0, Math.PI * 2);
@@ -8236,6 +8326,7 @@ function drawRobotBay(st, mtr) {
     ctx.strokeStyle = PAL.fanucSh;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.globalAlpha = planDetailAlpha;
 
     /* J1 circular turntable in plan */
     ctx.fillStyle = theme.mid;
@@ -9254,6 +9345,237 @@ function updatePhoneStationIndex(focusSt) {
     }
 }
 
+let focusedRcaRoom = null;
+let linkedCellRcaCode = null;
+let linkedCellPm = null;
+
+function cellMaintenanceInfo(st) {
+    if (!st) return null;
+    const m = lineState && lineState.machines.get(st.rm.n);
+    const r = st.rel;
+    const station = (r ? r.stnId + ' ' : '') + st.rm.program;
+    const orders = (view && view.duty && view.duty.orders ? view.duty.orders : [])
+        .filter(o => o.room.n === st.rm.n && !completedWOs.has(o.key))
+        .sort((a, b) => a.days - b.days);
+    const corrective = orders.filter(o => o.kind === 'COR' && (o.state === 'OPEN' || o.state === 'CREW'));
+    const orderLabel = o => {
+        const id = o.wo == null ? 'PM' : 'WO' + o.wo;
+        const days = Math.max(0, Math.floor(o.days));
+        return id + ' · ' + o.svc.name + ' · ' + (days < 1 ? 'due today' : 'in ' + days + ' d')
+            + (o.state === 'CREW' ? ' · crew assigned' : '');
+    };
+    const pms = (reliabilityModel ? reliabilityModel.pmTasks : [])
+        .filter(t => t.roomN === st.rm.n && !completedPMs.has(st.rm.n + ':' + t.task))
+        .sort((a, b) => b.pct - a.pct);
+
+    const orderTarget = o => ({ tab: 'maint', kind: 'order', key: String(o.key) });
+    let next = null;
+    if (corrective.length) {
+        const o = corrective[0];
+        next = {
+            title: (o.wo == null ? 'PM' : 'WO' + o.wo) + ' · ' + o.svc.name + ' service',
+            detail: (Math.floor(Math.max(0, o.days)) < 1 ? 'Due today' : 'Due in ' + Math.floor(o.days) + ' d')
+                + (o.state === 'CREW' ? ' · Crew assigned' : ' · Open work order'),
+            target: orderTarget(o),
+            link: 'Open ' + (o.wo == null ? 'PM' : 'WO' + o.wo),
+        };
+    } else if (pms.length) {
+        const t = pms[0];
+        next = {
+            title: t.task,
+            detail: t.overdue ? 'Overdue preventive maintenance'
+                : 'Remaining ' + t.dueStr + ' · Interval ' + t.interval,
+            target: { tab: 'maint', kind: 'pm', key: t.task },
+            link: 'Open PM',
+        };
+    } else if (orders.length) {
+        const o = orders[0];
+        next = {
+            title: 'PM · ' + o.svc.name + ' service',
+            detail: orderLabel(o),
+            target: orderTarget(o),
+            link: 'Open PM',
+        };
+    } else if (r) {
+        /* Every station retains its service counters in the Fanuc cell record. */
+        const services = [
+            { task: 'FANUC RV-C Grease', pct: r.greasePct, remaining: Math.max(0, r.greaseLimit - r.greaseHrs) + ' h', interval: '4,000 h' },
+            { task: 'Pulsecoder 4×D Batt', pct: r.battPct, remaining: Math.max(0, +(r.battLimit - r.battMo).toFixed(1)) + ' mo', interval: '12 mo' },
+            { task: 'Dress-Pack Umbilical', pct: r.dressPct, remaining: Math.max(0, +(r.dressLimit - r.dressM).toFixed(2)) + 'M', interval: '2.0M cyc' },
+        ].filter(t => !completedPMs.has(st.rm.n + ':' + t.task)).sort((a, b) => b.pct - a.pct);
+        if (services.length) {
+            const t = services[0];
+            next = {
+                title: t.task,
+                detail: 'Remaining ' + t.remaining + ' · Interval ' + t.interval,
+                target: { tab: 'fanuc', kind: 'service', key: t.task },
+                link: 'Open service',
+            };
+        }
+    }
+
+    const info = { roomN: st.rm.n, station, state: 'normal', status: 'NORMAL', title: '', detail: '', target: null, link: '' };
+    const mode = m ? m.mode : '';
+    let code = st.faultCode || '';
+    const cbm = r && r.cbmTrigger;
+    if (st.down || mode === 'down') {
+        info.state = 'fault';
+        info.status = 'FAULT';
+    } else if (mode === 'andon') {
+        info.state = 'andon';
+        info.status = 'ANDON';
+    } else if (st.degraded) {
+        info.state = 'derate';
+        info.status = 'DERATE';
+    }
+
+    if (info.state !== 'normal') {
+        const andon = info.state === 'andon'
+            ? liveAndonLog.find(a => a.roomN === st.rm.n && a.dur === '12s')
+            : null;
+        if (andon) code = andon.code;
+        const alarm = ALARM_BY_CODE[code];
+        const due = corrective.find(o => o.days >= 0 && o.days < 1);
+        info.title = [code, alarm ? alarm.meaning : (andon ? andon.event : '')].filter(Boolean).join(' · ');
+        const details = [];
+        if (info.state === 'andon') {
+            details.push('Jidoka quality stop');
+            if (andon) details.push(andon.time);
+        } else if (cbm && cbm.code === code && (!alarm || cbm.metric !== alarm.meaning)) {
+            details.push(cbm.metric);
+        } else if (info.state === 'fault' && due) {
+            details.push(due.svc.name + (due.state === 'CREW' ? ' repair · crew in cell' : ' service failure'));
+        }
+        if (info.state === 'derate') details.push('78% override');
+        const related = due || corrective[0];
+        if (related) details.push(orderLabel(related));
+        info.detail = details.join(' · ');
+        info.code = code;
+        info.target = { tab: 'rca', kind: 'rca', key: code };
+        info.link = 'Open RCA';
+        if (info.state === 'derate' && due) {
+            info.target = orderTarget(due);
+            info.link = 'Open ' + (due.wo == null ? 'PM' : 'WO' + due.wo);
+        }
+        return info;
+    }
+
+    if (next) {
+        Object.assign(info, next);
+        info.detail = 'Next maintenance · ' + next.detail;
+    }
+    else {
+        info.title = 'No pending maintenance';
+        info.detail = 'All recorded tasks for this station are complete.';
+        const audit = auditLog.find(a => a.roomN === st.rm.n);
+        info.target = audit
+            ? { tab: 'maint', kind: 'audit', key: audit.id }
+            : { tab: 'fanuc', kind: 'service', key: '' };
+        info.link = audit ? 'Open audit' : 'Open service';
+    }
+    info.status = 'NORMAL';
+    return info;
+}
+
+function syncCellMaintenance(st, phoneBox) {
+    const panel = document.getElementById(phoneBox ? 'cellMaintPhone' : 'cellMaintDesktop');
+    if (!panel) return;
+    const info = cellMaintenanceInfo(st);
+    if (!info) {
+        if (!panel.hidden) panel.hidden = true;
+        return;
+    }
+    if (panel.hidden) panel.hidden = false;
+    if (phoneBox) {
+        const pos = [
+            (phoneBox.x / phoneBox.cssW * 100).toFixed(4) + '%',
+            (phoneBox.y / phoneBox.cssH * 100).toFixed(4) + '%',
+            (phoneBox.w / phoneBox.cssW * 100).toFixed(4) + '%',
+            (phoneBox.h / phoneBox.cssH * 100).toFixed(4) + '%',
+        ].join('|');
+        if (panel.dataset.pos !== pos) {
+            const [left, top, width, height] = pos.split('|');
+            Object.assign(panel.style, { left, top, width, height });
+            panel.dataset.pos = pos;
+        }
+    }
+    const signature = JSON.stringify(info);
+    if (panel._cellSignature === signature) return;
+    panel._cellSignature = signature;
+    panel.dataset.state = info.state;
+    panel.dataset.room = String(info.roomN);
+    panel.querySelector('.cell-maint-status').textContent = info.status + ' · ' + info.station;
+    const title = panel.querySelector('.cell-maint-title');
+    const detail = panel.querySelector('.cell-maint-detail');
+    title.textContent = info.title;
+    detail.textContent = info.detail;
+    detail.hidden = !info.detail;
+    const link = panel.querySelector('.cell-maint-link');
+    link.textContent = info.link + ' →';
+    link.setAttribute('href', '#wb-' + info.target.tab);
+    link.setAttribute('aria-label', info.link + ' for ' + info.station + ': ' + info.title);
+}
+
+function openCellMaintenance(panel) {
+    if (!lineState || !view) return;
+    const roomN = Number(panel.dataset.room);
+    const st = lineState.stations.find(s => s.rm.n === roomN);
+    const info = cellMaintenanceInfo(st);
+    if (!info) return;
+    inspectCell = roomN;
+    const target = info.target;
+    linkedCellPm = target.kind === 'pm' ? { roomN, task: target.key } : null;
+    if (target.kind === 'rca') {
+        focusedRcaRoom = roomN;
+        linkedCellRcaCode = target.key;
+        focusedAlarmCode = ALARM_BY_CODE[target.key] ? target.key : null;
+    }
+    if (target.kind === 'order') focusKey = target.key;
+    activeWbTab = target.tab;
+    renderWorkbench();
+    switchWbTab(target.tab);
+
+    let record = null;
+    if (target.kind === 'rca') record = document.getElementById('alarmDrillBox');
+    else if (target.kind === 'order') {
+        record = Array.from(document.querySelectorAll('#register li[data-key]'))
+            .find(row => row.dataset.key === target.key);
+    } else if (target.kind === 'pm') {
+        record = Array.from(document.querySelectorAll('#pmBody tr[data-pm-key]'))
+            .find(row => row.dataset.pmKey === roomN + ':' + target.key);
+    } else if (target.kind === 'audit') {
+        record = Array.from(document.querySelectorAll('#auditBody tr[data-audit-id]'))
+            .find(row => row.dataset.auditId === target.key);
+    } else if (target.kind === 'service') {
+        record = document.getElementById('fanucHero');
+    }
+    if (!record) record = document.getElementById('wb-' + target.tab);
+    document.querySelectorAll('.cell-record-target').forEach(node => node.classList.remove('cell-record-target'));
+    if (record) {
+        record.classList.add('cell-record-target');
+        const register = document.getElementById('register');
+        if (register && register.contains(record)) {
+            register.scrollTop += record.getBoundingClientRect().top - register.getBoundingClientRect().top
+                - Math.max(0, (register.clientHeight - record.offsetHeight) / 2);
+        }
+        record.setAttribute('tabindex', '-1');
+        record.focus({ preventScroll: true });
+        record.scrollIntoView({ behavior: 'auto', block: 'center' });
+    }
+    drawSheet(view.geom, view.duty, motion.t, lineMetrics());
+}
+
+['cellMaintPhone', 'cellMaintDesktop'].forEach(id => {
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    panel.querySelector('.cell-maint-link').addEventListener('click', e => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openCellMaintenance(panel);
+    });
+});
+
 function presentPhoneBoard(mtr, dutyIn) {
     const host = document.getElementById('board2dPhone');
     const container = document.getElementById('canvas-container');
@@ -9305,8 +9627,9 @@ function presentPhoneBoard(mtr, dutyIn) {
     const elevDrawH = inner * 268 / 462;
     const planDrawH = inner * 218 / 354;
     const phoneTitleH = 85;
-    const elevH = elevDrawH + 4 + phoneTitleH;
-    const planH = planDrawH + 4 + phoneTitleH;
+    const elevH = elevDrawH;
+    const planH = planDrawH;
+    const phoneMaintH = inner < 340 ? 104 : 85;
     const yamaH = 318;
     const flowH = 226;
     const jointH = 320;
@@ -9323,6 +9646,7 @@ function presentPhoneBoard(mtr, dutyIn) {
     if (params.pull) add('conwip', phoneConwipHeight(inner));
     add('elevation', elevH);
     add('plan', planH);
+    add('cell-title', phoneTitleH + 4 + phoneMaintH);
     add('yamazumi', yamaH);
     add('joints', jointH);
     add('flow', flowH);
@@ -9377,19 +9701,16 @@ function presentPhoneBoard(mtr, dutyIn) {
                     phoneFontScale = 0;
                     ctx.restore();
                 }
-                /* Close the drawing frame and place the title block below it. */
+                /* Close the drawing frame; both views share the title block below. */
                 ctx.save();
-                ctx.strokeStyle = tel && tel.down ? PAL.fault : PAL.ink;
+                ctx.strokeStyle = tel && tel.down ? PAL.fault : (tel && tel.degraded ? PAL.derate : PAL.ink);
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect(padX + .5, y + .5, inner - 1, drawH - 1);
-                if (tel) {
-                    const viewName = sec.name === 'elevation'
-                        ? 'ELEV R-Z · TCP ' + tel.fk.tcp.map(v => Math.round(v)).join(',')
-                        : 'PLAN X-Y · μ ' + tel.mu.toFixed(2);
-                    drawCellTitleBlock(padX, y + drawH + 4, inner, phoneTitleH,
-                        focusSt, tel, viewName, true);
-                }
                 ctx.restore();
+            } else if (sec.name === 'cell-title' && focusSt && tel) {
+                const views = 'R-Z ELEV · X-Y PLAN · μ ' + tel.mu.toFixed(2);
+                drawCellTitleBlock(padX, y, inner, phoneTitleH, focusSt, tel, views, true, true);
+                syncCellMaintenance(focusSt, { x: padX, y: y + phoneTitleH + 4, w: inner, h: phoneMaintH, cssW, cssH });
             } else if (sec.name === 'yamazumi') {
                 drawPhoneYamazumi(gates, m, padX, y, inner, sec.h);
             } else if (sec.name === 'joints') {
@@ -9423,6 +9744,10 @@ function drawSheet(geom, duty, t, mtr) {
         phoneLineOnly = false;
     }
     presentPhoneBoard(mtr, duty);
+    if (!phone && lineState) {
+        const metrics = mtr || lineMetrics();
+        syncCellMaintenance(activeRobotStation(lineState.stations.filter(st => st.gate), metrics), null);
+    }
 }
 
 function stationRegisterRows(gates, duty) {
@@ -10717,13 +11042,18 @@ function renderWbTab(tab) {
             : '<div class="empty">All CBM channels within normal operating envelope.</div>';
 
         el('pmCompSub').textContent = R.pmCompliance + '% compliant · ' + overduePm + ' overdue';
-        el('pmBody').innerHTML = R.pmTasks.slice(0, 10).map(t => {
+        const visiblePms = R.pmTasks.slice(0, 10);
+        if (linkedCellPm && inspectCell === linkedCellPm.roomN) {
+            const linked = R.pmTasks.find(t => t.roomN === linkedCellPm.roomN && t.task === linkedCellPm.task);
+            if (linked && !visiblePms.includes(linked)) visiblePms.push(linked);
+        }
+        el('pmBody').innerHTML = visiblePms.map(t => {
             const cls = t.overdue ? 'fault' : (t.soon ? 'derate' : 'run');
             const lbl = t.overdue ? 'OVERDUE' : (t.soon ? 'DUE SOON' : 'ON TRACK');
             const actionCell = (t.overdue || t.soon)
                 ? '<button type="button" class="mini-btn ' + (t.overdue ? 'warn' : 'ok') + ' pm-done" data-pm-room="' + t.roomN + '" data-pm-task="' + escHtml(t.task) + '" data-pm-stn="' + escHtml(t.stnId + ' ' + t.prog) + '">' + (t.overdue ? 'Overdue · Done' : 'Complete') + '</button>'
                 : '<span class="badge ' + cls + '">' + lbl + '</span>';
-            return '<tr class="is-click" data-room="' + t.roomN + '">'
+            return '<tr class="is-click" data-room="' + t.roomN + '" data-pm-key="' + escHtml(t.roomN + ':' + t.task).replace(/"/g, '&quot;') + '">'
                 + '<td><strong>' + t.stnId + '</strong></td>'
                 + '<td>' + escHtml(t.task) + '<span class="oem-sub">' + t.prog + ' · ' + t.interval + '</span></td>'
                 + '<td class="num">' + t.dueStr + '</td>'
@@ -10766,13 +11096,17 @@ function renderWbTab(tab) {
         const byCodeSt = focusedAlarmCode
             ? R.gates.find(g => g.faultCode === focusedAlarmCode || g.rel.repeatCode === focusedAlarmCode || g.rel.prof.codes.includes(focusedAlarmCode))
             : null;
-        const rcaSt = byCodeSt
+        const linkedSt = focusedRcaRoom != null && inspectCell === focusedRcaRoom
+            ? R.gates.find(g => g.rm.n === focusedRcaRoom) : null;
+        const rcaSt = linkedSt || byCodeSt
             || ((focusSt && (focusSt.down || focusSt.degraded || focusSt.rel.isRepeat))
                 ? focusSt
                 : (R.repeatStations[0] || focusSt || R.gates[0]));
         if (rcaSt && rcaSt.rel) {
             const rr = rcaSt.rel;
-            const code = (focusedAlarmCode && ALARM_BY_CODE[focusedAlarmCode])
+            const code = linkedSt && linkedCellRcaCode
+                ? linkedCellRcaCode
+                : (focusedAlarmCode && ALARM_BY_CODE[focusedAlarmCode])
                 ? focusedAlarmCode
                 : (rcaSt.down ? rcaSt.faultCode : rr.repeatCode);
             const alObj = ALARM_BY_CODE[code] || ALARM_PLAYBOOK[0];
@@ -11142,7 +11476,7 @@ function renderAuditTable() {
         return;
     }
     body.innerHTML = auditLog.slice(0, 12).map(r =>
-        '<tr class="is-click" data-room="' + r.roomN + '">'
+        '<tr class="is-click" data-room="' + r.roomN + '" data-audit-id="' + escHtml(r.id) + '">'
         + '<td>' + escHtml(r.when) + '</td>'
         + '<td><strong>' + escHtml(r.who) + '</strong></td>'
         + '<td><strong>' + escHtml(r.stn) + '</strong></td>'
@@ -11535,6 +11869,7 @@ el('workbench').addEventListener('click', e => {
         const code = alarmEl.dataset.alarmCode;
         const roomN = parseInt(alarmEl.dataset.room, 10);
         if (Number.isFinite(roomN)) inspectCell = roomN;
+        focusedRcaRoom = null;
         if (code && ALARM_BY_CODE[code]) focusedAlarmCode = code;
         wbDirty.rca = true;
         switchWbTab('rca');
@@ -11642,6 +11977,7 @@ if (el('focusRibbon')) {
         if (btn.dataset.frAlarm) {
             const rn = btn.dataset.frRoom ? +btn.dataset.frRoom : null;
             if (Number.isFinite(rn)) inspectCell = rn;
+            focusedRcaRoom = null;
             if (ALARM_BY_CODE[btn.dataset.frAlarm]) focusedAlarmCode = btn.dataset.frAlarm;
             wbDirty.rca = true;
             switchWbTab('rca');
@@ -11730,6 +12066,7 @@ if (el('shiftRibbon')) {
         if (!btn) return;
         const roomN = parseInt(btn.dataset.room, 10);
         if (Number.isFinite(roomN)) inspectCell = roomN;
+        focusedRcaRoom = null;
         if (btn.dataset.code && ALARM_BY_CODE[btn.dataset.code]) focusedAlarmCode = btn.dataset.code;
         wbDirty.rca = true;
         switchWbTab('rca');

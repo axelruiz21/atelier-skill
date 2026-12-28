@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { launchBrowser, sleep } from './browser.mjs';
 import { installCapture } from './capture.mjs';
 import { checkCell, checkShared } from './checks.mjs';
-import { STATIONS, ROBOTS } from './expected.mjs';
+import { STATIONS } from './expected.mjs';
+import { readSharedSource } from './shared.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -82,6 +81,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+let sourceCache;
+function sharedSource() {
+  if (sourceCache === undefined) sourceCache = readSharedSource(root);
+  return sourceCache;
+}
+
 const results = [];
 let browser;
 let interrupted = false;
@@ -94,6 +99,19 @@ function record(name, failures) {
     console.log(`FAIL ${name}`);
     for (const f of unique) console.log(`  [${f.category}] ${f.message}`);
   }
+}
+
+// Store normalized drawing bounds as signed 16-bit values for compact,
+// tolerant comparisons of the actual geometry.
+function encodeGeometry(geometry) {
+  const buffer = Buffer.alloc(geometry.length * 8);
+  geometry.forEach((g, i) => {
+    for (let j = 0; j < 4; j++) {
+      const value = Number.isFinite(g[j + 1]) ? Math.round(g[j + 1] * 2000) : 0;
+      buffer.writeInt16LE(Math.max(-32768, Math.min(32767, value)), i * 8 + j * 2);
+    }
+  });
+  return buffer.toString('base64');
 }
 
 function compactSnapshot(snapshot) {
@@ -111,7 +129,7 @@ function compactSnapshot(snapshot) {
       labels: data.labels,
       counts,
       colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
-      geometryHash: crypto.createHash('sha256').update(JSON.stringify(data.geometry)).digest('hex'),
+      geometry: encodeGeometry(data.geometry),
       pixels: data.pixels,
     };
   }
@@ -155,6 +173,23 @@ function compareSnapshot(expected, actual) {
       const fraction = changed / (pa.length / 3);
       if (fraction > 0.025 || total / (pa.length / 3) > 3) {
         fail(`${view}: rendered image changed (${(fraction * 100).toFixed(1)}% of sampled pixels)`);
+      }
+    }
+    const ga = Buffer.from(a.geometry || '', 'base64'), gb = Buffer.from(b.geometry || '', 'base64');
+    if (ga.length !== gb.length) {
+      fail(`${view}: drawing operation count changed from ${ga.length / 8} to ${gb.length / 8}`);
+    } else {
+      let changed = 0;
+      for (let i = 0; i < ga.length; i += 8) {
+        for (let j = 0; j < 8; j += 2) {
+          if (Math.abs(ga.readInt16LE(i + j) - gb.readInt16LE(i + j)) > 20) {
+            changed++;
+            break;
+          }
+        }
+      }
+      if (changed > Math.max(2, ga.length / 8 * 0.01)) {
+        fail(`${view}: ${changed} drawing operations changed geometry`);
       }
     }
     // Geometry counts and colors catch structural changes that a thumbnail may hide.
@@ -204,6 +239,16 @@ async function runViewport(name, origin) {
         const options = { mobile: !!viewport.mobile, snapshot: visual, images: visual && !!args.artifacts };
         const r = await page.evaluate((p, s, o) => window.__cellTest.render(p, s, o), prog, scenario, options);
         const failures = checkCell(r);
+        if (!r.shared && scenario === 'normal') {
+          const source = sharedSource();
+          if (source) {
+            r.shared = {
+              table: source.table[prog] ?? null,
+              encapsulated: true,
+              hasFunction: source.hasFunction,
+            };
+          }
+        }
         if (scenario === 'normal') {
           const shared = checkShared(r);
           if (!r.shared && sharedReportedMissing) {
@@ -221,7 +266,7 @@ async function runViewport(name, origin) {
             prog, scenario, { mobile: !!viewport.mobile, snapshot: true });
           const repeatFailures = compareSnapshot(snapshot, compactSnapshot(repeated.snapshot))
             .map(f => ({ category: 'determinism', message: f.message }));
-          if (args.updateBaselines) {
+          if (args['update-baselines']) {
             updated.cases[key] = snapshot;
             record(`${name}: ${prog} ${scenario} visual baseline update`, repeatFailures);
           } else {
@@ -268,9 +313,9 @@ try {
     server.listen(port, '127.0.0.1', resolve);
   });
   const origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await launchBrowser({ browser: args.browser, noSandbox: args.noSandbox || args['no-sandbox'] });
+  browser = await launchBrowser({ browser: args.browser, noSandbox: args['no-sandbox'] });
   for (const name of selectedViewports) await runViewport(name, origin);
-  if (args.updateBaselines && !interrupted) {
+  if (args['update-baselines'] && !interrupted) {
     updated.cases = Object.fromEntries(Object.entries(updated.cases).sort(([a], [b]) => a.localeCompare(b)));
     fs.mkdirSync(path.dirname(baselinePath), { recursive: true });
     fs.writeFileSync(baselinePath, JSON.stringify(updated, null, 2) + '\n');

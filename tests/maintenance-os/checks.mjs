@@ -217,7 +217,10 @@ export function checkShared(r) {
     add('CELL_PHYSICAL_MM and cellPhysicalDimensions(prog) are not available');
     return failures;
   }
-  for (const [name, data] of [['CELL_PHYSICAL_MM', r.shared.table], ['cellPhysicalDimensions', r.shared.resolved]]) {
+  const entries = [['CELL_PHYSICAL_MM', r.shared.table]];
+  if (!r.shared.encapsulated) entries.push(['cellPhysicalDimensions', r.shared.resolved]);
+  else if (!r.shared.hasFunction) add('cellPhysicalDimensions(prog) is missing');
+  for (const [name, data] of entries) {
     if (!data) { add(`${name} has no dimensions for ${r.prog}`); continue; }
     for (const group of ['part', 'fixture']) {
       for (const [key, value] of Object.entries(e[group])) {

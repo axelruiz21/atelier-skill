@@ -1,0 +1,39 @@
+name: Maintenance OS 2D cells
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cell-drawings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation
+
+      - name: Run 2D cell tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tests/maintenance-os/run.mjs --report test-results/report.json --artifacts test-results/images
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-os-2d-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

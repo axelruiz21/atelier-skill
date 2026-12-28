@@ -9418,7 +9418,7 @@ function cellMaintenanceInfo(st) {
     const mode = m ? m.mode : '';
     let code = st.faultCode || '';
     const cbm = r && r.cbmTrigger;
-    if (st.down || mode === 'down') {
+    if (st.down || (!r && mode === 'down')) {
         info.state = 'fault';
         info.status = 'FAULT';
     } else if (mode === 'andon') {

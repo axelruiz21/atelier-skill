@@ -64,6 +64,30 @@ front-end request — no need to invoke it by name.
 | `examples/` | Unedited benchmark outputs built under the skill. |
 | `works/maintenance-os.html` | Maintenance OS — seeded duty-cycle instrument. |
 | `works/maintenance-os.md` | Concept note for Duty Cycle. |
+| `src/maintenance-os/` | Source fragments for Maintenance OS. |
+| `scripts/build-maintenance-os.py` | Builds the single-file Maintenance OS app. |
+
+## Building Maintenance OS
+
+Edit the source fragments in `src/maintenance-os/`. The template `index.html` lists
+the fragments in assembly order through `/* @include ... */` directives. The build
+concatenates them verbatim: classic script fragments share their original scope,
+and the 3D renderer remains a separate module script. Add new fragments by adding
+an include directive at the desired position.
+
+Python 3 is the only requirement:
+
+```sh
+python3 scripts/build-maintenance-os.py          # rebuild works/maintenance-os.html
+python3 scripts/build-maintenance-os.py --check  # fail if the HTML is out of date
+python3 scripts/build-maintenance-os.py --refresh [path/to/edited.html]
+```
+
+Commit the rebuilt HTML along with source changes so the app can still be served
+as a static file. `--refresh` imports changes made directly to the HTML into the
+source fragments, preserving the fragment boundaries. Without a path, it reads
+`works/maintenance-os.html`. The build refuses to overwrite direct HTML edits;
+`--force` overrides this protection when building or refreshing.
 
 ---
 

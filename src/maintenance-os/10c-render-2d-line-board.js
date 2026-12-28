@@ -637,11 +637,12 @@ function drawProcessTitleBlock(x, y, geom, gates, pull) {
     });
     ctx.stroke();
 
+    drawHartwellMark(ctx, x + 10, y + 9, 28);
     ctx.textAlign = 'left';
     ctx.fillStyle = PAL.ink;
-    ctx.font = '600 18px ' + SANS;
-    ctx.letterSpacing = '5px';
-    ctx.fillText('PROCESS LINE', x + 14, y + 30);
+    ctx.font = '600 16px ' + SANS;
+    ctx.letterSpacing = '3px';
+    ctx.fillText('PROCESS LINE', x + 46, y + 29);
     ctx.letterSpacing = '0px';
 
     const first = gates[0], last = gates[gates.length - 1];

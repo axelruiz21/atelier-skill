@@ -99,3 +99,40 @@ const PAL = {
     mist:        'rgba(142, 152, 162, 0.26)',
 };
 
+/* Hartwell Assembly Plant mark: a stamped nameplate with a cut corner,
+   an H bay frame, and one ochre datum at the crossing. */
+function drawHartwellMark(g, x, y, size) {
+    const s = size / 32;
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    g.fillStyle = '#181b1f';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(25.5, 0);
+    g.lineTo(32, 6.5);
+    g.lineTo(32, 32);
+    g.lineTo(0, 32);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fcfbf8';
+    g.beginPath();
+    g.moveTo(6.2, 25.4);
+    g.lineTo(6.2, 6.6);
+    g.lineTo(10, 6.6);
+    g.lineTo(10, 14.2);
+    g.lineTo(22, 14.2);
+    g.lineTo(22, 6.6);
+    g.lineTo(25.8, 6.6);
+    g.lineTo(25.8, 25.4);
+    g.lineTo(22, 25.4);
+    g.lineTo(22, 17.6);
+    g.lineTo(10, 17.6);
+    g.lineTo(10, 25.4);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#cba752';
+    g.fillRect(14.3, 13.15, 3.4, 3.4);
+    g.restore();
+}
+

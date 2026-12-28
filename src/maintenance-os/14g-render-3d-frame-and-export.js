@@ -141,9 +141,10 @@
             g.fillStyle = '#181c21';
             g.fillRect(0, 0, 512, 128);
             g.strokeStyle = '#48525e'; g.lineWidth = 4; g.strokeRect(4, 4, 504, 120);
+            drawHartwellMark(g, 16, 12, 28);
             g.fillStyle = '#d4ad4e';
-            g.font = '700 22px "Space Mono", monospace';
-            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 22, 36);
+            g.font = '700 20px "Space Mono", monospace';
+            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 52, 34);
             const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
             const anyFlt = gates.some(s => s.down);
             g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
@@ -1158,9 +1159,10 @@
         octx.strokeStyle = '#181b1f';
         octx.lineWidth = 1.5;
         octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
+        drawHartwellMark(octx, 16, EH - 42, 28);
         octx.fillStyle = '#181b1f';
         octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
-        octx.fillText('MAINTENANCE OS  ·  HARTWELL LINE 04  ·  3D AUTOMATION LINE', 36, EH - 21);
+        octx.fillText('HARTWELL ASSEMBLY PLANT  ·  LINE 04  ·  3D AUTOMATION LINE', 52, EH - 21);
         octx.fillStyle = '#525860';
         octx.font = '500 15px "Space Mono", monospace';
         octx.textAlign = 'right';

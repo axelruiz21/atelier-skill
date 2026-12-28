@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maintenance OS — Hartwell Assembly Plant · Line 04</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181b1f'/%3E%3Cpath d='M7 25h18v2H7zm4-3 3-11 7-4 3 3-6 5-3 7z' fill='%23cba752'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0h25.5L32 6.5V32H0z' fill='%23181b1f'/%3E%3Cpath d='M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z' fill='%23fcfbf8'/%3E%3Crect x='14.3' y='13.15' width='3.4' height='3.4' fill='%23cba752'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -112,7 +112,12 @@
         padding: 18px 28px;
         border-bottom: 1px solid var(--line-strong);
     }
-    .topbar .brand { font-size: 13px; font-weight: 700; letter-spacing: 0.34em; text-transform: uppercase; }
+    .topbar .brand { display: flex; align-items: center; gap: 10px; }
+    .plant-mark { width: 28px; height: 28px; flex: none; display: block; }
+    .plant-mark-sm { width: 16px; height: 16px; }
+    .brand-copy { display: flex; flex-direction: column; gap: 2px; }
+    .brand-name { font-size: 13px; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; line-height: 1; }
+    .brand-sub { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); line-height: 1; }
     .topbar .meta  { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .legend-btn {
         appearance: none; background: var(--paper); border: 1px solid var(--line-strong);
@@ -474,7 +479,7 @@
         display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
     }
     .placard-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
-    .placard-title { font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+    .placard-title { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
     .placard-line  { font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em; color: var(--mute); }
     .placard-line .accent { color: var(--run); }
     .placard-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
@@ -952,7 +957,9 @@
 
     @media (max-width: 720px) {
         .topbar { padding: 12px 14px; gap: 6px 12px; }
-        .topbar .brand { font-size: 12px; letter-spacing: 0.24em; }
+        .plant-mark { width: 24px; height: 24px; }
+        .brand-name { font-size: 12px; letter-spacing: 0.2em; }
+        .brand-sub { font-size: 8px; letter-spacing: 0.08em; }
         .topbar .meta { font-size: 9.5px; letter-spacing: 0.08em; }
         .stage { padding: 14px 12px 24px; gap: 12px; }
         .gauge { padding: 10px 10px 12px; }
@@ -1003,7 +1010,17 @@
 <a class="skip-link" href="#workbench">Skip to Reliability Workbench</a>
 
 <header class="topbar">
-    <div class="brand">Maintenance OS</div>
+    <div class="brand">
+        <svg class="plant-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <path d="M0 0h25.5L32 6.5V32H0z" fill="#181b1f"/>
+            <path d="M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z" fill="#fcfbf8"/>
+            <rect x="14.3" y="13.15" width="3.4" height="3.4" fill="#cba752"/>
+        </svg>
+        <span class="brand-copy">
+            <span class="brand-name">Hartwell</span>
+            <span class="brand-sub">Assembly Plant · Maintenance OS</span>
+        </span>
+    </div>
     <div class="meta">
         <span id="topMeta">Fanuc · Siemens S7 / RFID · SEW · Atlas Copco · Sample Data</span>
         <button type="button" class="legend-btn" id="legendBtn" aria-expanded="false" aria-controls="legendDrawer">Legend · ?</button>
@@ -1197,7 +1214,14 @@
             </section>
             <div class="placard">
                 <div class="placard-left">
-                    <div class="placard-title">Hartwell Assembly Plant · Line 04</div>
+                    <div class="placard-title">
+                        <svg class="plant-mark plant-mark-sm" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                            <path d="M0 0h25.5L32 6.5V32H0z" fill="#181b1f"/>
+                            <path d="M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z" fill="#fcfbf8"/>
+                            <rect x="14.3" y="13.15" width="3.4" height="3.4" fill="#cba752"/>
+                        </svg>
+                        Hartwell Assembly Plant · Line 04
+                    </div>
                     <div class="placard-line" id="placardLine">
                         seed <span class="accent" id="placardSeed">4271</span>
                         · <span id="placardLaw">A 00 · P 00 · Q 00</span>
@@ -1829,6 +1853,43 @@ const PAL = {
     arcGlow:     'rgba(217, 123, 46, 0.24)',
     mist:        'rgba(142, 152, 162, 0.26)',
 };
+
+/* Hartwell Assembly Plant mark: a stamped nameplate with a cut corner,
+   an H bay frame, and one ochre datum at the crossing. */
+function drawHartwellMark(g, x, y, size) {
+    const s = size / 32;
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    g.fillStyle = '#181b1f';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(25.5, 0);
+    g.lineTo(32, 6.5);
+    g.lineTo(32, 32);
+    g.lineTo(0, 32);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fcfbf8';
+    g.beginPath();
+    g.moveTo(6.2, 25.4);
+    g.lineTo(6.2, 6.6);
+    g.lineTo(10, 6.6);
+    g.lineTo(10, 14.2);
+    g.lineTo(22, 14.2);
+    g.lineTo(22, 6.6);
+    g.lineTo(25.8, 6.6);
+    g.lineTo(25.8, 25.4);
+    g.lineTo(22, 25.4);
+    g.lineTo(22, 17.6);
+    g.lineTo(10, 17.6);
+    g.lineTo(10, 25.4);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#cba752';
+    g.fillRect(14.3, 13.15, 3.4, 3.4);
+    g.restore();
+}
 
 const SITES = ['Hartwell Line 04'];
 
@@ -7029,11 +7090,12 @@ function drawProcessTitleBlock(x, y, geom, gates, pull) {
     });
     ctx.stroke();
 
+    drawHartwellMark(ctx, x + 10, y + 9, 28);
     ctx.textAlign = 'left';
     ctx.fillStyle = PAL.ink;
-    ctx.font = '600 18px ' + SANS;
-    ctx.letterSpacing = '5px';
-    ctx.fillText('PROCESS LINE', x + 14, y + 30);
+    ctx.font = '600 16px ' + SANS;
+    ctx.letterSpacing = '3px';
+    ctx.fillText('PROCESS LINE', x + 46, y + 29);
     ctx.letterSpacing = '0px';
 
     const first = gates[0], last = gates[gates.length - 1];
@@ -12327,6 +12389,40 @@ else boot();
 <!-- ================= MODULE 11 · THREE.JS 3D HARTWELL LINE 04 ================= -->
 <script type="module">
 (async function initMaintenance3D() {
+    function drawHartwellMark(g, x, y, size) {
+        const s = size / 32;
+        g.save();
+        g.translate(x, y);
+        g.scale(s, s);
+        g.fillStyle = '#181b1f';
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(25.5, 0);
+        g.lineTo(32, 6.5);
+        g.lineTo(32, 32);
+        g.lineTo(0, 32);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#fcfbf8';
+        g.beginPath();
+        g.moveTo(6.2, 25.4);
+        g.lineTo(6.2, 6.6);
+        g.lineTo(10, 6.6);
+        g.lineTo(10, 14.2);
+        g.lineTo(22, 14.2);
+        g.lineTo(22, 6.6);
+        g.lineTo(25.8, 6.6);
+        g.lineTo(25.8, 25.4);
+        g.lineTo(22, 25.4);
+        g.lineTo(22, 17.6);
+        g.lineTo(10, 17.6);
+        g.lineTo(10, 25.4);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#cba752';
+        g.fillRect(14.3, 13.15, 3.4, 3.4);
+        g.restore();
+    }
     const container = document.getElementById('canvas-container');
     const stage3d = document.getElementById('stage3d');
     const webglCanvas = document.getElementById('webgl3d');
@@ -17727,9 +17823,10 @@ else boot();
             g.fillStyle = '#181c21';
             g.fillRect(0, 0, 512, 128);
             g.strokeStyle = '#48525e'; g.lineWidth = 4; g.strokeRect(4, 4, 504, 120);
+            drawHartwellMark(g, 16, 12, 28);
             g.fillStyle = '#d4ad4e';
-            g.font = '700 22px "Space Mono", monospace';
-            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 22, 36);
+            g.font = '700 20px "Space Mono", monospace';
+            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 52, 34);
             const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
             const anyFlt = gates.some(s => s.down);
             g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
@@ -18744,9 +18841,10 @@ else boot();
         octx.strokeStyle = '#181b1f';
         octx.lineWidth = 1.5;
         octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
+        drawHartwellMark(octx, 16, EH - 42, 28);
         octx.fillStyle = '#181b1f';
         octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
-        octx.fillText('MAINTENANCE OS  ·  HARTWELL LINE 04  ·  3D AUTOMATION LINE', 36, EH - 21);
+        octx.fillText('HARTWELL ASSEMBLY PLANT  ·  LINE 04  ·  3D AUTOMATION LINE', 52, EH - 21);
         octx.fillStyle = '#525860';
         octx.font = '500 15px "Space Mono", monospace';
         octx.textAlign = 'right';

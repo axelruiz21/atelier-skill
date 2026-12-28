@@ -13,7 +13,7 @@
    MODULE 10 · Interactive Console, Keyboard Shortcuts & Event Wiring
    ============================================================================ */
 
-/* ================= MODULE 01 · ATELIER GENERATIVE KIT =================
+/* ================= MODULE 01 · DETERMINISTIC GENERATIVE KIT =================
    Reproducibility contract: composition code never calls Math.random();
    everything flows from one seed. Math.random appears exactly once,
    in the Reroll handler — choosing a new seed is navigation, not drawing. */
@@ -59,7 +59,7 @@ const MONO = '"Space Mono", "Courier New", monospace';
 const INK = '#181b1f';
 const MUTE = '#6b7178';
 
-/* Restrained Atelier industrial palette (60% warm paper/floor, 30% desaturated
+/* Restrained industrial palette (60% warm paper/floor, 30% desaturated
    Fanuc ochre & cool machined slate, 10% sage run / terracotta fault / amber). */
 const PAL = {
     paper:       '#fcfbf8',

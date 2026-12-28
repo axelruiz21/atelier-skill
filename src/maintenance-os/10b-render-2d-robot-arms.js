@@ -326,7 +326,7 @@ function drawStackLight(x, topY, mode, degraded) {
     /* Mid lens: Derate / SMED (ochre amber) */
     ctx.fillStyle = isWarn ? PAL.derate : '#d8d5cd';
     ctx.fillRect(lx, topY - 22, 5, 4);
-    /* Bottom lens: Run (atelier sage) */
+    /* Bottom lens: Run (sage green) */
     ctx.fillStyle = isRun && !isFault ? PAL.run : '#d8d5cd';
     ctx.fillRect(lx, topY - 18, 5, 4);
     ctx.strokeStyle = PAL.ink;

@@ -433,13 +433,13 @@
         g.fillStyle = '#f5f2ea';
         g.font = '700 20px "Space Mono", monospace';
         g.textAlign = 'left';
-        g.fillText('ATELIER LINE 01', 32, 309);
+        g.fillText('HARTWELL LINE 04', 32, 309);
         g.fillStyle = '#1e232a';
         g.font = '600 17px "Space Mono", monospace';
         g.fillText('TYPE: IND-ROBOT', 32, 356);
         g.fillText('STD : ISO 9409-1', 32, 386);
         g.fillText('CTRL: R-30iB', 32, 416);
-        g.fillText('S/N : AL01-2026', 32, 446);
+        g.fillText('S/N : HW04-2026', 32, 446);
         /* Corner rivets */
         [[30,290],[226,290],[30,474],[226,474]].forEach(([rx,ry]) => {
             g.fillStyle = '#7e8894'; g.beginPath(); g.arc(rx, ry, 5, 0, Math.PI * 2); g.fill();

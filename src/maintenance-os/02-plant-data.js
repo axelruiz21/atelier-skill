@@ -1,8 +1,4 @@
-const SITES = [
-    'Atelier Line 01', 'River Line', 'Atlas Works', 'Ordinal Plant',
-    'Kiln Annex', 'South Dock', 'Range Two', 'Stack West',
-    'Annex Four', 'Court Line', 'Vault Works', 'Lantern Bay',
-];
+const SITES = ['Hartwell Line 04'];
 
 /* id, criticality, affinity [air, power, coolant, safety]
    Criticality is line-stop weight: a robot, a welder, a laser, or the

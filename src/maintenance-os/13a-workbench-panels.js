@@ -779,7 +779,7 @@ function renderHandoverPane(R) {
     const openWo = view ? view.duty.orders.filter(o => o.state === 'OPEN' && !completedWOs.has(o.key)).length : 0;
 
     el('hoTitle').textContent = 'Shift 1 → Shift 2 Reliability Handover · Day ' + pad(params.day, 3);
-    el('hoMeta').textContent = 'Fanuc Line 04 · Seed ' + params.seed + ' · ' + (ad.isSample ? 'SAMPLE PLANT DATA' : ('LIVE ' + ad.protocol)) + ' · Outgoing: ' + currentOperator();
+    el('hoMeta').textContent = 'Hartwell Assembly Plant · Line 04 · Seed ' + params.seed + ' · ' + (ad.isSample ? 'SAMPLE PLANT DATA' : ('LIVE ' + ad.protocol)) + ' · Outgoing: ' + currentOperator();
 
     el('hoSummary').innerHTML =
         '<div class="kpi-mini"><div class="k">Shift OEE</div><div class="v">' + Math.round(mtr.oee * 100) + '%</div></div>'
@@ -838,7 +838,7 @@ function buildHandoverPayload() {
 function buildHandoverMarkdown() {
     const p = buildHandoverPayload();
     const lines = [
-        '# Fanuc Line 04 — Shift 1 → Shift 2 Handover (' + p.dataSource + ')',
+        '# Hartwell Assembly Plant · Line 04 — Shift 1 → Shift 2 Handover (' + p.dataSource + ')',
         '- **Day**: D' + pad(p.plant.day, 3) + ' · **Seed**: ' + p.plant.seed + ' · **Outgoing**: ' + p.outgoingLead + ' · **Incoming**: ' + p.incomingLead,
         '- **KPIs**: OEE **' + p.plant.oeePct + '%** (A ' + p.plant.availabilityPct + '% / P ' + p.plant.performancePct + '% / Q ' + p.plant.qualityPct + '%) · FPY **' + p.plant.fpyPct + '%** · MTBF **' + p.plant.lineMtbfHrs + 'h** · PM **' + p.plant.pmCompliancePct + '%**',
         '',

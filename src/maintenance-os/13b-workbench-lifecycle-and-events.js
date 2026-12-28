@@ -847,7 +847,7 @@ window.addEventListener('resize', () => {
     resizeTimer = setTimeout(() => { syncCanvasSize(false); }, 120);
 });
 
-/* Bridge for MODULE 11 (Three.js 3D Atelier Line 01 ES Module) */
+/* Bridge for MODULE 11 (Three.js 3D Hartwell Line 04 ES Module) */
 window.__maintBridge = {
     getLineState: () => lineState,
     getRelModel: () => reliabilityModel,

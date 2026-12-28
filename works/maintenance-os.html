@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maintenance OS — Fanuc Line 04 Reliability</title>
+<title>Maintenance OS — Hartwell Assembly Plant · Line 04</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181b1f'/%3E%3Cpath d='M7 25h18v2H7zm4-3 3-11 7-4 3 3-6 5-3 7z' fill='%23cba752'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,7 +80,7 @@
     Jidoka Andon · Yamazumi balance · Little's law · Factory Physics W0 ·
     6-DOF Pieper inverse kinematics & dynamics · OEE.
 
-    Axel Ruiz Design — studio canon (atelier), 2026.
+    Axel Ruiz Design — studio design standard, 2026.
 -->
 <style>
     :root {
@@ -1048,7 +1048,7 @@
     <main class="stage">
         <div id="canvas-container">
             <div class="mode2d-bar" id="mode2dBar">
-                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Atelier Line 01</button>
+                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Hartwell Line 04</button>
             </div>
             <div class="view-bar" id="viewBar">
                 <div class="hud3d-grp" role="toolbar" aria-label="3D view and camera presets">
@@ -1197,7 +1197,7 @@
             </section>
             <div class="placard">
                 <div class="placard-left">
-                    <div class="placard-title">Fanuc Line 04 · Reliability</div>
+                    <div class="placard-title">Hartwell Assembly Plant · Line 04</div>
                     <div class="placard-line" id="placardLine">
                         seed <span class="accent" id="placardSeed">4271</span>
                         · <span id="placardLaw">A 00 · P 00 · Q 00</span>
@@ -1511,7 +1511,7 @@
                     <div class="ho-head">
                         <div>
                             <div class="drill-title" id="hoTitle">Shift 1 → Shift 2 Reliability Handover Report</div>
-                            <div class="oem-sub" id="hoMeta">Fanuc Line 04 · Sample Plant Data</div>
+                            <div class="oem-sub" id="hoMeta">Hartwell Assembly Plant · Line 04 · Sample Plant Data</div>
                         </div>
                         <div class="ho-actions">
                             <button type="button" class="mini-btn" id="hoCopyMdBtn">Copy Markdown</button>
@@ -1744,7 +1744,7 @@
    MODULE 10 · Interactive Console, Keyboard Shortcuts & Event Wiring
    ============================================================================ */
 
-/* ================= MODULE 01 · ATELIER GENERATIVE KIT =================
+/* ================= MODULE 01 · DETERMINISTIC GENERATIVE KIT =================
    Reproducibility contract: composition code never calls Math.random();
    everything flows from one seed. Math.random appears exactly once,
    in the Reroll handler — choosing a new seed is navigation, not drawing. */
@@ -1790,7 +1790,7 @@ const MONO = '"Space Mono", "Courier New", monospace';
 const INK = '#181b1f';
 const MUTE = '#6b7178';
 
-/* Restrained Atelier industrial palette (60% warm paper/floor, 30% desaturated
+/* Restrained industrial palette (60% warm paper/floor, 30% desaturated
    Fanuc ochre & cool machined slate, 10% sage run / terracotta fault / amber). */
 const PAL = {
     paper:       '#fcfbf8',
@@ -1830,11 +1830,7 @@ const PAL = {
     mist:        'rgba(142, 152, 162, 0.26)',
 };
 
-const SITES = [
-    'Atelier Line 01', 'River Line', 'Atlas Works', 'Ordinal Plant',
-    'Kiln Annex', 'South Dock', 'Range Two', 'Stack West',
-    'Annex Four', 'Court Line', 'Vault Works', 'Lantern Bay',
-];
+const SITES = ['Hartwell Line 04'];
 
 /* id, criticality, affinity [air, power, coolant, safety]
    Criticality is line-stop weight: a robot, a welder, a laser, or the
@@ -5743,7 +5739,7 @@ function drawStackLight(x, topY, mode, degraded) {
     /* Mid lens: Derate / SMED (ochre amber) */
     ctx.fillStyle = isWarn ? PAL.derate : '#d8d5cd';
     ctx.fillRect(lx, topY - 22, 5, 4);
-    /* Bottom lens: Run (atelier sage) */
+    /* Bottom lens: Run (sage green) */
     ctx.fillStyle = isRun && !isFault ? PAL.run : '#d8d5cd';
     ctx.fillRect(lx, topY - 18, 5, 4);
     ctx.strokeStyle = PAL.ink;
@@ -11362,7 +11358,7 @@ function renderHandoverPane(R) {
     const openWo = view ? view.duty.orders.filter(o => o.state === 'OPEN' && !completedWOs.has(o.key)).length : 0;
 
     el('hoTitle').textContent = 'Shift 1 → Shift 2 Reliability Handover · Day ' + pad(params.day, 3);
-    el('hoMeta').textContent = 'Fanuc Line 04 · Seed ' + params.seed + ' · ' + (ad.isSample ? 'SAMPLE PLANT DATA' : ('LIVE ' + ad.protocol)) + ' · Outgoing: ' + currentOperator();
+    el('hoMeta').textContent = 'Hartwell Assembly Plant · Line 04 · Seed ' + params.seed + ' · ' + (ad.isSample ? 'SAMPLE PLANT DATA' : ('LIVE ' + ad.protocol)) + ' · Outgoing: ' + currentOperator();
 
     el('hoSummary').innerHTML =
         '<div class="kpi-mini"><div class="k">Shift OEE</div><div class="v">' + Math.round(mtr.oee * 100) + '%</div></div>'
@@ -11421,7 +11417,7 @@ function buildHandoverPayload() {
 function buildHandoverMarkdown() {
     const p = buildHandoverPayload();
     const lines = [
-        '# Fanuc Line 04 — Shift 1 → Shift 2 Handover (' + p.dataSource + ')',
+        '# Hartwell Assembly Plant · Line 04 — Shift 1 → Shift 2 Handover (' + p.dataSource + ')',
         '- **Day**: D' + pad(p.plant.day, 3) + ' · **Seed**: ' + p.plant.seed + ' · **Outgoing**: ' + p.outgoingLead + ' · **Incoming**: ' + p.incomingLead,
         '- **KPIs**: OEE **' + p.plant.oeePct + '%** (A ' + p.plant.availabilityPct + '% / P ' + p.plant.performancePct + '% / Q ' + p.plant.qualityPct + '%) · FPY **' + p.plant.fpyPct + '%** · MTBF **' + p.plant.lineMtbfHrs + 'h** · PM **' + p.plant.pmCompliancePct + '%**',
         '',
@@ -12286,7 +12282,7 @@ window.addEventListener('resize', () => {
     resizeTimer = setTimeout(() => { syncCanvasSize(false); }, 120);
 });
 
-/* Bridge for MODULE 11 (Three.js 3D Atelier Line 01 ES Module) */
+/* Bridge for MODULE 11 (Three.js 3D Hartwell Line 04 ES Module) */
 window.__maintBridge = {
     getLineState: () => lineState,
     getRelModel: () => reliabilityModel,
@@ -12328,7 +12324,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 else boot();
 </script>
 
-<!-- ================= MODULE 11 · THREE.JS 3D ATELIER LINE 01 ================= -->
+<!-- ================= MODULE 11 · THREE.JS 3D HARTWELL LINE 04 ================= -->
 <script type="module">
 (async function initMaintenance3D() {
     const container = document.getElementById('canvas-container');
@@ -12765,13 +12761,13 @@ else boot();
         g.fillStyle = '#f5f2ea';
         g.font = '700 20px "Space Mono", monospace';
         g.textAlign = 'left';
-        g.fillText('ATELIER LINE 01', 32, 309);
+        g.fillText('HARTWELL LINE 04', 32, 309);
         g.fillStyle = '#1e232a';
         g.font = '600 17px "Space Mono", monospace';
         g.fillText('TYPE: IND-ROBOT', 32, 356);
         g.fillText('STD : ISO 9409-1', 32, 386);
         g.fillText('CTRL: R-30iB', 32, 416);
-        g.fillText('S/N : AL01-2026', 32, 446);
+        g.fillText('S/N : HW04-2026', 32, 446);
         /* Corner rivets */
         [[30,290],[226,290],[30,474],[226,474]].forEach(([rx,ry]) => {
             g.fillStyle = '#7e8894'; g.beginPath(); g.arc(rx, ry, 5, 0, Math.PI * 2); g.fill();
@@ -15970,7 +15966,7 @@ else boot();
         return [[cx + 1.08, 1.28, 1.20, 0.86], [cx - 1.16, 1.22, 0.74, 0.52], [cx + 1.28, -0.22, 0.50, 0.42], [cx + 1.08, 1.28, 0.78, 0.52]];
     }
 
-    /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
+    /* ---- Build Full Station-by-Station Future Automation Line (Hartwell Line 04) ---- */
     function stationCellSpec(prog, idx) {
         if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null,            tag: '7-AXIS RTU · VACUUM INFEED' };
         if (prog === 'ASRS')  return { toolA: 'vacuumSpider', toolB: 'jawGripper', rtu: null,       atc: true,  dual: null,            turntable: true, tag: 'ASRS · 180° TURNTABLE · ATC' };
@@ -17733,7 +17729,7 @@ else boot();
             g.strokeStyle = '#48525e'; g.lineWidth = 4; g.strokeRect(4, 4, 504, 120);
             g.fillStyle = '#d4ad4e';
             g.font = '700 22px "Space Mono", monospace';
-            g.fillText('ATELIER LINE 01  ·  SAMPLE PLANT DATA', 22, 36);
+            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 22, 36);
             const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
             const anyFlt = gates.some(s => s.down);
             g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
@@ -18742,7 +18738,7 @@ else boot();
         const octx = out.getContext('2d');
         octx.drawImage(webglCanvas, 0, 0, EW, EH);
 
-        /* Subtle Atelier architectural title block band along bottom */
+        /* Subtle architectural title block band along bottom */
         octx.fillStyle = 'rgba(252,251,248,0.92)';
         octx.fillRect(0, EH - 54, EW, 54);
         octx.strokeStyle = '#181b1f';
@@ -18750,7 +18746,7 @@ else boot();
         octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
         octx.fillStyle = '#181b1f';
         octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
-        octx.fillText('MAINTENANCE OS  ·  ATELIER LINE 01  ·  3D AUTOMATION LINE', 36, EH - 21);
+        octx.fillText('MAINTENANCE OS  ·  HARTWELL LINE 04  ·  3D AUTOMATION LINE', 36, EH - 21);
         octx.fillStyle = '#525860';
         octx.font = '500 15px "Space Mono", monospace';
         octx.textAlign = 'right';
@@ -18797,7 +18793,7 @@ else boot();
         }),
     };
 
-    /* Activate 3D Atelier Line 01 as the default hero view! */
+    /* Activate 3D Hartwell Line 04 as the default hero view! */
     setMode3D(true);
 })();
 </script>

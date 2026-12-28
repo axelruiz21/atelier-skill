@@ -143,7 +143,7 @@
             g.strokeStyle = '#48525e'; g.lineWidth = 4; g.strokeRect(4, 4, 504, 120);
             g.fillStyle = '#d4ad4e';
             g.font = '700 22px "Space Mono", monospace';
-            g.fillText('ATELIER LINE 01  ·  SAMPLE PLANT DATA', 22, 36);
+            g.fillText('HARTWELL LINE 04  ·  SAMPLE PLANT DATA', 22, 36);
             const jph  = Math.round((mtr.takt > 0 ? 3600 / mtr.takt : 244) * (mtr.oee || 0.74));
             const anyFlt = gates.some(s => s.down);
             g.fillStyle = anyFlt ? '#d65242' : '#43a86b';
@@ -1152,7 +1152,7 @@
         const octx = out.getContext('2d');
         octx.drawImage(webglCanvas, 0, 0, EW, EH);
 
-        /* Subtle Atelier architectural title block band along bottom */
+        /* Subtle architectural title block band along bottom */
         octx.fillStyle = 'rgba(252,251,248,0.92)';
         octx.fillRect(0, EH - 54, EW, 54);
         octx.strokeStyle = '#181b1f';
@@ -1160,7 +1160,7 @@
         octx.beginPath(); octx.moveTo(0, EH - 54); octx.lineTo(EW, EH - 54); octx.stroke();
         octx.fillStyle = '#181b1f';
         octx.font = '600 18px "Helvetica Neue", Inter, Arial, sans-serif';
-        octx.fillText('MAINTENANCE OS  ·  ATELIER LINE 01  ·  3D AUTOMATION LINE', 36, EH - 21);
+        octx.fillText('MAINTENANCE OS  ·  HARTWELL LINE 04  ·  3D AUTOMATION LINE', 36, EH - 21);
         octx.fillStyle = '#525860';
         octx.font = '500 15px "Space Mono", monospace';
         octx.textAlign = 'right';
@@ -1207,6 +1207,6 @@
         }),
     };
 
-    /* Activate 3D Atelier Line 01 as the default hero view! */
+    /* Activate 3D Hartwell Line 04 as the default hero view! */
     setMode3D(true);
 })();

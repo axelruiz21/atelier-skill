@@ -1,4 +1,4 @@
-    /* ---- Build Full Station-by-Station Future Automation Line (Atelier Line 01) ---- */
+    /* ---- Build Full Station-by-Station Future Automation Line (Hartwell Line 04) ---- */
     function stationCellSpec(prog, idx) {
         if (prog === 'DOCK')  return { toolA: 'vacuumSpider', toolB: null,         rtu: 'floor',    atc: false, dual: null,            tag: '7-AXIS RTU · VACUUM INFEED' };
         if (prog === 'ASRS')  return { toolA: 'vacuumSpider', toolB: 'jawGripper', rtu: null,       atc: true,  dual: null,            turntable: true, tag: 'ASRS · 180° TURNTABLE · ATC' };

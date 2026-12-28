@@ -93,7 +93,7 @@ under consistent upper-left warm lighting and cool slate shadows:
 floor (`#f3f0e8`) with charcoal drafting ink (`#181b1f`); 30%
 desaturated Fanuc ochre-brass (`#e5ca80` / `#cba752` / `#9a7a33`)
 paired against cool machined gunmetal slate (`#c4cbd1` / `#434c56` /
-`#252b33`); and 10% harmonized status signals — atelier sage
+`#252b33`); and 10% harmonized status signals — sage green
 (`#245938`) for active run, warm ochre-amber (`#b87a24`) for
 derate/SMED, and industrial terracotta (`#a33226`) for fault/Andon.
 Value hierarchy ensures active running arms and faulted cells read
@@ -103,7 +103,7 @@ line or a row in the maintenance register focuses that cell in the
 6-axis orthographic bay (annotated J1–J6 R–Z elevation, X–Y plan,
 and joint telemetry) without altering exported editions.
 
-The hero stage defaults to **Atelier Line 01**, a **true 3D WebGL
+The hero stage defaults to **Hartwell Line 04**, a **true 3D WebGL
 modeled future-factory robotic manufacturing line** (pinned
 `three@0.170.0` ES module in `MODULE 11`, with one-click **2D Board**
 toggle and automatic graceful fallback to the 2D `#sheet` canvas if

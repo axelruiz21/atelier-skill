@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenance OS — Hartwell Assembly Plant · Line 04</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0h25.5L32 6.5V32H0z' fill='%23181b1f'/%3E%3Cpath d='M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z' fill='%23fcfbf8'/%3E%3Crect x='14.3' y='13.15' width='3.4' height='3.4' fill='%23cba752'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,500;0,600;0,700;1,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!--
+    MAINTENANCE OS — LINE BOARD
+    A seeded operating picture of a robotics and manufacturing line
+    under maintenance.
+
+    The line is sequenced, not drawn. One integer seed still grows the
+    plant — a main aisle, cells, a door tree, four services — and then
+    the cells are ordered into a process: dock, kitting, press, weld,
+    robot, assembly, test, pack. Parts travel that sequence as a mixed
+    model (A, B, C) under either CONWIP pull or push, leveled by batch
+    size (Heijunka at 1) with SMED tool changeovers at robotic stations.
+    An order inside the horizon is a forecast and stays on the register.
+    The station stops on the day a safety or power failure is due, while
+    a crew is repairing it, or when Jidoka pulls the Andon on a defect.
+    Air or coolant, due and unattended, derates servo speed and
+    lengthens the cycle.
+
+    Every processing cell runs a 6-axis articulated manipulator solved
+    with closed-form Pieper inverse kinematics (J1 waist, J2 shoulder,
+    J3 elbow, J4–J6 spherical wrist) and gravity/inertial joint torques.
+    The board under the belt is the instrument: rate, takt, WIP against
+    Little's law and critical WIP W0, OEE as A×P×Q, a 6-axis orthographic
+    cell bay (elevation, plan, J1–J6 telemetry), a stacked Yamazumi
+    balance chart (VA / NVA / SMED against takt), and a live flow trace.
+
+    Time is a duty cycle, and a repair is not a new machine. At the
+    opening of the duty year every asset samples a Weibull residual from
+    its own mulberry32 stream: shape belongs to the service, scale
+    shrinks as the plant ages and as utilization rises. When that
+    residual falls, the asset is repaired and returned to service at 72
+    percent of the virtual age it had failed at — Kijima’s Type I
+    imperfect repair — and the next residual is drawn from there. The
+    duty year is that sequence. The day control slides a window of
+    `horizon` days across it; the soonest failure inside the window is
+    the corrective order. A crew of the chosen size takes the highest
+    priority first — criticality of the cell divided by days remaining —
+    and what remains open is the only accent on the sheet. Preventive
+    marks are a second cadence: a seeded phase on each service interval,
+    drawn as quiet crosses, never in the accent.
+
+    The service key is the shift. It does not rebuild the plant; it
+    decides which network, and which orders, are on the table. The crew
+    is then assigned inside that shift. Selection in the register is
+    operator chrome: it inverts a row and does not enter the sheet, so
+    an export is a function of seed and parameters alone.
+
+    The sheet is top-aligned in the stage, a deliberate break from the
+    centered armature, so the placard and the register stay on the
+    first screen with the line. The frame still does not perform.
+    The canvas does. A display clock advances a discrete line: each
+    station holds one part for its process time, with a buffer of two
+    behind it. Demand sets the takt. The slowest live station is the
+    constraint; a due safety or power failure replaces it. Availability
+    is the fraction of the recent window the line was not stopped.
+    Performance is how much of that window the constraint was cycling,
+    times its nameplate divided by its worn cycle. Quality is good pieces over
+    good plus scrap. WIP is counted and checked against departures
+    times sojourn. Export is the line after a fixed warm-up, so the
+    edition is still seed and parameters alone.
+
+    Nothing in the composition touches Math.random(), except the Reroll
+    control, which only chooses the next seed. The sheet is rasterized
+    at 1960×1260 — twice the design size — so a 2px filament is the
+    canon’s 1px rule. Export writes that bitmap; the filename carries
+    the seed.
+
+    Algorithms: mulberry32 · Fisher–Yates shuffle · recursive binary
+    space partition · BFS door tree · Weibull conditional residual ·
+    Kijima Type I · priority dispatch · CONWIP pull · Heijunka & SMED ·
+    Jidoka Andon · Yamazumi balance · Little's law · Factory Physics W0 ·
+    6-DOF Pieper inverse kinematics & dynamics · OEE.
+
+    Axel Ruiz Design — studio design standard, 2026.
+-->
+<style>
+/* @include styles.css */
+</style>
+</head>
+<body>
+<a class="skip-link" href="#workbench">Skip to Reliability Workbench</a>
+
+<header class="topbar">
+    <div class="brand">
+        <svg class="plant-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <path d="M0 0h25.5L32 6.5V32H0z" fill="#181b1f"/>
+            <path d="M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z" fill="#fcfbf8"/>
+            <rect x="14.3" y="13.15" width="3.4" height="3.4" fill="#cba752"/>
+        </svg>
+        <span class="brand-copy">
+            <span class="brand-name">Hartwell</span>
+            <span class="brand-sub">Assembly Plant · Maintenance OS</span>
+        </span>
+    </div>
+    <div class="meta">
+        <span id="topMeta">Fanuc · Siemens S7 / RFID · SEW · Atlas Copco · Sample Data</span>
+        <button type="button" class="legend-btn" id="legendBtn" aria-expanded="false" aria-controls="legendDrawer">Legend · ?</button>
+    </div>
+</header>
+<section class="legend-drawer" id="legendDrawer" aria-label="Plant floor legend and quick-start guide">
+    <div class="legend-grid">
+        <div class="legend-col">
+            <h4>01 · Arm &amp; Stack-Light States</h4>
+            <div class="legend-item"><span class="lg-sw" style="background:#245938"></span>Active Run (Within 14.7s Takt)</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#b87a24"></span>CBM Derate (78% Override) / SMED</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#a33226"></span>Active Fault / Jidoka Andon Stop</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#dedad0"></span>Starved / Idle at HOME</div>
+        </div>
+        <div class="legend-col">
+            <h4>02 · 6-Axis Kinematics &amp; Path</h4>
+            <div class="legend-item"><span class="lg-sw" style="background:#cba752"></span>Solid Ochre: Process Feed Toolpath</div>
+            <div class="legend-item"><span class="lg-sw" style="background:#434c56"></span>Dashed Slate: Rapid Transit Move</div>
+            <div class="legend-item"><span class="lg-sw" style="background:rgba(203,167,82,0.2)"></span>Shaded Arc: R_MIN–R_MAX Envelope</div>
+            <div class="legend-item">DCS Z01–Z09: Shared-Envelope Interlock</div>
+            <div class="legend-item">7-Seg S-Curve: PICK → MOVE → WORK → HOME</div>
+        </div>
+        <div class="legend-col">
+            <h4>03 · Reliability Actions</h4>
+            <div class="legend-item">Click any robot arm on canvas to inspect</div>
+            <div class="legend-item">Drag 30d λ(t) or Shift 1 Timeline to replay</div>
+            <div class="legend-item">03 Maintenance: Acknowledge CBM / PM Done</div>
+            <div class="legend-item">CSV / JSON / 1960×1260 PNG deterministic exports</div>
+        </div>
+        <div class="legend-col">
+            <h4>04 · Keyboard Shortcuts</h4>
+            <div class="legend-item"><span class="kbd">←</span><span class="kbd">→</span> Step Duty Day</div>
+            <div class="legend-item"><span class="kbd">Space</span> Run / Hold Calendar</div>
+            <div class="legend-item"><span class="kbd">1</span>–<span class="kbd">5</span> Switch Workbench Tabs</div>
+            <div class="legend-item"><span class="kbd">?</span> Toggle Legend · <span class="kbd">Esc</span> Close</div>
+        </div>
+    </div>
+</section>
+
+<div class="layout">
+
+    <main class="stage">
+        <div id="canvas-container">
+            <div class="mode2d-bar" id="mode2dBar">
+                <button type="button" class="hud3d-btn is-on" id="switch3dFrom2dBtn" title="Switch to interactive 3D WebGL robot line">3D Hartwell Line 04</button>
+            </div>
+            <div class="view-bar" id="viewBar">
+                <div class="hud3d-grp" role="toolbar" aria-label="3D view and camera presets">
+                    <button type="button" class="hud3d-btn is-on" id="btnMode3d">3D Line</button>
+                    <button type="button" class="hud3d-btn" id="btnMode2d">2D Board</button>
+                    <span class="hud3d-sep"></span>
+                    <button type="button" class="hud3d-btn is-on" data-cam="overview">Overview</button>
+                    <button type="button" class="hud3d-btn" data-cam="iso">Isometric</button>
+                    <button type="button" class="hud3d-btn" data-cam="closeup">Close-Up</button>
+                    <button type="button" class="hud3d-btn" data-cam="top">Plan</button>
+                    <button type="button" class="hud3d-btn" data-cam="walk" title="First-person aisle walkthrough (WASD / drag look)">Walk</button>
+                    <button type="button" class="hud3d-btn" data-cam="cine" title="Cinematic handheld dolly with depth of field">Cinema</button>
+                    <button type="button" class="hud3d-btn" id="btnInspectRobot" aria-pressed="false" title="Hero turntable inspection & OEM spec card">Inspect</button>
+                    <button type="button" class="hud3d-btn" id="btnOrbit3d" aria-pressed="false">Orbit</button>
+                    <button type="button" class="hud3d-btn d-only-btn is-on" id="btnHqFx" aria-pressed="true" title="Desktop HQ: SSAO, subtle emissive bloom & cinematic depth of field">HQ</button>
+                </div>
+                <div class="shift-ctls" role="group" aria-label="Shift playback controls">
+                    <button type="button" class="mini-btn" id="shiftPlayBtn" title="Play or pause 8-hour shift replay">Replay</button>
+                    <button type="button" class="mini-btn" id="shiftSpeedBtn" title="Cycle replay speed">4&times;</button>
+                    <button type="button" class="mini-btn warn" id="shiftNextBtn" title="Jump to next fault or derate incident">Next Incident</button>
+                    <button type="button" class="mini-btn ok" id="shiftLiveBtn" title="Return canvas to live shift state">Live</button>
+                </div>
+            </div>
+            <div id="stage3d" aria-label="Interactive 3D Fanuc robot manufacturing line">
+                <canvas id="webgl3d"></canvas>
+            </div>
+            <div class="view-meta" id="viewMeta">
+                <div id="labels3d" aria-label="Station labels and status chips"></div>
+                <div class="view-meta-row">
+                    <div class="hud3d-hint" id="hud3dHint"><span class="d-only">Drag Orbit · Right-Drag Pan · Scroll Zoom · Click Robot to Inspect</span><span class="m-only">Drag Orbit · Pinch · Tap Robot</span></div>
+                    <div class="hud3d-stat" id="hud3dFocus">ST05 WELD · R-2000iC/210F</div>
+                    <div class="hud3d-stat" id="hud3dStat"><strong>3D WEBGL</strong> · SAMPLE PLANT DATA</div>
+                    <div class="oee-badge" id="oeeBadge">OEE 74%</div>
+                </div>
+            </div>
+            <div class="robot-spec-card" id="robotSpecCard" aria-label="Robot hero inspection spec card">
+                <div class="rsc-head">
+                    <div>
+                        <div class="rsc-eyebrow" id="rscEyebrow">ST05 WELD · HERO INSPECT · TURNTABLE</div>
+                        <div class="rsc-model" id="rscModel">FANUC R-2000iC/210F</div>
+                    </div>
+                    <button type="button" class="rsc-close" id="rscClose">Exit</button>
+                </div>
+                <div class="rsc-grid">
+                    <div class="rsc-kv"><span>Payload</span><strong id="rscPayload">210 kg</strong></div>
+                    <div class="rsc-kv"><span>Reach</span><strong id="rscReach">2,655 mm</strong></div>
+                    <div class="rsc-kv"><span>Axes</span><strong id="rscAxes">6-Axis</strong></div>
+                    <div class="rsc-kv"><span>Repeat</span><strong id="rscRepeat">±0.05 mm</strong></div>
+                    <div class="rsc-kv m-hide"><span>Mass</span><strong id="rscMass">1,090 kg</strong></div>
+                    <div class="rsc-kv m-hide"><span>Flange</span><strong id="rscFlange">ISO-160</strong></div>
+                </div>
+                <div class="rsc-sig" id="rscSig"><b>Signature:</b> J2 gas balancer · cast J2/J3 · rear counterweight · hollow wrist</div>
+                <div class="rsc-joints" id="rscJoints">
+                    <div><i>J1</i><b>0°</b></div><div><i>J2</i><b>0°</b></div><div><i>J3</i><b>0°</b></div>
+                    <div><i>J4</i><b>0°</b></div><div><i>J5</i><b>0°</b></div><div><i>J6</i><b>0°</b></div>
+                </div>
+                <div class="rsc-pills" id="rscPills" role="group" aria-label="Jump to Fanuc robot model">
+                    <button type="button" class="rsc-pill" data-inspect-model="R-2000iC/210F">R-2000iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="M-710iC/50">M-710iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="M-410iC/185">M-410iC</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="P-250iB/15">P-250iB</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="LR Mate 200iD">LR Mate</button>
+                    <button type="button" class="rsc-pill" data-inspect-model="CRX-10iA/L">CRX</button>
+                </div>
+            </div>
+            <section class="cell-maint cell-maint-desktop" id="cellMaintDesktop" aria-label="Selected station maintenance" hidden>
+                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
+                    <div class="cell-maint-body">
+                        <div class="cell-maint-title"></div>
+                        <div class="cell-maint-detail"></div>
+                    </div>
+                    <a class="cell-maint-link" href="#wb-maint"></a>
+                </section>
+            <canvas id="sheet" width="1960" height="1260"></canvas>
+            <div class="board2d-phone" id="board2dPhone" hidden>
+                <nav class="phone-station-index" id="phoneStationIndex" aria-label="Station index"></nav>
+                <div class="line-scroll" id="lineScroll">
+                    <canvas id="sheetLine" width="1960" height="412" aria-label="Process line"></canvas>
+                </div>
+                <div class="phone-stack-wrap">
+                    <canvas id="sheetStack" width="760" height="1400" aria-label="Cell drawings, charts, and joint faces"></canvas>
+                <section class="cell-maint cell-maint-phone" id="cellMaintPhone" aria-label="Selected station maintenance" hidden>
+                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
+                    <div class="cell-maint-body">
+                        <div class="cell-maint-title"></div>
+                        <div class="cell-maint-detail"></div>
+                    </div>
+                    <a class="cell-maint-link" href="#wb-maint"></a>
+                </section>
+                </div>
+            </div>
+        </div>
+        <div class="caption">
+            <div class="board" id="board" aria-label="Line KPI board">
+                <div class="gauge" id="gDownCard">
+                    <div class="gauge-k"><span>OEE</span> A · P · Q</div>
+                    <div class="gauge-n" id="gDown">00%</div>
+                    <div class="gauge-u" id="gBlock">clear</div>
+                    <div class="gauge-track"><i id="gDownBar"></i></div>
+                    <div class="oee-split" aria-label="OEE Availability Performance Quality split">
+                        <div>A <b id="gOeeA">00%</b><span class="subbar"><i id="gOeeABar"></i></span></div>
+                        <div>P <b id="gOeeP">00%</b><span class="subbar"><i id="gOeePBar"></i></span></div>
+                        <div>Q <b id="gOeeQ">00%</b><span class="subbar"><i id="gOeeQBar"></i></span></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gRateCard">
+                    <div class="gauge-k"><span>RATE</span> Throughput</div>
+                    <div class="gauge-n" id="gRate">0.0</div>
+                    <div class="gauge-u" id="gRateUnit">pcs / min</div>
+                    <div class="gauge-track"><i id="gRateBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>LIVE JPH <b id="gJph">000</b></div>
+                        <div>TARGET <b id="gTargetJph">000</b></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gTaktCard">
+                    <div class="gauge-k"><span>PACE</span> Cycle vs. Takt</div>
+                    <div class="gauge-n" id="gTakt">0.0s</div>
+                    <div class="gauge-u" id="gTaktUnit">bottleneck cycle</div>
+                    <div class="gauge-track"><i id="gTaktBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>TAKT <b id="gTaktVal">0.0s</b></div>
+                        <div>BOTTLENECK <b id="gBnId">ST01</b></div>
+                    </div>
+                </div>
+                <div class="gauge" id="gWipCard">
+                    <div class="gauge-k"><span>YIELD</span> FPY · Line WIP</div>
+                    <div class="gauge-n" id="gWip">98.4%</div>
+                    <div class="gauge-u" id="gWipUnit">first pass yield</div>
+                    <div class="gauge-track"><i id="gWipBar"></i></div>
+                    <div class="oee-split" style="grid-template-columns:1fr 1fr">
+                        <div>LINE WIP <b id="gWipVal">00</b></div>
+                        <div>LEAD CT <b id="gCtVal">0s</b></div>
+                    </div>
+                </div>
+            </div>
+            <section class="shift-bar" id="shiftBar" aria-label="8-hour shift timeline and replay scrubber">
+                <div class="shift-top">
+                    <span class="shift-title">Shift 1 Timeline · <span id="shiftClock">14:00 (LIVE)</span></span>
+                </div>
+                <div class="shift-track-wrap" id="shiftTrackWrap" tabindex="0" role="slider" aria-label="Shift 1 replay timeline (minutes from 06:00)" aria-valuemin="0" aria-valuemax="480" aria-valuenow="480"></div>
+                <div class="shift-ribbon" id="shiftRibbon">
+                    <span>Drag timeline or tap Next Incident to replay Shift 1 (06:00–14:00) on the live line.</span>
+                    <span id="shiftSummaryTxt">480 min shift</span>
+                </div>
+            </section>
+            <div class="placard">
+                <div class="placard-left">
+                    <div class="placard-title">
+                        <svg class="plant-mark plant-mark-sm" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                            <path d="M0 0h25.5L32 6.5V32H0z" fill="#181b1f"/>
+                            <path d="M6.2 25.4V6.6h3.8v7.6h12V6.6h3.8v18.8H22V17.6H10v7.8z" fill="#fcfbf8"/>
+                            <rect x="14.3" y="13.15" width="3.4" height="3.4" fill="#cba752"/>
+                        </svg>
+                        Hartwell Assembly Plant · Line 04
+                    </div>
+                    <div class="placard-line" id="placardLine">
+                        seed <span class="accent" id="placardSeed">4271</span>
+                        · <span id="placardLaw">A 00 · P 00 · Q 00</span>
+                        · weibull / kijima
+                        · 1960&times;1260
+                    </div>
+                </div>
+                <div class="placard-right">
+                    <button class="mini-btn" type="button" id="topCsvBtn" title="Download CSV snapshot">CSV</button>
+                    <button class="mini-btn" type="button" id="topJsonBtn" title="Download JSON snapshot">JSON</button>
+                    <span class="sample-tag" id="sampleTag" title="Deterministic realistic plant data seeded for engineering review">Sample Plant Data</span>
+                </div>
+            </div>
+            <div class="export-toast" id="exportToast" role="status" aria-live="polite"></div>
+
+            <section class="workbench" id="workbench" aria-label="Senior Reliability Engineer Workbench">
+                <div class="wb-bar" role="tablist">
+                    <button class="wb-tab is-on" type="button" role="tab" aria-selected="true" data-wb="rel">
+                        <span><i class="ti">01</i>Reliability</span><span class="tc" id="tabRelCnt">MTBF</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="fanuc">
+                        <span><i class="ti">02</i>Fanuc Cell</span><span class="tc" id="tabFanucCnt">ST01</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="maint">
+                        <span><i class="ti">03</i>Maintenance</span><span class="tc" id="tabMaintCnt">PM 00%</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="rca">
+                        <span><i class="ti">04</i>RCA · FMEA</span><span class="tc" id="tabRcaCnt">RPN</span>
+                    </button>
+                    <button class="wb-tab" type="button" role="tab" aria-selected="false" data-wb="handover">
+                        <span><i class="ti">05</i>Handover</span><span class="tc" id="tabHoCnt">S1→S2</span>
+                    </button>
+                </div>
+                <div class="focus-ribbon" id="focusRibbon" aria-live="polite"></div>
+
+                <!-- 01 RELIABILITY -->
+                <div class="wb-pane is-on" id="wb-rel" role="tabpanel">
+                    <div class="kpi-mini-strip" id="relSummary"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">Station Reliability &amp; Cycle vs. Takt</span>
+                            <span class="s" id="relStationSub">Click station to inspect 6-axis cell · <span class="swipe-hint">Swipe → MTBF/MTTR · </span>Sample data</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl rtbl-wide">
+                                <thead>
+                                    <tr>
+                                        <th>Station / OEM Stack</th>
+                                        <th>State / Code</th>
+                                        <th class="num">Cycle / Takt</th>
+                                        <th class="num">MTBF</th>
+                                        <th class="num">MTTR</th>
+                                        <th class="num">MTTF</th>
+                                        <th>Pattern</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="relMatrixBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-grid2 wb-block-sep">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Weibull / Bathtub Hazard h(t)</span>
+                                <span class="s">β regimes · live virtual ages</span>
+                            </div>
+                            <div class="svg-box" id="weibullBox"></div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Failure-Rate Trend λ(t)</span>
+                                <span class="s">Drag or touch to scrub 30d spikes</span>
+                            </div>
+                            <div class="svg-box" id="lambdaBox"></div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Top Downtime Pareto by Fault Code</span>
+                            <span class="s" id="paretoSub">Cumulative loss · repeat-fault flagged</span>
+                        </div>
+                        <div id="paretoList"></div>
+                    </div>
+                </div>
+
+                <!-- 02 FANUC CELL DIAGNOSTICS -->
+                <div class="wb-pane" id="wb-fanuc" role="tabpanel">
+                    <div class="stn-strip" id="stnStrip" aria-label="Select robot station"></div>
+                    <div class="wb-h">
+                        <span class="t" id="fanucTitle">Fanuc R-30iB Plus · Per-Axis Health &amp; PM Intervals</span>
+                        <span class="s" id="fanucSub">Click any station pill or canvas arm to inspect</span>
+                    </div>
+                    <div class="sim-ctl" id="simCtl"></div>
+                    <div class="fanuc-hero" id="fanucHero"></div>
+                    <div class="oem-strip" id="oemStrip" aria-label="Companion OEM live telemetry"></div>
+                    <div class="dh-strip" id="dhSpecStrip" aria-label="Fanuc DH kinematic chain and wrist coupling parameters"></div>
+                    <div class="motion-card" id="motionCard" aria-label="Fanuc trapezoidal S-curve motion profile"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">J1–J6 Reducer &amp; Servo Telemetry</span>
+                            <span class="s">Live torque · current · vel (°/s) · soft-limit margin · temp · SRVO-050</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Axis</th>
+                                        <th>Reducer</th>
+                                        <th class="num">Torque %</th>
+                                        <th class="num">Current</th>
+                                        <th class="num">Vel (°/s)</th>
+                                        <th class="num">Limit Margin</th>
+                                        <th class="num">Temp</th>
+                                        <th class="num">Collisions</th>
+                                        <th>Health</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="axisBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Fanuc &amp; Plant OEM Alarm Playbook</span>
+                            <span class="s">SRVO · MOTN · Siemens S7 / RFID · SEW · Atlas Copco</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>OEM</th>
+                                        <th>Meaning</th>
+                                        <th>Senior Engineer Response</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alarmBookBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 03 MAINTENANCE -->
+                <div class="wb-pane" id="wb-maint" role="tabpanel">
+                    <div class="kpi-mini-strip" id="maintSummary"></div>
+                    <div class="maint-bar">
+                        <span>SIGN-OFF OPERATOR <input type="text" class="op-input" id="operatorInput" value="A. Ruiz (Sr. Rel. Eng)" aria-label="Sign-off operator"></span>
+                        <span id="maintStatus">Acknowledge CBM or complete PM to clear derate &amp; log audit</span>
+                    </div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t">Condition-Based Monitoring (CBM) Triggers</span>
+                            <span class="s">Acknowledge clears live canvas DERATE / FAULT &amp; appends audit</span>
+                        </div>
+                        <div class="cbm-list" id="cbmList"></div>
+                    </div>
+                    <div class="wb-grid2-eq wb-block-sep">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">PM Schedule &amp; Compliance</span>
+                                <span class="s" id="pmCompSub">Rolling 90d</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn</th>
+                                            <th>PM Task</th>
+                                            <th class="num">Due</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pmBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Spares Criticality (VED)</span>
+                                <span class="s">Lead time &amp; stockout risk</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>OEM / Part</th>
+                                            <th>VED</th>
+                                            <th class="num">Stock</th>
+                                            <th class="num">Lead</th>
+                                            <th>Risk</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sparesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Weibull 30 / 60 / 90-Day Failure &amp; Spares Forecast</span>
+                            <span class="s">Conditional P(fail | t<sub>v</sub>) vs. OEM lead time &amp; VED stock</span>
+                        </div>
+                        <div class="forecast-grid">
+                            <div class="svg-box" id="forecastSvgBox"></div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn / Spare</th>
+                                            <th class="num">30d</th>
+                                            <th class="num">60d</th>
+                                            <th class="num">90d</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="forecastBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Maintenance Audit Trail</span>
+                            <span class="s" id="auditSub">Immutable who / when / what record (mirrored to Andon History)</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>When</th>
+                                        <th>Who</th>
+                                        <th>Stn</th>
+                                        <th>Action / Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="auditBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="ledger">
+                            <div class="ledger-head">
+                                <span class="title">Work-Order Backlog</span>
+                                <span class="count" id="regCount">00</span>
+                            </div>
+                            <div class="reg-head" aria-hidden="true">
+                                <span>Order</span><span>Sys</span><span>Cell / OEM</span><span>Due</span><span>State</span>
+                            </div>
+                            <ul class="register" id="register"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 04 RCA · FMEA · ANDON -->
+                <div class="wb-pane" id="wb-rca" role="tabpanel">
+                    <div class="drill-card" id="alarmDrillBox" aria-label="Interactive alarm root-cause drill-down"></div>
+                    <div class="wb-block">
+                        <div class="wb-h">
+                            <span class="t" id="rcaTitle">RCA / 5-Why Investigation</span>
+                            <span class="s" id="rcaSub">Tied to active repeat-fault station · Sample data</span>
+                        </div>
+                        <div class="why-box" id="whyBox"></div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Station FMEA Register (RPN = S &times; O &times; D)</span>
+                            <span class="s">Ranked by RPN · click row to focus station</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Stn</th>
+                                        <th>Failure Mode / OEM</th>
+                                        <th class="num">S</th>
+                                        <th class="num">O</th>
+                                        <th class="num">D</th>
+                                        <th class="num">RPN</th>
+                                        <th>Mitigation</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fmeaBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Andon History</span>
+                            <span class="s" id="andonSub">Shift history + live Jidoka events</span>
+                        </div>
+                        <div class="tbl-wrap">
+                            <table class="rtbl">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Stn</th>
+                                        <th>Code</th>
+                                        <th>Event / OEM</th>
+                                        <th class="num">Dur</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="andonBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 05 SHIFT HANDOVER REPORT -->
+                <div class="wb-pane" id="wb-handover" role="tabpanel">
+                    <div class="ho-head">
+                        <div>
+                            <div class="drill-title" id="hoTitle">Shift 1 → Shift 2 Reliability Handover Report</div>
+                            <div class="oem-sub" id="hoMeta">Hartwell Assembly Plant · Line 04 · Sample Plant Data</div>
+                        </div>
+                        <div class="ho-actions">
+                            <button type="button" class="mini-btn" id="hoCopyMdBtn">Copy Markdown</button>
+                            <button type="button" class="mini-btn" id="hoJsonBtn">Export JSON</button>
+                            <button type="button" class="mini-btn ok" id="hoPrintBtn">Print / PDF</button>
+                        </div>
+                    </div>
+                    <div class="kpi-mini-strip" id="hoSummary"></div>
+                    <div class="wb-grid2-eq">
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Incoming Shift 2 Priority Watchlist</span>
+                                <span class="s">Ranked by Weibull 30d hazard &amp; CBM</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Stn</th>
+                                            <th>Risk / Trigger</th>
+                                            <th class="num">30d P(f)</th>
+                                            <th>First Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hoWatchBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="wb-block">
+                            <div class="wb-h">
+                                <span class="t">Shift 1 Top Downtime Losses</span>
+                                <span class="s">Shift timeline + Pareto exposure</span>
+                            </div>
+                            <div class="tbl-wrap">
+                                <table class="rtbl">
+                                    <thead>
+                                        <tr>
+                                            <th>Time / Code</th>
+                                            <th>Station</th>
+                                            <th class="num">Loss</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hoLossBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wb-block wb-block-sep">
+                        <div class="wb-h">
+                            <span class="t">Outgoing Lead Notes &amp; Shift Sign-Off</span>
+                            <span class="s">Appends immutable HANDOVER record to Audit Trail</span>
+                        </div>
+                        <textarea class="ho-notes" id="hoNotes" aria-label="Outgoing shift supervisor notes">Monitor ST05 J2 RV-320C reducer temp (Fe sample scheduled next window); verify ST06 Atlas Copco PF6000 Cpk ≥ 1.33 after socket swap; spare RV-160C-121 reorder flagged (8 wk lead).</textarea>
+                        <div class="ho-sign-row">
+                            <span>INCOMING SHIFT 2 LEAD <input type="text" class="op-input" id="hoIncomingInput" value="M. Chen (Shift 2 Lead)" aria-label="Incoming shift lead"></span>
+                            <button type="button" class="mini-btn ok" id="hoSignBtn">Sign Off Handover</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <aside class="panel">
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">01</span><span class="title">Seed</span>
+            </div>
+            <input type="text" class="seed-input" id="seedInput" inputmode="numeric"
+                   autocomplete="off" spellcheck="false" value="4271" aria-label="Seed">
+            <button class="btn" id="rerollBtn" type="button">Reroll</button>
+            <div class="status" id="status">Opening the register</div>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">02</span><span class="title">Plant</span>
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Stations</span>
+                    <span class="val" id="roomsVal">14</span>
+                </div>
+                <input type="range" id="roomsCtl" min="8" max="20" step="1" value="14" aria-label="Stations">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Plant Age</span>
+                    <span class="val" id="ageVal">34 yr</span>
+                </div>
+                <input type="range" id="ageCtl" min="4" max="60" step="1" value="34" aria-label="Plant age">
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">03</span><span class="title">Duty</span>
+            </div>
+            <div class="btn-row day">
+                <button class="btn" id="dayBack" type="button">Day −</button>
+                <button class="btn is-on" id="runBtn" type="button" aria-pressed="true">Hold</button>
+                <button class="btn" id="dayFwd" type="button">Day +</button>
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Duty Day</span>
+                    <span class="val" id="dayVal">001</span>
+                </div>
+                <input type="range" id="dayCtl" min="1" max="365" step="1" value="1" aria-label="Duty day">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Horizon</span>
+                    <span class="val" id="horizonVal">48 d</span>
+                </div>
+                <input type="range" id="horizonCtl" min="14" max="120" step="1" value="48" aria-label="Horizon">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Demand</span>
+                    <span class="val" id="occVal">62%</span>
+                </div>
+                <input type="range" id="occCtl" min="0" max="100" step="1" value="62" aria-label="Demand">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Crew</span>
+                    <span class="val" id="crewVal">02</span>
+                </div>
+                <input type="range" id="crewCtl" min="0" max="8" step="1" value="2" aria-label="Crew">
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">04</span><span class="title">Lean</span>
+            </div>
+            <label class="toggle">
+                <span class="name">Pull · CONWIP</span>
+                <input type="checkbox" id="pullCtl" checked>
+            </label>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Kanban Cap</span>
+                    <span class="val" id="kanbanVal">10</span>
+                </div>
+                <input type="range" id="kanbanCtl" min="4" max="24" step="1" value="10" aria-label="Kanban cap">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">Batch · Level</span>
+                    <span class="val" id="batchVal">1 · level</span>
+                </div>
+                <input type="range" id="batchCtl" min="1" max="6" step="1" value="1" aria-label="Batch size">
+            </div>
+            <div class="field">
+                <div class="field-label">
+                    <span class="name">SMED Setup</span>
+                    <span class="val" id="smedVal">3 s</span>
+                </div>
+                <input type="range" id="smedCtl" min="0" max="12" step="1" value="3" aria-label="SMED setup seconds">
+            </div>
+            <label class="toggle">
+                <span class="name">Jidoka · Andon</span>
+                <input type="checkbox" id="jidokaCtl" checked>
+            </label>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">05</span><span class="title">Services</span>
+            </div>
+            <div class="svc-grid" id="svcGrid">
+                <button class="btn is-on wide" type="button" data-svc="ALL">All Services</button>
+                <button class="btn" type="button" data-svc="AIR">Air</button>
+                <button class="btn" type="button" data-svc="PWR">Power</button>
+                <button class="btn" type="button" data-svc="CLT">Coolant</button>
+                <button class="btn" type="button" data-svc="SAF">Safety</button>
+            </div>
+            <label class="toggle">
+                <span class="name">Preventive</span>
+                <input type="checkbox" id="pmCtl" checked>
+            </label>
+            <label class="toggle">
+                <span class="name">Station Names</span>
+                <input type="checkbox" id="namesCtl" checked>
+            </label>
+            <div class="census" id="census"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <span class="idx">06</span><span class="title">Output &amp; Data</span>
+            </div>
+            <button class="btn accent" id="exportBtn" type="button">Download PNG · 2×</button>
+            <div class="btn-row two">
+                <button class="btn" id="exportCsvBtn" type="button">Export CSV</button>
+                <button class="btn" id="exportJsonBtn" type="button">Export JSON</button>
+            </div>
+            <div style="margin-top:14px">
+                <div class="field-label" style="margin-bottom:6px">
+                    <span class="name">Data Adapter</span>
+                    <span class="val" id="adapterBadge">SAMPLE</span>
+                </div>
+                <select class="adapter-sel" id="adapterSel" aria-label="Telemetry data adapter"></select>
+                <div class="adapter-err" id="adapterErrBanner" role="alert"></div>
+                <button class="btn" id="contractBtn" type="button">View Data Contract</button>
+                <pre class="contract-pre" id="contractPre"></pre>
+            </div>
+        </div>
+
+    </aside>
+</div>
+
+<script>
+/* @include 01-seed-palette.js */
+/* @include 02-plant-data.js */
+/* @include 03-plant-simulation.js */
+/* @include 04-robot-data.js */
+/* @include 05-robot-simulation.js */
+/* @include 06-station-data.js */
+/* @include 07-line-simulation.js */
+/* @include 08-render-2d-board.js */
+/* @include 09-station-drawing-data.js */
+/* @include 10a-render-2d-cell-fixtures.js */
+/* @include 10b-render-2d-robot-arms.js */
+/* @include 10c-render-2d-line-board.js */
+/* @include 10d-render-2d-cell-details.js */
+/* @include 10e-render-2d-charts.js */
+/* @include 10f-render-2d-phone-and-register.js */
+/* @include 11-control-panel.js */
+/* @include 12-reliability-simulation.js */
+/* @include 13a-workbench-panels.js */
+/* @include 13b-workbench-lifecycle-and-events.js */
+</script>
+
+<!-- ================= MODULE 11 · THREE.JS 3D HARTWELL LINE 04 ================= -->
+<script type="module">
+/* @include 14a-render-3d-scene-and-textures.js */
+/* @include 14b-render-3d-materials-and-geometry.js */
+/* @include 14c-render-3d-parts-and-effects.js */
+/* @include 14d-render-3d-robot-models.js */
+/* @include 14e-render-3d-production-line.js */
+/* @include 14f-render-3d-camera-and-controls.js */
+/* @include 14g-render-3d-frame-and-export.js */
+</script>
+</body>
+</html>

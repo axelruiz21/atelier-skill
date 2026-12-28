@@ -4589,7 +4589,9 @@ function drawCellPart(x, y, size, prog, state, view, lw, physical = false) {
     const label = state.sku;
     const tx = x + (plan ? 0 : size * 0.02);
     const ty = y + (prog === 'DOCK' && !plan
-        ? (state.held ? 1 : -1) * (tag * 0.5 + size * 0.16) : 0);
+        ? (state.held ? 1 : -1) * (tag * 0.5 + (physical
+            ? cellPhysicalDimensions(prog).part.height*cellReachScale(false,fanucFamilyFor(prog))*.64
+            : size * 0.16)) : 0);
     ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.fault : PAL.paper;
     ctx.fillRect(tx - tag / 2, ty - tag / 2, tag, tag);
     ctx.strokeStyle = c.dark;
@@ -7587,28 +7589,56 @@ function cellPartDimensions(prog) {
     return {width,height:heights[prog]||20,depth:depths[prog]||24};
 }
 
-/* Reach limits from the installed model. The inner limit is the folded-arm
-   distance: shoulder offset, difference between the main links, and wrist. */
+/* Inner radii of the operating space published in FANUC working-range diagrams.
+   The diagrams describe irregular envelopes; these circles simplify their inner boundaries. */
+const CELL_FANUC_INNER_MM = {
+    // FANUC Europe MDS-03891: https://d16ohktstcjvly.cloudfront.net/asset/513891251684/document_j6jdhsnrap00h0718codv1ku5h
+    'R-2000iC/210F': 581,
+    // FANUC M-710iC mechanical unit manual, Fig. 3.2(a):
+    // https://haascnc.com/content/dam/haascnc/service/guides/online-manuals/haas-robot-package/fanuc-manuals/Fanuc%20Robot%20M-710iC-50%20Mechanical%20Unit%20Operators%20Manual.pdf
+    'M-710iC/50': 368,
+    // FANUC RM-410iC(E)-06: https://www.fanuc.com/fmm/my/product/catalog/RM-410iC(E)-06.pdf
+    'M-410iC/185': 725,
+    // FANUC America P-250iB data sheet, R365 keyhole:
+    // https://www.fanucamerica.com/uploads/files/data-sheets/p250ib-datasheet.pdf
+    'P-250iB/15': 365,
+    // FANUC LRMateiD(E)-07c: https://www.fanuc.co.jp/en/product/catalog/pdf/robot/LRMateiD(E)-07c.pdf
+    'LR Mate 200iD': 200
+};
+
 function cellReachLimits(fam) {
     const d=fam.dhMm;
+    const published=CELL_FANUC_INNER_MM[fam.key];
     const forearm=Math.hypot(d.A3||0,d.D4);
     return {
-        inner:Math.round(d.A1+Math.abs(d.A2-forearm)+d.D6),
-        outer:fam.reachMm
+        inner:published!=null?published:Math.round(d.A1+Math.abs(d.A2-forearm)+d.D6),
+        outer:fam.reachMm,
+        estimated:published==null
     };
 }
 
-/* Each cell depicts its robot at the normalized reference arm size.
-   Scale that model's actual reach to the same depicted arm. */
+/* One design-pixel scale for every object in both focused views. */
 function cellReachScale(plan, fam) {
-    const reference=ROBOT_DH.A1+ROBOT_DH.A2+ROBOT_DH.D4;
-    return (plan?.165:.168)*reference/fam.reachMm;
+    return 0.168 * 1645 / fam.reachMm;
+}
+
+/* Convert the animated reference arm to the installed model's millimetres.
+   Uniform conversion preserves the animated pose and the alignment of tool,
+   workpiece, and fixture while giving every link the same drawing scale. */
+function cellRobotGeometry(tel) {
+    const fam=tel.fam||fanucFamilyFor(tel.prog);
+    const factor=fam.reachMm/1645;
+    const out=Object.assign({},tel.fk);
+    for(const key of ['p0','p1','p2','p3','pw','tcp']){
+        out[key]=tel.fk[key].map(v=>v*factor);
+    }
+    return out;
 }
 
 function drawCellReachFill(plan,x,y,fam) {
     const lim=cellReachLimits(fam),k=cellReachScale(plan,fam);
     const cx=x+(plan?62:74);
-    const cy=y+(plan?110:238-ROBOT_DH.D1*.168);
+    const cy=y+(plan?110:238-ROBOT_DH.D1*fam.reachMm/1645*k);
     const a0=plan?-Math.PI*.48:-Math.PI*.52;
     const a1=plan?Math.PI*.48:.18;
     ctx.save();
@@ -7621,6 +7651,53 @@ function drawCellReachFill(plan,x,y,fam) {
     ctx.arc(cx,cy,lim.outer*k,a0,a1);
     ctx.arc(cx,cy,lim.inner*k,a1,a0,true);
     ctx.closePath();ctx.fill();
+    ctx.restore();
+}
+
+function drawCellScaleBar(plan,x,y,w,h,fam) {
+    const k=cellReachScale(plan,fam);
+    const phone=phoneFontScale>0;
+    const fontH=phone?PHONE_TYPE/phoneFontScale:10;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.font='600 10px '+MONO;
+    ctx.textBaseline='middle';ctx.letterSpacing='0px';
+
+    const choices=[50,100,200,250,500,1000];
+    let mm=choices[0];
+    for(const c of choices)if(c*k<=60)mm=c;
+    const len=mm*k;
+    let label='SCALE '+mm+' mm';
+    const available=plan?w*.5:112;
+    if(ctx.measureText(label).width+8>available)label=mm+' mm';
+    const tw=ctx.measureText(label).width;
+
+    const width=Math.max(len,tw)+8;
+    const height=fontH+14;
+    let left,top;
+    if(plan){
+        // Upper-left corner of the plan.
+        left=x+16;
+        top=y+(phone?6:9);
+    }else{
+        // Right side, outside the outer reach envelope.
+        left=x+w-8-width;
+        top=y+68;
+    }
+    const bx=left+(width-len)/2;
+    const by=top+fontH+8;
+
+    ctx.fillStyle='rgba(243,240,232,0.94)';
+    ctx.fillRect(left,top,width,height);
+    ctx.fillStyle=PAL.ink;
+    ctx.textAlign='center';
+    ctx.fillText(label,left+width/2,top+fontH/2+2);
+    for(let i=0;i<2;i++){
+        ctx.fillStyle=i?PAL.paper:PAL.ink;
+        ctx.fillRect(bx+len*i/2,by-2,len/2,4);
+    }
+    ctx.strokeStyle=PAL.ink;ctx.lineWidth=.8;
+    ctx.strokeRect(bx,by-2,len,4);
     ctx.restore();
 }
 
@@ -7718,11 +7795,12 @@ const CELL_PHYSICAL_MM = {
 function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, fixtureScale) {
     const plan=view==='plan';
     const ox=x+(plan?62:74), oy=y+(plan?110:238);
-    const sc=plan?.165:.168;
-    const cx=ox, cy=plan?oy:oy-ROBOT_DH.D1*sc;
-    const reach=cellReachLimits(tel.fam||fanucFamilyFor(tel.prog));
+    const fam=tel.fam||fanucFamilyFor(tel.prog);
+    const sc=cellReachScale(plan,fam);
+    const cx=ox, cy=plan?oy:oy-ROBOT_DH.D1*fam.reachMm/1645*sc;
+    const reach=cellReachLimits(fam);
     const outerMm=reach.outer,innerMm=reach.inner;
-    const reachScale=cellReachScale(plan,tel.fam||fanucFamilyFor(tel.prog));
+    const reachScale=sc;
     const outer=outerMm*reachScale,inner=innerMm*reachScale;
     const phone=phoneFontScale>0;
     const gap=phone?PHONE_TYPE/phoneFontScale+5:15;
@@ -7757,12 +7835,12 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
     const seated=cellSeatedPartPosition(fixtureX,plan?fixtureY:oy,tel.prog,plan);
     let partX=seated[0],partY=seated[1];
     if(state.held){
-        const t=tel.fk.tcp;
+        const tcp=cellRobotGeometry(tel).tcp;
         if(plan){
-            partX=ox+t[0]*sc;partY=oy-t[1]*sc;
+            partX=ox+tcp[0]*sc;partY=oy-tcp[1]*sc;
         }else{
-            partX=ox+Math.hypot(t[0],t[1])*sc;
-            partY=oy-t[2]*sc+cellHeldPartOffset(tel.prog);
+            partX=ox+Math.hypot(tcp[0],tcp[1])*sc;
+            partY=oy-tcp[2]*sc+cellHeldPartOffset(tel.prog);
         }
     }
 
@@ -7771,6 +7849,7 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const width=ctx.measureText(text).width;ctx.restore();return width;
     };
     const partLabel='PART '+physical.part.width+' × '+(plan?physical.part.depth:physical.part.height)+' mm';
+    const innerLabel='INNER '+innerMm+' mm '+(reach.estimated?'ESTIMATED':'FANUC');
     const pLeft=Math.max(x+5,partX-shownWidth/2);
     const pRight=Math.min(x+w-5,partX+shownWidth/2);
     const labelW=textWidth(partLabel);
@@ -7821,7 +7900,7 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
         const innerLabelY=y+16;
         leader(ix,iy,x+20,innerLabelY+7,innerColor);
-        cellAnnotation('INNER '+innerMm+' mm',x+8,innerLabelY,'left',PAL.ink);
+        cellAnnotation(innerLabel,x+8,innerLabelY,'left',PAL.ink);
 
         /* Fixture overall height, with the label outside the fixture */
         const fixtureTop=oy-physical.fixture.height*physicalScale;
@@ -7867,7 +7946,7 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const ia=Math.PI*.72;
         const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
         leader(ix,iy,x+24,y+158,innerColor);
-        cellAnnotation('INNER '+innerMm+' mm',x+8,y+166,'left',PAL.ink);
+        cellAnnotation(innerLabel,x+8,y+166,'left',PAL.ink);
 
         /* Reach dimension across the bottom of the plan */
         cellDimension(ox,y+h-12,ox+outer,y+h-12,'REACH '+outerMm+' mm');
@@ -7884,6 +7963,7 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
 
         drawPartDimension();
     }
+    drawCellScaleBar(plan,x,y,w,h,fam);
     ctx.restore();
 }
 
@@ -8124,12 +8204,16 @@ function drawRobotBay(st, mtr) {
     ctx.clip();
 
     const ox = ex + 74, oy = ey + 238;
-    const sc = 0.168;
+    const sc = cellReachScale(false, tel.fam);
+    const modelFactor = tel.fam.reachMm / 1645;
+    const robotFk = cellRobotGeometry(tel);
+    const physical = cellPhysicalDimensions(tel.prog);
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
+    const projTrailRZ = p => projRZ([p[0] * modelFactor, p[1] * modelFactor, p[2] * modelFactor]);
 
     const cellState = cellPartState(m, tel);
     const fixtureScale = 1.04;
-    const fixtureX = ox + 1040 * sc;
+    const fixtureX = ox + 1040 * modelFactor * sc;
     const [seatX, seatY] = cellSeatedPartPosition(fixtureX, oy, tel.prog, false);
     drawCellReachFill(false, ex, ey, tel.fam);
     drawCellFloor(fixtureX, oy, cellFixtureTransform(tel.prog, false).sx, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
@@ -8148,7 +8232,7 @@ function drawRobotBay(st, mtr) {
     if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
-        const [px, py] = projRZ(pt);
+        const [px, py] = projTrailRZ(pt);
         if (idx === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
     });
@@ -8156,8 +8240,8 @@ function drawRobotBay(st, mtr) {
     ctx.setLineDash([]);
     /* Start & end fixture path waypoints */
     if (tel.trail.length > 1) {
-        const pS = projRZ(tel.trail[0]);
-        const pE = projRZ(tel.trail[tel.trail.length - 1]);
+        const pS = projTrailRZ(tel.trail[0]);
+        const pE = projTrailRZ(tel.trail[tel.trail.length - 1]);
         ctx.fillStyle = PAL.run;
         ctx.beginPath(); ctx.arc(pS[0], pS[1], 2.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = PAL.slate;
@@ -8166,7 +8250,7 @@ function drawRobotBay(st, mtr) {
 
     /* Hero Full-Anatomy Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
     drawFanucArm({
-        fk: tel.fk,
+        fk: robotFk,
         q: tel.q,
         proj: projRZ,
         prog: tel.prog,
@@ -8180,12 +8264,12 @@ function drawRobotBay(st, mtr) {
         detail: 'cell',
         topLimit: ey,
     });
-    drawCellProcess(tel.prog, cellState, projRZ(tel.fk.tcp), [seatX, seatY], fixtureScale, false);
+    drawCellProcess(tel.prog, cellState, projRZ(robotFk.tcp), [seatX, seatY], fixtureScale, false);
 
-    const tc = projRZ(tel.fk.tcp);
+    const tc = projRZ(robotFk.tcp);
     drawJointRings([
-        projRZ(tel.fk.p0), projRZ(tel.fk.p2), projRZ(tel.fk.p3),
-        projRZ(tel.fk.pw), tc,
+        projRZ(robotFk.p0), projRZ(robotFk.p2), projRZ(robotFk.p3),
+        projRZ(robotFk.pw), tc,
     ], tel.down);
     if (cellState.held) {
         drawCellPart(tc[0], tc[1] + cellHeldPartOffset(tel.prog),
@@ -8216,7 +8300,7 @@ function drawRobotBay(st, mtr) {
     ctx.restore();
 
     if (!phoneCell) {
-        const tcp = tel.fk.tcp;
+        const tcp = robotFk.tcp;
         drawCellTitleBlock(ex + 1, ey + elevDrawH, ew - 1, eh - elevDrawH, st, tel,
             'ELEV R-Z · TCP ' + tcp.map(v => Math.round(v)).join(','));
     }
@@ -8235,8 +8319,9 @@ function drawRobotBay(st, mtr) {
     ctx.clip();
 
     const pcx = px0 + 62, pcy = py0 + 110;
-    const psc = 0.165;
+    const psc = sc;
     const projXY = p => [pcx + p[0] * psc, pcy - p[1] * psc];
+    const projTrailXY = p => projXY([p[0] * modelFactor, p[1] * modelFactor]);
 
     /* Safety light curtain perimeter */
     if (tel.down) {
@@ -8249,7 +8334,7 @@ function drawRobotBay(st, mtr) {
     ctx.strokeRect(px0 + 12.5, py0 + 8.5, pw - 25, planDrawH - 14);
 
     /* Fanuc DCS Space Check Cartesian interference plane (shared neighbor corridor) */
-    const convX = pcx + 1040 * psc;
+    const convX = pcx + 1040 * modelFactor * psc;
     const dcsX = convX - 44;
     ctx.strokeStyle = tel.dcsHold ? PAL.derate : 'rgba(82,88,96,0.42)';
     ctx.lineWidth = tel.dcsHold ? 2 : 1.1;
@@ -8264,7 +8349,7 @@ function drawRobotBay(st, mtr) {
     ctx.textAlign = 'right';
     ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
-    const planScale = 1.02;
+    const planScale = fixtureScale;
     drawCellReachFill(true, px0, py0, tel.fam);
     drawCellFloor(convX, pcy, cellFixtureTransform(tel.prog, true).sx, tel.prog, cellState, 'plan', undefined, undefined, true);
     const footprintStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
@@ -8277,7 +8362,7 @@ function drawRobotBay(st, mtr) {
     if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
-        const [x, y] = projXY(pt);
+        const [x, y] = projTrailXY(pt);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
     });
@@ -8288,11 +8373,11 @@ function drawRobotBay(st, mtr) {
     const robotStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
     const planBulk = robotStyle.bulk;
     const planBase = 18 * robotStyle.base;
-    const q0 = projXY(tel.fk.p0);
-    const q2 = projXY(tel.fk.p2);
-    const q3 = projXY(tel.fk.p3);
-    const qw = projXY(tel.fk.pw);
-    const qt = projXY(tel.fk.tcp);
+    const q0 = projXY(robotFk.p0);
+    const q2 = projXY(robotFk.p2);
+    const q3 = projXY(robotFk.p3);
+    const qw = projXY(robotFk.pw);
+    const qt = projXY(robotFk.tcp);
 
     /* Top-down base cast shadow */
     ctx.fillStyle = PAL.castShadow;

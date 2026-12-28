@@ -54,6 +54,8 @@ function drawJointRings(points, fault) {
     });
 }
 
+let cellJointLabels = [];
+
 function cellAnnotation(text, x, y, align='center', color=PAL.ink, maxWidth=0) {
     ctx.save();
     ctx.font='600 10px '+MONO;
@@ -407,13 +409,35 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         cellDimension(pLeft,py,pRight,py,'',{
             from:[pLeft,edge,pRight,edge]
         });
-        const ly=below?py+gap*.62+1:py-gap*.62-1;
+        let ly=below?py+gap*.62+1:py-gap*.62-1;
         let lx=partX;
         const dimensionX=plan
             ? Math.min(x+w-24,fixtureX+70*fixtureTransform.sx)
             : Math.max(fixtureX+57*fixtureTransform.sx+14,x+322);
         const rightLimit=Math.min(x+w-6,dimensionX-5);
         lx=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,lx));
+        if(!plan){
+            const lh=phone?PHONE_TYPE/phoneFontScale+2:12;
+            const clear=(cx,cy)=>cy-lh/2>=y+2&&cy+lh/2<=oy-1&&
+                !cellJointLabels.some(o=>cx-labelW/2-2<o.x1&&cx+labelW/2+2>o.x0&&
+                    cy-lh/2<o.y1&&cy+lh/2>o.y0);
+            if(!clear(lx,ly)){
+                const candidates=[
+                    [lx,ly+lh+3],[lx,ly-lh-3],
+                    [lx,partY+partHalf+8+lh],
+                    [lx,partY-partHalf-8-lh],
+                    [lx-labelW*.5,ly],[lx+labelW*.5,ly],
+                    [lx,oy-lh/2-2],
+                    [lx,ly+2*(lh+3)],[lx,ly-2*(lh+3)]
+                ];
+                for(const [candidateX,candidateY] of candidates){
+                    const boundedX=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,candidateX));
+                    if(clear(boundedX,candidateY)){
+                        lx=boundedX;ly=candidateY;break;
+                    }
+                }
+            }
+        }
         cellAnnotation(partLabel,lx,ly,'center',PAL.ink);
     };
 

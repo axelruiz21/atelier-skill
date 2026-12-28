@@ -224,7 +224,7 @@
     .cell-maint-phone .cell-maint-body { grid-column: 1 / -1; grid-row: 2; align-self: center; min-width: 0; }
     .cell-maint-desktop {
         display: flex; align-items: center; gap: 12px;
-        padding: 9px 12px; border-top: 1px solid var(--line);
+        padding: 9px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
         border-left: 4px solid var(--cell-status);
         font-size: 12px;
     }
@@ -1114,6 +1114,14 @@
                     <button type="button" class="rsc-pill" data-inspect-model="CRX-10iA/L">CRX</button>
                 </div>
             </div>
+            <section class="cell-maint cell-maint-desktop" id="cellMaintDesktop" aria-label="Selected station maintenance" hidden>
+                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
+                    <div class="cell-maint-body">
+                        <div class="cell-maint-title"></div>
+                        <div class="cell-maint-detail"></div>
+                    </div>
+                    <a class="cell-maint-link" href="#wb-maint"></a>
+                </section>
             <canvas id="sheet" width="1960" height="1260"></canvas>
             <div class="board2d-phone" id="board2dPhone" hidden>
                 <nav class="phone-station-index" id="phoneStationIndex" aria-label="Station index"></nav>
@@ -1132,14 +1140,6 @@
                 </section>
                 </div>
             </div>
-            <section class="cell-maint cell-maint-desktop" id="cellMaintDesktop" aria-label="Selected station maintenance" hidden>
-                    <div class="cell-maint-head"><strong class="cell-maint-status"></strong></div>
-                    <div class="cell-maint-body">
-                        <div class="cell-maint-title"></div>
-                        <div class="cell-maint-detail"></div>
-                    </div>
-                    <a class="cell-maint-link" href="#wb-maint"></a>
-                </section>
         </div>
         <div class="caption">
             <div class="board" id="board" aria-label="Line KPI board">
@@ -6346,22 +6346,50 @@ function drawFanucArm(opts) {
     if (isCell) {
         ctx.font = '700 11px ' + MONO;
         ctx.fillStyle = theme.isFault ? PAL.fault : PAL.mute;
+        cellJointLabels = [];
+        const jointLabel = (text, x, y) => {
+            const width = ctx.measureText(text).width;
+            const height = phoneFontScale > 0 ? PHONE_TYPE / phoneFontScale : 11;
+            const bounds = (px, py) => {
+                const left = ctx.textAlign === 'right' ? px - width : ctx.textAlign === 'center' ? px - width / 2 : px;
+                return { x0: left - 1, x1: left + width + 1, y0: py - height, y1: py + height * .2 };
+            };
+            const overlaps = b => cellJointLabels.some(o =>
+                b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+            let px = x, py = y;
+            if (overlaps(bounds(px, py))) {
+                const candidates = [
+                    [0, -height - 3], [0, height + 3],
+                    [-width - 5, 0], [width + 5, 0],
+                    [-width - 5, -height - 3], [width + 5, -height - 3],
+                    [-width - 5, height + 3], [width + 5, height + 3]
+                ];
+                for (const [dx, dy] of candidates) {
+                    const b = bounds(x + dx, y + dy);
+                    if ((!opts.topLimit || b.y0 >= opts.topLimit + 2) && !overlaps(b)) {
+                        px = x + dx; py = y + dy; break;
+                    }
+                }
+            }
+            ctx.fillText(text, px, py);
+            cellJointLabels.push(bounds(px, py));
+        };
         ctx.textAlign = 'left';
-        ctx.fillText('J1', b0[0] + drumW + 8, ringY + 4);
+        jointLabel('J1', b0[0] + drumW + 8, ringY + 4);
         ctx.textAlign = 'right';
-        ctx.fillText('J2', j2[0] - 18, j2[1] - 12);
+        jointLabel('J2', j2[0] - 18, j2[1] - 12);
         ctx.textAlign = 'center';
         const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 14) : (j3[1] - 14);
-        ctx.fillText('J3', j3[0] + 10, j3LabelY);
+        jointLabel('J3', j3[0] + 10, j3LabelY);
         if (fanucFamilyFor(prog).axes === 4) {
             ctx.textAlign = 'left';
-            ctx.fillText('J4', tc[0] + 14, tc[1] - 8);
+            jointLabel('J4', tc[0] + 14, tc[1] - 8);
         } else {
-            ctx.fillText('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
+            jointLabel('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
             ctx.textAlign = 'left';
-            ctx.fillText('J5', jw[0] + 11, jw[1] - 7);
+            jointLabel('J5', jw[0] + 11, jw[1] - 7);
             ctx.fillStyle = working && !theme.isFault ? PAL.arcCore : (theme.isFault ? PAL.fault : PAL.mute);
-            ctx.fillText('J6', tc[0] + 12, tc[1] + 4);
+            jointLabel('J6', tc[0] + 12, tc[1] + 4);
         }
     }
 }
@@ -7519,6 +7547,8 @@ function drawJointRings(points, fault) {
     });
 }
 
+let cellJointLabels = [];
+
 function cellAnnotation(text, x, y, align='center', color=PAL.ink, maxWidth=0) {
     ctx.save();
     ctx.font='600 10px '+MONO;
@@ -7872,13 +7902,35 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         cellDimension(pLeft,py,pRight,py,'',{
             from:[pLeft,edge,pRight,edge]
         });
-        const ly=below?py+gap*.62+1:py-gap*.62-1;
+        let ly=below?py+gap*.62+1:py-gap*.62-1;
         let lx=partX;
         const dimensionX=plan
             ? Math.min(x+w-24,fixtureX+70*fixtureTransform.sx)
             : Math.max(fixtureX+57*fixtureTransform.sx+14,x+322);
         const rightLimit=Math.min(x+w-6,dimensionX-5);
         lx=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,lx));
+        if(!plan){
+            const lh=phone?PHONE_TYPE/phoneFontScale+2:12;
+            const clear=(cx,cy)=>cy-lh/2>=y+2&&cy+lh/2<=oy-1&&
+                !cellJointLabels.some(o=>cx-labelW/2-2<o.x1&&cx+labelW/2+2>o.x0&&
+                    cy-lh/2<o.y1&&cy+lh/2>o.y0);
+            if(!clear(lx,ly)){
+                const candidates=[
+                    [lx,ly+lh+3],[lx,ly-lh-3],
+                    [lx,partY+partHalf+8+lh],
+                    [lx,partY-partHalf-8-lh],
+                    [lx-labelW*.5,ly],[lx+labelW*.5,ly],
+                    [lx,oy-lh/2-2],
+                    [lx,ly+2*(lh+3)],[lx,ly-2*(lh+3)]
+                ];
+                for(const [candidateX,candidateY] of candidates){
+                    const boundedX=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,candidateX));
+                    if(clear(boundedX,candidateY)){
+                        lx=boundedX;ly=candidateY;break;
+                    }
+                }
+            }
+        }
         cellAnnotation(partLabel,lx,ly,'center',PAL.ink);
     };
 

@@ -929,22 +929,50 @@ function drawFanucArm(opts) {
     if (isCell) {
         ctx.font = '700 11px ' + MONO;
         ctx.fillStyle = theme.isFault ? PAL.fault : PAL.mute;
+        cellJointLabels = [];
+        const jointLabel = (text, x, y) => {
+            const width = ctx.measureText(text).width;
+            const height = phoneFontScale > 0 ? PHONE_TYPE / phoneFontScale : 11;
+            const bounds = (px, py) => {
+                const left = ctx.textAlign === 'right' ? px - width : ctx.textAlign === 'center' ? px - width / 2 : px;
+                return { x0: left - 1, x1: left + width + 1, y0: py - height, y1: py + height * .2 };
+            };
+            const overlaps = b => cellJointLabels.some(o =>
+                b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+            let px = x, py = y;
+            if (overlaps(bounds(px, py))) {
+                const candidates = [
+                    [0, -height - 3], [0, height + 3],
+                    [-width - 5, 0], [width + 5, 0],
+                    [-width - 5, -height - 3], [width + 5, -height - 3],
+                    [-width - 5, height + 3], [width + 5, height + 3]
+                ];
+                for (const [dx, dy] of candidates) {
+                    const b = bounds(x + dx, y + dy);
+                    if ((!opts.topLimit || b.y0 >= opts.topLimit + 2) && !overlaps(b)) {
+                        px = x + dx; py = y + dy; break;
+                    }
+                }
+            }
+            ctx.fillText(text, px, py);
+            cellJointLabels.push(bounds(px, py));
+        };
         ctx.textAlign = 'left';
-        ctx.fillText('J1', b0[0] + drumW + 8, ringY + 4);
+        jointLabel('J1', b0[0] + drumW + 8, ringY + 4);
         ctx.textAlign = 'right';
-        ctx.fillText('J2', j2[0] - 18, j2[1] - 12);
+        jointLabel('J2', j2[0] - 18, j2[1] - 12);
         ctx.textAlign = 'center';
         const j3LabelY = opts.topLimit ? Math.max(opts.topLimit + 13, j3[1] - 14) : (j3[1] - 14);
-        ctx.fillText('J3', j3[0] + 10, j3LabelY);
+        jointLabel('J3', j3[0] + 10, j3LabelY);
         if (fanucFamilyFor(prog).axes === 4) {
             ctx.textAlign = 'left';
-            ctx.fillText('J4', tc[0] + 14, tc[1] - 8);
+            jointLabel('J4', tc[0] + 14, tc[1] - 8);
         } else {
-            ctx.fillText('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
+            jointLabel('J4', j4x + fnx * 17, j4y + fny * 17 + 3);
             ctx.textAlign = 'left';
-            ctx.fillText('J5', jw[0] + 11, jw[1] - 7);
+            jointLabel('J5', jw[0] + 11, jw[1] - 7);
             ctx.fillStyle = working && !theme.isFault ? PAL.arcCore : (theme.isFault ? PAL.fault : PAL.mute);
-            ctx.fillText('J6', tc[0] + 12, tc[1] + 4);
+            jointLabel('J6', tc[0] + 12, tc[1] + 4);
         }
     }
 }

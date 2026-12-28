@@ -139,7 +139,7 @@
     .cell-maint-phone .cell-maint-body { grid-column: 1 / -1; grid-row: 2; align-self: center; min-width: 0; }
     .cell-maint-desktop {
         display: flex; align-items: center; gap: 12px;
-        padding: 9px 12px; border-top: 1px solid var(--line);
+        padding: 9px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
         border-left: 4px solid var(--cell-status);
         font-size: 12px;
     }

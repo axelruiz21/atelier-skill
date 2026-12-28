@@ -52,7 +52,7 @@ After reviewing an intentional rendering change:
 node tests/maintenance-os/run.mjs --update-baselines
 ```
 
-This updates `baselines.json`. The initial committed baselines record the app before the shared-dimension changes and should be regenerated after integration. Updating a subset with `--viewport` or `--station`
+This updates `baselines.json`. Updating a subset with `--viewport` or `--station`
 preserves the other baselines. The behavioral checks still run and can still
 fail when baselines are updated.
 

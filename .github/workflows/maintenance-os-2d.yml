@@ -2,6 +2,7 @@ name: Maintenance OS 2D cells
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -18,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Check single-file build
+        run: python3 scripts/build-maintenance-os.py --check
 
       - name: Install fonts
         run: |

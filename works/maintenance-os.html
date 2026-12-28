@@ -9448,8 +9448,8 @@ function cellMaintenanceInfo(st) {
             details.push(due.svc.name + (due.state === 'CREW' ? ' repair · crew in cell' : ' service failure'));
         }
         if (info.state === 'derate') details.push('78% override');
-        const related = due || corrective[0];
-        if (related) details.push(orderLabel(related));
+        if (due) details.push(orderLabel(due));
+        else if (corrective[0]) details.push('Upcoming: ' + orderLabel(corrective[0]));
         info.detail = details.join(' · ');
         info.code = code;
         info.target = { tab: 'rca', kind: 'rca', key: code };

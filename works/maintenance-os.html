@@ -4323,7 +4323,7 @@ function cellColors(state) {
     };
 }
 
-function cellPen(cx, cy, s, lw, state) {
+function cellPen(cx, cy, s, lw, state, sy = s) {
     const c = cellColors(state);
     const finish = fill => {
         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -4334,17 +4334,17 @@ function cellPen(cx, cy, s, lw, state) {
     return {
         c,
         X: x => cx + x * s,
-        Y: y => cy + y * s,
+        Y: y => cy + y * sy,
         rect(x, y, w, h, fill) {
-            if (fill) { ctx.fillStyle = fill; ctx.fillRect(cx + x * s, cy + y * s, w * s, h * s); }
+            if (fill) { ctx.fillStyle = fill; ctx.fillRect(cx + x * s, cy + y * sy, w * s, h * sy); }
             ctx.strokeStyle = c.line; ctx.lineWidth = lw;
-            ctx.strokeRect(cx + x * s, cy + y * s, w * s, h * s);
+            ctx.strokeRect(cx + x * s, cy + y * sy, w * s, h * sy);
         },
         poly(pts, fill, close = true) {
             ctx.beginPath();
             pts.forEach((p, i) => {
-                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * s);
-                else ctx.lineTo(cx + p[0] * s, cy + p[1] * s);
+                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * sy);
+                else ctx.lineTo(cx + p[0] * s, cy + p[1] * sy);
             });
             if (close) { ctx.closePath(); finish(fill); }
             else { ctx.strokeStyle = c.line; ctx.lineWidth = lw; ctx.stroke(); }
@@ -4352,8 +4352,8 @@ function cellPen(cx, cy, s, lw, state) {
         line(pts, color, width) {
             ctx.beginPath();
             pts.forEach((p, i) => {
-                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * s);
-                else ctx.lineTo(cx + p[0] * s, cy + p[1] * s);
+                if (i === 0) ctx.moveTo(cx + p[0] * s, cy + p[1] * sy);
+                else ctx.lineTo(cx + p[0] * s, cy + p[1] * sy);
             });
             ctx.strokeStyle = color || c.dark;
             ctx.lineWidth = width || Math.max(0.8, lw * 0.6);
@@ -4361,21 +4361,33 @@ function cellPen(cx, cy, s, lw, state) {
         },
         circle(x, y, r, fill, ry) {
             ctx.beginPath();
-            ctx.ellipse(cx + x * s, cy + y * s, Math.max(0.1, r * s), Math.max(0.1, (ry || r) * s), 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + x * s, cy + y * sy, Math.max(0.1, r * s), Math.max(0.1, (ry || r) * sy), 0, 0, Math.PI * 2);
             finish(fill);
         },
         dot(x, y, r, fill) {
             ctx.fillStyle = fill || c.dark;
             ctx.beginPath();
-            ctx.arc(cx + x * s, cy + y * s, Math.max(0.1, r * s), 0, Math.PI * 2);
+            if (sy === s) ctx.arc(cx + x * s, cy + y * s, Math.max(0.1, r * s), 0, Math.PI * 2);
+            else ctx.ellipse(cx + x * s, cy + y * sy, Math.max(0.1, r * s), Math.max(0.1, r * sy), 0, 0, Math.PI * 2);
             ctx.fill();
         },
     };
 }
 
 /* Formed sheet workpieces: bent flanges, return lips, and a stamped SKU. */
-function drawCellPart(x, y, size, prog, state, view, lw) {
-    const p = cellPen(x, y, size / 40, lw, state);
+function drawCellPart(x, y, size, prog, state, view, lw, physical = false) {
+    let p = cellPen(x, y, size / 40, lw, state);
+    if (physical) {
+        const plan = view === 'plan';
+        const key = Object.prototype.hasOwnProperty.call(CELL_PHYSICAL_MM, prog) ? prog : 'ROBOT';
+        const dims = cellPhysicalDimensions(prog).part;
+        const k = cellReachScale(plan, fanucFamilyFor(prog));
+        const [left, top, right, bottom] = CELL_PART_ART[key][plan ? 1 : 0];
+        size = dims.width * k * 40 / (right - left);
+        const sx = dims.width * k / (right - left);
+        const sy = (plan ? dims.depth : dims.height) * k / (bottom - top);
+        p = cellPen(x - (left + right) / 2 * sx, y - (top + bottom) / 2 * sy, sx, lw, state, sy);
+    }
     const c = p.c;
     const idle = state.mode === 'starve';
     const fill = state.sku === 'B' ? c.light : (state.sku === 'C' ? c.pale : (idle ? PAL.idleMid : '#d9d2bf'));
@@ -4819,14 +4831,20 @@ function drawCellHardware(p, prog, state, plan, lw) {
 }
 
 /* Hatched mounting footprint beneath each fixture and robot pedestal. */
-function drawCellFloor(cx, floor, s, prog, state, view, left, right) {
+function drawCellFloor(cx, floor, s, prog, state, view, left, right, physical = false) {
     const c=cellColors(state);
     ctx.save();
     ctx.setLineDash([]);
     const idle=state.mode==='starve';
     const ink=state.mode==='down'||state.mode==='andon'?PAL.fault:(idle?PAL.idleLine:PAL.slate);
     const plan=view==='plan';
-    const deep=prog==='ASRS'||prog==='ROBOT'||prog==='GANTRY'?94:(prog==='PAINT'?85:prog==='WELD'?81:72);
+    const legacyDeep=prog==='ASRS'||prog==='ROBOT'||prog==='GANTRY'?94:(prog==='PAINT'?85:prog==='WELD'?81:72);
+    let deep=legacyDeep;
+    if(physical&&plan){
+        const fixtureHalf=cellPhysicalDimensions(prog).fixture.depth*cellReachScale(true,fanucFamilyFor(prog))/2;
+        const nominal=prog==='ASRS'||prog==='ROBOT'||prog==='GANTRY'?88:(prog==='PAINT'?79:prog==='WELD'?76:55);
+        deep=fixtureHalf/s+(legacyDeep-nominal);
+    }
 
     const footprint=(x,half,depth)=>{
         let pts;
@@ -4906,8 +4924,9 @@ function drawCellRobotFootprint(x, y, radius, state, plan) {
     ctx.restore();
 }
 
-function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
-    const p = cellPen(cx, floor, s, lw, state);
+function drawCellElevationFixture(cx, floor, s, prog, state, lw, physical = false) {
+    const t = physical ? cellFixtureTransform(prog, false) : null;
+    const p = t ? cellPen(cx, floor + t.offsetY, t.sx, lw, state, t.sy) : cellPen(cx, floor, s, lw, state);
     const c = p.c;
     const spec = cellDrawSpec(prog);
     const seat = -spec.seat;
@@ -4919,7 +4938,8 @@ function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
     ctx.lineCap = 'butt';
 
     ctx.fillStyle = PAL.castShadow;
-    ctx.fillRect(cx - 46 * s, floor - 1, 98 * s, 4 * s);
+    const shadowScale = t ? t.sx : s;
+    ctx.fillRect(cx - 46 * shadowScale, floor - 1, 98 * shadowScale, 4 * shadowScale);
 
     const legs = (top, half = 40) => {
         p.rect(-half, top, 7, -top, c.dark);
@@ -5139,13 +5159,19 @@ function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
         if (prog === 'DOCK') y -= 9;
         if (prog === 'PACK') x = -17;
         if (prog === 'PAINT') y = seat - 16;
-        drawCellPart(p.X(x), p.Y(y), size * s, prog, state, 'elev', lw);
+        if (physical) {
+            const pos = cellSeatedPartPosition(cx, floor, prog, false);
+            drawCellPart(pos[0], pos[1], size * s, prog, state, 'elev', lw, true);
+        } else {
+            drawCellPart(p.X(x), p.Y(y), size * s, prog, state, 'elev', lw);
+        }
     }
     ctx.restore();
 }
 
-function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
-    const p = cellPen(cx, cy, s, lw, state);
+function drawCellPlanFixture(cx, cy, s, prog, state, lw, physical = false) {
+    const t = physical ? cellFixtureTransform(prog, true) : null;
+    const p = t ? cellPen(cx, cy + t.offsetY, t.sx, lw, state, t.sy) : cellPen(cx, cy, s, lw, state);
     const c = p.c;
     ctx.save();
     ctx.setLineDash([]);
@@ -5301,7 +5327,12 @@ function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
     if (state.seated) {
         const x = prog === 'PACK' ? -23 : 0;
         const y = prog === 'PACK' ? -21 : 0;
-        drawCellPart(p.X(x), p.Y(y), (prog === 'PACK' ? 36 : 43) * s, prog, state, 'plan', lw);
+        if (physical) {
+            const pos = cellSeatedPartPosition(cx, cy, prog, true);
+            drawCellPart(pos[0], pos[1], 40 * s, prog, state, 'plan', lw, true);
+        } else {
+            drawCellPart(p.X(x), p.Y(y), (prog === 'PACK' ? 36 : 43) * s, prog, state, 'plan', lw);
+        }
     }
     ctx.restore();
 }
@@ -6203,9 +6234,10 @@ function drawFanucArm(opts) {
         }
         if (holding && !theme.isIdle) {
             if (opts.cellState) {
-                const size = isCell ? 34 : 18;
-                drawCellPart(tc[0], tc[1] + size * cellPartHalfHeight(prog) * .55,
-                    size, prog, opts.cellState, 'elev', isCell ? 1.8 : 1.25);
+                const size = isCell ? 40 * 1.04 : 18;
+                const offset = isCell ? cellHeldPartOffset(prog) : size * cellPartHalfHeight(prog) * .55;
+                drawCellPart(tc[0], tc[1] + offset,
+                    size, prog, opts.cellState, 'elev', isCell ? 1.8 : 1.25, isCell);
             } else {
                 drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault, isCell ? 1.8 : 0);
             }
@@ -7504,6 +7536,97 @@ function drawCellReachFill(plan,x,y,fam) {
     ctx.restore();
 }
 
+/* Bounds of the station-specific artwork, excluding the identification tags. */
+const CELL_PART_ART = {
+    DOCK: [[-24,-5,24,5], [-24,-17,24,17]],
+    KITT: [[-24,-12,24,11], [-23,-14,23,14]],
+    ASRS: [[-24,-12,24,11], [-23,-14,23,14]],
+    PRESS: [[-24,-8,24,7], [-24,-17,24,16]],
+    CNC: [[-24,-10,24,10], [-20,-20,20,20]],
+    LASER: [[-24,-12,24,9], [-24,-12,24,9]],
+    WELD: [[-24,-13,24,10], [-24,-17,24,13]],
+    ROBOT: [[-24,-8,24,7], [-24,-17,24,16]],
+    GANTRY: [[-24,-8,24,7], [-24,-17,24,16]],
+    ASSY: [[-24,-14,24,10], [-24,-10,24,10]],
+    PAINT: [[-20,-22,20,16], [-24,-16,24,16]],
+    VISION: [[-24,-11,24,8], [-24,-16,24,14]],
+    METRO: [[-24,-11,24,8], [-24,-16,24,14]],
+    TEST: [[-24,-12,24,9], [-24,-12,24,9]],
+    PACK: [[-23,-16,23,14], [-23,-16,23,14]],
+};
+/* Fixture artwork: [elevation height, plan top, plan bottom]. */
+const CELL_FIXTURE_ART = {
+    DOCK: [70,-48,48],
+    KITT: [78,-43,43],
+    ASRS: [137,-88,88],
+    PRESS: [145,-49,49],
+    CNC: [132,-65,65],
+    LASER: [126,-68,77],
+    WELD: [132,-76,76],
+    ROBOT: [68,-86,86],
+    GANTRY: [140,-83,83],
+    ASSY: [116,-76,76],
+    PAINT: [151,-79,79],
+    VISION: [137,-68,65],
+    METRO: [138,-57,57],
+    TEST: [111,-43,78],
+    PACK: [68,-43,43],
+};
+function cellPhysicalDimensions(prog) {
+    return Object.prototype.hasOwnProperty.call(CELL_PHYSICAL_MM, prog)
+        ? CELL_PHYSICAL_MM[prog] : CELL_PHYSICAL_MM.ROBOT;
+}
+
+function cellFixtureTransform(prog, plan) {
+    const key=Object.prototype.hasOwnProperty.call(CELL_PHYSICAL_MM,prog)?prog:'ROBOT';
+    const physical=cellPhysicalDimensions(prog);
+    const fam=fanucFamilyFor(prog);
+    const k=cellReachScale(plan,fam);
+    const [height,top,bottom]=CELL_FIXTURE_ART[key];
+    /* Fixture width is shared by both views; the stored dimensions set height and depth. */
+    const sx=physical.part.width*k/cellPartDimensions(key).width;
+    if(plan){
+        const sy=physical.fixture.depth*k/(bottom-top);
+        return {sx,sy,offsetY:-(top+bottom)/2*sy};
+    }
+    return {sx,sy:physical.fixture.height*k/height,offsetY:0};
+}
+
+function cellSeatedPartPosition(cx,cy,prog,plan) {
+    const t=cellFixtureTransform(prog,plan);
+    if(plan){
+        return [cx+(prog==='PACK'?-23*t.sx:0),cy+t.offsetY+(prog==='PACK'?-21*t.sy:0)];
+    }
+    const k=cellReachScale(false,fanucFamilyFor(prog));
+    const support=cellDrawSpec(prog).seat+(prog==='DOCK'?9:0);
+    return [cx+(prog==='PACK'?-17*t.sx:0),
+        cy-support*t.sy-cellPhysicalDimensions(prog).part.height*k/2];
+}
+
+function cellHeldPartOffset(prog) {
+    const k=cellReachScale(false,fanucFamilyFor(prog));
+    return cellPhysicalDimensions(prog).part.height*k*.5*.55;
+}
+
+/* Fixed physical dimensions in millimeters for each station type. */
+const CELL_PHYSICAL_MM = {
+    DOCK: {part:{width:568,height:118,depth:402}, fixture:{height:828,depth:1301}},
+    KITT: {part:{width:370,height:177,depth:216}, fixture:{height:602,depth:849}},
+    ASRS: {part:{width:568,height:272,depth:331}, fixture:{height:1620,depth:2082}},
+    PRESS: {part:{width:480,height:150,depth:330}, fixture:{height:1449,depth:1099}},
+    CNC: {part:{width:370,height:154,depth:309}, fixture:{height:1018,depth:849}},
+    LASER: {part:{width:370,height:162,depth:162}, fixture:{height:972,depth:849}},
+    WELD: {part:{width:480,height:230,depth:300}, fixture:{height:1319,depth:1519}},
+    ROBOT: {part:{width:370,height:116,depth:255}, fixture:{height:501,depth:1358}},
+    GANTRY: {part:{width:480,height:150,depth:330}, fixture:{height:1399,depth:1758}},
+    ASSY: {part:{width:370,height:185,depth:154}, fixture:{height:856,depth:849}},
+    PAINT: {part:{width:506,height:400,depth:337}, fixture:{height:1591,depth:1665}},
+    VISION: {part:{width:130,height:51,depth:81}, fixture:{height:356,depth:297}},
+    METRO: {part:{width:130,height:51,depth:81}, fixture:{height:372,depth:297}},
+    TEST: {part:{width:130,height:57,depth:57}, fixture:{height:300,depth:297}},
+    PACK: {part:{width:544,height:355,depth:355}, fixture:{height:804,depth:1301}},
+};
+
 function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, fixtureScale) {
     const plan=view==='plan';
     const ox=x+(plan?62:74), oy=y+(plan?110:238);
@@ -7538,36 +7661,30 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         ctx.fillStyle=color;ctx.beginPath();ctx.arc(ax,ay,1.8,0,Math.PI*2);ctx.fill();
     };
 
-    const dims=cellPartDimensions(tel.prog);
-    const partSize=plan?(tel.prog==='PACK'?36:43)*fixtureScale:40*fixtureScale;
-    const partWidth=partSize*dims.width/40;
-    const partMm=Math.round(partWidth/sc);
-    const partDepthMm=Math.round(partSize*(plan?dims.depth:dims.height)/40/sc);
-    let partX=fixtureX,partY=fixtureY;
-    if(tel.prog==='PACK'){
-        partX-= (plan?23:17)*fixtureScale;
-        if(plan)partY-=21*fixtureScale;
-    }
+    const physical=cellPhysicalDimensions(tel.prog);
+    const physicalScale=cellReachScale(plan,fanucFamilyFor(tel.prog));
+    const fixtureTransform=cellFixtureTransform(tel.prog,plan);
+    const shownWidth=physical.part.width*physicalScale;
+    const partHalf=(plan?physical.part.depth:physical.part.height)*physicalScale/2;
+    const seated=cellSeatedPartPosition(fixtureX,plan?fixtureY:oy,tel.prog,plan);
+    let partX=seated[0],partY=seated[1];
     if(state.held){
         const t=tel.fk.tcp;
         if(plan){
             partX=ox+t[0]*sc;partY=oy-t[1]*sc;
         }else{
             partX=ox+Math.hypot(t[0],t[1])*sc;
-            partY=oy-t[2]*sc+34*cellPartHalfHeight(tel.prog)*.55;
+            partY=oy-t[2]*sc+cellHeldPartOffset(tel.prog);
         }
     }
-    const heldSize=!plan&&state.held?34:(plan&&state.held?30:partSize);
-    const shownWidth=heldSize*dims.width/40;
 
     const textWidth=text=>{
         ctx.save();ctx.font='600 10px '+MONO;
         const width=ctx.measureText(text).width;ctx.restore();return width;
     };
-    const partLabel='PART '+partMm+' × '+partDepthMm+' mm';
+    const partLabel='PART '+physical.part.width+' × '+(plan?physical.part.depth:physical.part.height)+' mm';
     const pLeft=Math.max(x+5,partX-shownWidth/2);
     const pRight=Math.min(x+w-5,partX+shownWidth/2);
-    const partHalf=heldSize*(plan?dims.depth:dims.height)/80;
     const labelW=textWidth(partLabel);
 
     /* Keep the part dimension attached to the workpiece. */
@@ -7591,8 +7708,8 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const ly=below?py+gap*.62+1:py-gap*.62-1;
         let lx=partX;
         const dimensionX=plan
-            ? Math.min(x+w-24,fixtureX+70*fixtureScale)
-            : Math.max(fixtureX+57*fixtureScale+14,x+322);
+            ? Math.min(x+w-24,fixtureX+70*fixtureTransform.sx)
+            : Math.max(fixtureX+57*fixtureTransform.sx+14,x+322);
         const rightLimit=Math.min(x+w-6,dimensionX-5);
         lx=Math.max(x+6+labelW/2,Math.min(rightLimit-labelW/2,lx));
         cellAnnotation(partLabel,lx,ly,'center',PAL.ink);
@@ -7619,12 +7736,10 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         cellAnnotation('INNER '+innerMm+' mm',x+8,innerLabelY,'left',PAL.ink);
 
         /* Fixture overall height, with the label outside the fixture */
-        const topMm=CELL_FIXTURE_TOP[tel.prog]||65;
-        const fixtureTop=oy-topMm*fixtureScale;
-        const fixtureRight=fixtureX+57*fixtureScale;
+        const fixtureTop=oy-physical.fixture.height*physicalScale;
+        const fixtureRight=fixtureX+57*fixtureTransform.sx;
         const hx=Math.max(fixtureRight+14,x+322);
-        const heightMm=Math.round(topMm*fixtureScale/sc);
-        const hLabel='FIX H '+heightMm+' mm';
+        const hLabel='FIX H '+physical.fixture.height+' mm';
         if(oy-fixtureTop < textWidth(hLabel)+8){
             cellDimension(hx,fixtureTop,hx,oy,'',{
                 from:[fixtureRight,fixtureTop,fixtureRight,oy]
@@ -7670,13 +7785,12 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         cellDimension(ox,y+h-12,ox+outer,y+h-12,'REACH '+outerMm+' mm');
 
         /* Fixture depth in plan; its height is dimensioned in elevation */
-        const fx=Math.min(x+w-24,fixtureX+70*fixtureScale);
-        const depth=(tel.prog==='ASRS'||tel.prog==='ROBOT'||tel.prog==='GANTRY')?88:
-            (tel.prog==='PAINT'?79:tel.prog==='WELD'?76:55);
-        cellDimension(fx,fixtureY-depth*fixtureScale,fx,fixtureY+depth*fixtureScale,
-            'FIX D '+Math.round(depth*2*fixtureScale/sc)+' mm',{
-                from:[fixtureX+54*fixtureScale,fixtureY-depth*fixtureScale,
-                      fixtureX+54*fixtureScale,fixtureY+depth*fixtureScale],
+        const fx=Math.min(x+w-24,fixtureX+70*fixtureTransform.sx);
+        const halfDepth=physical.fixture.depth*physicalScale/2;
+        cellDimension(fx,fixtureY-halfDepth,fx,fixtureY+halfDepth,
+            'FIX D '+physical.fixture.depth+' mm',{
+                from:[fixtureX+54*fixtureTransform.sx,fixtureY-halfDepth,
+                      fixtureX+54*fixtureTransform.sx,fixtureY+halfDepth],
                 side:1
             });
 
@@ -7926,16 +8040,13 @@ function drawRobotBay(st, mtr) {
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
 
     const cellState = cellPartState(m, tel);
-    const cellSpec = cellDrawSpec(tel.prog);
     const fixtureScale = 1.04;
     const fixtureX = ox + 1040 * sc;
-    const seatX = fixtureX + (tel.prog === 'PACK' ? -17 * fixtureScale : 0);
-    const seatY = oy - (cellSpec.seat + (tel.prog === 'DOCK' ? 9 : 0)) * fixtureScale
-        - 40 * fixtureScale * cellPartHalfHeight(tel.prog);
+    const [seatX, seatY] = cellSeatedPartPosition(fixtureX, oy, tel.prog, false);
     drawCellReachFill(false, ex, ey, tel.fam);
-    drawCellFloor(fixtureX, oy, fixtureScale, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
+    drawCellFloor(fixtureX, oy, cellFixtureTransform(tel.prog, false).sx, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
     drawCellRobotFootprint(ox, oy, 39 * (CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50']).base, cellState, false);
-    drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8);
+    drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8, true);
 
     /* Fault safety-curtain hatch overlay inside cell elevation */
     if (tel.down) {
@@ -7989,8 +8100,8 @@ function drawRobotBay(st, mtr) {
         projRZ(tel.fk.pw), tc,
     ], tel.down);
     if (cellState.held) {
-        drawCellPart(tc[0], tc[1] + 34 * cellPartHalfHeight(tel.prog) * .55,
-            34, tel.prog, cellState, 'elev', 1.8);
+        drawCellPart(tc[0], tc[1] + cellHeldPartOffset(tel.prog),
+            40 * fixtureScale, tel.prog, cellState, 'elev', 1.8, true);
     }
     if (tel.working && !tel.down) {
         ctx.strokeStyle = PAL.arcCore;
@@ -8067,10 +8178,10 @@ function drawRobotBay(st, mtr) {
 
     const planScale = 1.02;
     drawCellReachFill(true, px0, py0, tel.fam);
-    drawCellFloor(convX, pcy, planScale, tel.prog, cellState, 'plan');
+    drawCellFloor(convX, pcy, cellFixtureTransform(tel.prog, true).sx, tel.prog, cellState, 'plan', undefined, undefined, true);
     const footprintStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
     drawCellRobotFootprint(pcx, pcy, 18 * footprintStyle.base + 7, cellState, true);
-    drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5);
+    drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5, true);
 
     /* Velocity-coded process path projected to X-Y */
     ctx.strokeStyle = tel.working && !tel.down ? PAL.fanucSh : 'rgba(67,76,86,0.44)';
@@ -8248,11 +8359,10 @@ function drawRobotBay(st, mtr) {
     ctx.restore();
 
     if (cellState.held) {
-        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
+        drawCellPart(qt[0], qt[1], 40 * planScale, tel.prog, cellState, 'plan', 1.5, true);
     }
     drawCellProcess(tel.prog, cellState, qt,
-        [convX + (tel.prog === 'PACK' ? -23 * planScale : 0),
-         pcy + (tel.prog === 'PACK' ? -21 * planScale : 0)], planScale, true);
+        cellSeatedPartPosition(convX, pcy, tel.prog, true), cellFixtureTransform(tel.prog, true).sx, true);
 
     /* J6 rotating flange cross on top-down TCP */
     const r6 = 7.5;
@@ -8270,7 +8380,7 @@ function drawRobotBay(st, mtr) {
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
     drawJointRings([q0, q2, q3, qw, qt], tel.down);
     if (cellState.held) {
-        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
+        drawCellPart(qt[0], qt[1], 40 * planScale, tel.prog, cellState, 'plan', 1.5, true);
     }
 
     ctx.restore();

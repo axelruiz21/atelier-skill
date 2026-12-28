@@ -7596,7 +7596,7 @@ function drawCellScaleBar(plan,x,y,w,h,fam) {
     for(const c of choices)if(c*k<=60)mm=c;
     const len=mm*k;
     let label='SCALE '+mm+' mm';
-    const available=plan?w*.5:w-360;
+    const available=plan?w*.5:112;
     if(ctx.measureText(label).width+8>available)label=mm+' mm';
     const tw=ctx.measureText(label).width;
 
@@ -7604,9 +7604,9 @@ function drawCellScaleBar(plan,x,y,w,h,fam) {
     const height=fontH+14;
     let left,top;
     if(plan){
-        // Lower-left corner, below the inner-reach annotation.
+        // Upper-left corner of the plan.
         left=x+16;
-        top=y+h-(phone?height+25:height+30);
+        top=y+(phone?6:9);
     }else{
         // Right side, outside the outer reach envelope.
         left=x+w-8-width;

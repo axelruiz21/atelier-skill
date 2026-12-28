@@ -230,7 +230,7 @@ export function installCapture() {
       if (item && name === 'stroke' && s.segments?.length) {
         item.segments = s.segments.map(seg => seg.map(p => [...p]));
         // Dimension strokes begin with the measured span followed by end ticks.
-        if (s.segments.length >= 3 && this.lineWidth < 1.2) {
+        if (s.segments.length >= 3) {
           item.dimension = callers().some(fn => /dimension/i.test(fn));
         }
       }
@@ -434,10 +434,24 @@ export function installCapture() {
     const unassigned = [];
     for (const t of texts) {
       const [cx, cy] = center(t.box);
-      let region = regions.find(r => contains(r.box, cx, cy));
 
       // Hidden duplicate phone views are clipped away entirely.
       if (t.clip && area(t.clip) === 0) continue;
+
+      // Prefer the drawing that owns the label over the panel where an
+      // escaped label happens to land.
+      let region = null;
+      const drawingLabel = has(t, /drawCellAnnotations|cellAnnotation|cellDimension|drawFanucArm|drawCellPart|drawCell.*Fixture|drawCell.*Hardware|drawCellRobotDetails/i) ||
+        (has(t, /^drawRobotBay$/) && /^DCS\b/.test(t.text));
+      if (t.clip && drawingLabel) {
+        const candidates = views.filter(v => {
+          const c = v.clip;
+          return Math.abs(c.x0 - t.clip.x0) < 3 && Math.abs(c.y0 - t.clip.y0) < 3 &&
+            Math.abs(c.x1 - t.clip.x1) < 3 && Math.abs(c.y1 - t.clip.y1) < 3;
+        });
+        if (candidates.length === 1) region = candidates[0];
+      }
+      if (!region) region = regions.find(r => contains(r.box, cx, cy));
 
       if (!region) {
         // Keep labels that escaped their own drawing or title block.

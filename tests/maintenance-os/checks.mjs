@@ -102,6 +102,14 @@ export function checkCell(r) {
   for (const view of r.views) {
     const name = view.kind;
     const d = parsed[name] = parseDimensions(view);
+    for (const label of view.labels) {
+      const single = parseDimensions({ kind: name, labels: [label] });
+      for (const [key, entry] of Object.entries(single)) {
+        if (d[key] && entry.value !== d[key].value) {
+          fail('dimensions', `${name}: conflicting ${key} labels ${JSON.stringify(label.text)} and ${JSON.stringify(d[key].label.text)}`);
+        }
+      }
+    }
     const required = name === 'elevation'
       ? { width: e.part.width, height: e.part.height, fixtureHeight: e.fixture.height }
       : { width: e.part.width, depth: e.part.depth, fixtureDepth: e.fixture.depth };

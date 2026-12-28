@@ -9392,7 +9392,8 @@ function cellMaintenanceInfo(st) {
         const o = orders[0];
         next = {
             title: 'PM · ' + o.svc.name + ' service',
-            detail: orderLabel(o),
+            detail: (Math.floor(Math.max(0, o.days)) < 1 ? 'Due today' : 'Due in ' + Math.floor(o.days) + ' d')
+                + ' · Scheduled preventive maintenance',
             target: orderTarget(o),
             link: 'Open PM',
         };

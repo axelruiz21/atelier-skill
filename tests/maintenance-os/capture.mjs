@@ -456,7 +456,7 @@ export function installCapture() {
         }
       }
       if (!region) {
-        if (has(t, /TitleBlock/i) && visible(t)) unassigned.push(t.text);
+        if (has(t, /^(drawCellTitleBlock|drawCell.*Title.*)$/i) && visible(t)) unassigned.push(t.text);
         continue;
       }
 
@@ -487,6 +487,11 @@ export function installCapture() {
           annotation: has(o, /Reach|Annotations/i) }));
       const annotated = v.arcs.filter(a => a.annotation);
       if (annotated.length) v.arcs = annotated;
+      if (v.arcs.length) {
+        const largest = v.arcs.reduce((a, b) => a.radius >= b.radius ? a : b);
+        v.arcs = v.arcs.filter(a => Math.hypot(a.center[0] - largest.center[0],
+          a.center[1] - largest.center[1]) < 1);
+      }
 
       v.rects = ops.filter(o => o.op === 'fillRect' && inView(o))
         .map(o => ({ box: o.box, color: o.color, robot: has(o, /drawFanucArm|drawRobotBay/i) }));

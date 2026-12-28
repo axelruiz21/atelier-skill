@@ -197,7 +197,11 @@ export function checkCell(r) {
   const all = regions.flatMap(region => region.labels.map(label => ({ ...label, region: region.kind })));
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
-      if (polygonsOverlap(all[i].polygon, all[j].polygon)) {
+      // Held parts can be redrawn over the tool; an identical repaint is one label.
+      const identical = all[i].text === all[j].text &&
+        all[i].polygon.every((p, n) => Math.abs(p[0] - all[j].polygon[n][0]) < 0.1 &&
+          Math.abs(p[1] - all[j].polygon[n][1]) < 0.1);
+      if (!identical && polygonsOverlap(all[i].polygon, all[j].polygon)) {
         fail('overlap', `${all[i].region}: ${JSON.stringify(all[i].text)} overlaps ${all[j].region}: ${JSON.stringify(all[j].text)}`);
       }
     }

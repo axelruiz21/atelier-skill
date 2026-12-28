@@ -5703,7 +5703,13 @@ function drawFanucArm(opts) {
     const isCell = detail === 'cell';
     const theme = armTheme(mode);
     const lw = isCell ? 2.2 : 1.25;
-    const robotStyle = CELL_ROBOT_DRAW[fanucFamilyFor(prog).key] || CELL_ROBOT_DRAW['M-710iC/50'];
+    let robotStyle = CELL_ROBOT_DRAW[fanucFamilyFor(prog).key] || CELL_ROBOT_DRAW['M-710iC/50'];
+    if (opts.scaled) {
+        const fam = fanucFamilyFor(prog);
+        robotStyle = Object.assign({}, robotStyle, {
+            base: fam.baseMm * cellReachScale(false, fam) / 64
+        });
+    }
     const bulk = robotStyle.bulk;
 
     const b0 = proj(fk.p0);
@@ -6254,7 +6260,11 @@ function drawFanucArm(opts) {
         if (holding && !theme.isIdle) {
             if (opts.cellState) {
                 const size = isCell ? 34 : 18;
-                drawCellPart(tc[0], tc[1] + size * cellPartHalfHeight(prog) * .55,
+                if (opts.scaled) {
+                    const k = cellReachScale(false, fanucFamilyFor(prog));
+                    drawCellPart(tc[0], tc[1] + cellPhysicalDimensions(prog).part.height * k / 2 * .55,
+                        size, prog, opts.cellState, 'elev', 1.8, true);
+                } else drawCellPart(tc[0], tc[1] + size * cellPartHalfHeight(prog) * .55,
                     size, prog, opts.cellState, 'elev', isCell ? 1.8 : 1.25);
             } else {
                 drawSkuPart(tc[0], tc[1], isCell ? 22 : 10, sku || 'A', theme.isFault, isCell ? 1.8 : 0);
@@ -8088,20 +8098,24 @@ function drawRobotBay(st, mtr) {
     ctx.clip();
 
     const ox = ex + 74, oy = ey + 238;
-    const sc = 0.168;
+    const sc = cellReachScale(false, tel.fam);
+    const modelFactor = tel.fam.reachMm / 1645;
+    const robotFk = cellRobotGeometry(tel);
+    const physical = cellPhysicalDimensions(tel.prog);
     const projRZ = p => [ox + Math.hypot(p[0], p[1]) * sc, oy - p[2] * sc];
+    const projTrailRZ = p => projRZ([p[0] * modelFactor, p[1] * modelFactor, p[2] * modelFactor]);
 
     const cellState = cellPartState(m, tel);
     const cellSpec = cellDrawSpec(tel.prog);
-    const fixtureScale = 1.04;
-    const fixtureX = ox + 1040 * sc;
+    const fixtureScale = physical.fixture.height * sc / (CELL_FIXTURE_TOP[tel.prog] || 65);
+    const fixtureX = ox + 1040 * modelFactor * sc;
     const seatX = fixtureX + (tel.prog === 'PACK' ? -17 * fixtureScale : 0);
     const seatY = oy - (cellSpec.seat + (tel.prog === 'DOCK' ? 9 : 0)) * fixtureScale
-        - 40 * fixtureScale * cellPartHalfHeight(tel.prog);
+        - physical.part.height * sc / 2;
     drawCellReachFill(false, ex, ey, tel.fam);
     drawCellFloor(fixtureX, oy, fixtureScale, tel.prog, cellState, 'elev', ex + 1, ex + ew - 1);
-    drawCellRobotFootprint(ox, oy, 39 * (CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50']).base, cellState, false);
-    drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8);
+    drawCellRobotFootprint(ox, oy, tel.fam.baseMm * sc / 2 + 4, cellState, false);
+    drawCellElevationFixture(fixtureX, oy, fixtureScale, tel.prog, cellState, 1.8, true);
 
     /* Fault safety-curtain hatch overlay inside cell elevation */
     if (tel.down) {
@@ -8115,7 +8129,7 @@ function drawRobotBay(st, mtr) {
     if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
-        const [px, py] = projRZ(pt);
+        const [px, py] = projTrailRZ(pt);
         if (idx === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
     });
@@ -8123,8 +8137,8 @@ function drawRobotBay(st, mtr) {
     ctx.setLineDash([]);
     /* Start & end fixture path waypoints */
     if (tel.trail.length > 1) {
-        const pS = projRZ(tel.trail[0]);
-        const pE = projRZ(tel.trail[tel.trail.length - 1]);
+        const pS = projTrailRZ(tel.trail[0]);
+        const pE = projTrailRZ(tel.trail[tel.trail.length - 1]);
         ctx.fillStyle = PAL.run;
         ctx.beginPath(); ctx.arc(pS[0], pS[1], 2.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = PAL.slate;
@@ -8133,7 +8147,8 @@ function drawRobotBay(st, mtr) {
 
     /* Hero Full-Anatomy Fanuc 6-Axis Articulated CAD Elevation with J1..J6 callouts */
     drawFanucArm({
-        fk: tel.fk,
+        fk: robotFk,
+        scaled: true,
         q: tel.q,
         proj: projRZ,
         prog: tel.prog,
@@ -8149,14 +8164,14 @@ function drawRobotBay(st, mtr) {
     });
     drawCellProcess(tel.prog, cellState, projRZ(tel.fk.tcp), [seatX, seatY], fixtureScale, false);
 
-    const tc = projRZ(tel.fk.tcp);
+    const tc = projRZ(robotFk.tcp);
     drawJointRings([
-        projRZ(tel.fk.p0), projRZ(tel.fk.p2), projRZ(tel.fk.p3),
-        projRZ(tel.fk.pw), tc,
+        projRZ(robotFk.p0), projRZ(robotFk.p2), projRZ(robotFk.p3),
+        projRZ(robotFk.pw), tc,
     ], tel.down);
     if (cellState.held) {
-        drawCellPart(tc[0], tc[1] + 34 * cellPartHalfHeight(tel.prog) * .55,
-            34, tel.prog, cellState, 'elev', 1.8);
+        drawCellPart(tc[0], tc[1] + physical.part.height * sc / 2 * .55,
+            40 * fixtureScale, tel.prog, cellState, 'elev', 1.8, true);
     }
     if (tel.working && !tel.down) {
         ctx.strokeStyle = PAL.arcCore;
@@ -8183,7 +8198,7 @@ function drawRobotBay(st, mtr) {
     ctx.restore();
 
     if (!phoneCell) {
-        const tcp = tel.fk.tcp;
+        const tcp = robotFk.tcp;
         drawCellTitleBlock(ex + 1, ey + elevDrawH, ew - 1, eh - elevDrawH, st, tel,
             'ELEV R-Z · TCP ' + tcp.map(v => Math.round(v)).join(','));
     }
@@ -8202,8 +8217,9 @@ function drawRobotBay(st, mtr) {
     ctx.clip();
 
     const pcx = px0 + 62, pcy = py0 + 110;
-    const psc = 0.165;
+    const psc = sc;
     const projXY = p => [pcx + p[0] * psc, pcy - p[1] * psc];
+    const projTrailXY = p => projXY([p[0] * modelFactor, p[1] * modelFactor]);
 
     /* Safety light curtain perimeter */
     if (tel.down) {
@@ -8216,8 +8232,8 @@ function drawRobotBay(st, mtr) {
     ctx.strokeRect(px0 + 12.5, py0 + 8.5, pw - 25, planDrawH - 14);
 
     /* Fanuc DCS Space Check Cartesian interference plane (shared neighbor corridor) */
-    const convX = pcx + 1040 * psc;
-    const dcsX = convX - 44;
+    const convX = pcx + 1040 * modelFactor * psc;
+    const dcsX = convX - 44 * fixtureScale / 1.04;
     ctx.strokeStyle = tel.dcsHold ? PAL.derate : 'rgba(82,88,96,0.42)';
     ctx.lineWidth = tel.dcsHold ? 2 : 1.1;
     ctx.setLineDash([4, 3]);
@@ -8231,12 +8247,12 @@ function drawRobotBay(st, mtr) {
     ctx.textAlign = 'right';
     ctx.fillText(tel.dcsHold ? 'DCS INTERLOCK' : 'DCS CPC', dcsX - 4, py0 + 27);
 
-    const planScale = 1.02;
+    const planScale = fixtureScale;
     drawCellReachFill(true, px0, py0, tel.fam);
     drawCellFloor(convX, pcy, planScale, tel.prog, cellState, 'plan');
     const footprintStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
-    drawCellRobotFootprint(pcx, pcy, 18 * footprintStyle.base + 7, cellState, true);
-    drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5);
+    drawCellRobotFootprint(pcx, pcy, tel.fam.baseMm * psc / 2 + 4, cellState, true);
+    drawCellPlanFixture(convX, pcy, planScale, tel.prog, cellState, 1.5, true);
 
     /* Velocity-coded process path projected to X-Y */
     ctx.strokeStyle = tel.working && !tel.down ? PAL.fanucSh : 'rgba(67,76,86,0.44)';
@@ -8244,7 +8260,7 @@ function drawRobotBay(st, mtr) {
     if (!tel.working) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     tel.trail.forEach((pt, idx) => {
-        const [x, y] = projXY(pt);
+        const [x, y] = projTrailXY(pt);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
     });
@@ -8254,12 +8270,12 @@ function drawRobotBay(st, mtr) {
     /* Top-down Fanuc arm links (ochre/slate) + J1 turret yaw index + J6 flange spin cross */
     const robotStyle = CELL_ROBOT_DRAW[tel.fam.key] || CELL_ROBOT_DRAW['M-710iC/50'];
     const planBulk = robotStyle.bulk;
-    const planBase = 18 * robotStyle.base;
-    const q0 = projXY(tel.fk.p0);
-    const q2 = projXY(tel.fk.p2);
-    const q3 = projXY(tel.fk.p3);
-    const qw = projXY(tel.fk.pw);
-    const qt = projXY(tel.fk.tcp);
+    const planBase = tel.fam.baseMm * psc / 2;
+    const q0 = projXY(robotFk.p0);
+    const q2 = projXY(robotFk.p2);
+    const q3 = projXY(robotFk.p3);
+    const qw = projXY(robotFk.pw);
+    const qt = projXY(robotFk.tcp);
 
     /* Top-down base cast shadow */
     ctx.fillStyle = PAL.castShadow;
@@ -8276,7 +8292,7 @@ function drawRobotBay(st, mtr) {
     ctx.fillStyle = PAL.steelHi;
     ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 0.8;
-    [[-13, -13], [13, -13], [-13, 13], [13, 13]].map(([a, b]) => [a * robotStyle.base, b * robotStyle.base]).forEach(([bx, by]) => {
+    [[-13, -13], [13, -13], [-13, 13], [13, 13]].map(([a, b]) => [a * planBase / 18, b * planBase / 18]).forEach(([bx, by]) => {
         ctx.beginPath();
         ctx.arc(q0[0] + bx, q0[1] + by, 2.4, 0, Math.PI * 2);
         ctx.fill();
@@ -8295,7 +8311,7 @@ function drawRobotBay(st, mtr) {
     /* J1 circular turntable in plan */
     ctx.fillStyle = theme.mid;
     ctx.beginPath();
-    ctx.arc(q0[0], q0[1], 14.5 * robotStyle.base, 0, Math.PI * 2);
+    ctx.arc(q0[0], q0[1], planBase * 14.5 / 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = theme.line;
     ctx.lineWidth = 1.6;
@@ -8414,10 +8430,10 @@ function drawRobotBay(st, mtr) {
     ctx.restore();
 
     if (cellState.held) {
-        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
+        drawCellPart(qt[0], qt[1], 40 * planScale, tel.prog, cellState, 'plan', 1.5, true);
     }
     drawCellProcess(tel.prog, cellState, qt,
-        [convX + (tel.prog === 'PACK' ? -23 * planScale : 0),
+        [convX + (tel.prog === 'PACK' ? -17 * planScale : 0),
          pcy + (tel.prog === 'PACK' ? -21 * planScale : 0)], planScale, true);
 
     /* J6 rotating flange cross on top-down TCP */
@@ -8436,7 +8452,7 @@ function drawRobotBay(st, mtr) {
     ctx.fillRect(Math.round(qt[0] - 3), Math.round(qt[1] - 3), 6, 6);
     drawJointRings([q0, q2, q3, qw, qt], tel.down);
     if (cellState.held) {
-        drawCellPart(qt[0], qt[1], 30, tel.prog, cellState, 'plan', 1.5);
+        drawCellPart(qt[0], qt[1], 40 * planScale, tel.prog, cellState, 'plan', 1.5, true);
     }
 
     ctx.restore();
@@ -9440,7 +9456,7 @@ function presentPhoneBoard(mtr, dutyIn) {
                 ctx.strokeRect(padX + .5, y + .5, inner - 1, drawH - 1);
                 if (tel) {
                     const viewName = sec.name === 'elevation'
-                        ? 'ELEV R-Z · TCP ' + tel.fk.tcp.map(v => Math.round(v)).join(',')
+                        ? 'ELEV R-Z · TCP ' + cellRobotGeometry(tel).tcp.map(v => Math.round(v)).join(',')
                         : 'PLAN X-Y · μ ' + tel.mu.toFixed(2);
                     drawCellTitleBlock(padX, y + drawH + 4, inner, phoneTitleH,
                         focusSt, tel, viewName, true);

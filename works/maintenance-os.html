@@ -4373,9 +4373,52 @@ function cellPen(cx, cy, s, lw, state) {
     };
 }
 
+/* Bounds of each detailed workpiece outline, used to fit focused drawings to mm. */
+const CELL_PART_OUTLINES = {
+    DOCK:   { elev:[-24,-5,24,5],    plan:[-24,-17,24,17] },
+    KITT:   { elev:[-24,-12,24,11],  plan:[-23,-14,23,14] },
+    ASRS:   { elev:[-24,-12,24,11],  plan:[-23,-14,23,14] },
+    PRESS:  { elev:[-24,-8,24,7],    plan:[-24,-17,24,16] },
+    CNC:    { elev:[-24,-10,24,10],  plan:[-20,-20,20,20] },
+    LASER:  { elev:[-24,-12,24,9],   plan:[-24,-12,24,9] },
+    WELD:   { elev:[-24,-13,24,10],  plan:[-24,-17,24,13] },
+    ROBOT:  { elev:[-24,-8,24,7],    plan:[-24,-17,24,16] },
+    GANTRY: { elev:[-24,-8,24,7],    plan:[-24,-17,24,16] },
+    ASSY:   { elev:[-24,-14,24,10],  plan:[-24,-10,24,10] },
+    PAINT:  { elev:[-20,-22,20,16],  plan:[-24,-16,24,16] },
+    VISION: { elev:[-24,-11,24,8],   plan:[-24,-16,24,14] },
+    METRO:  { elev:[-24,-11,24,8],   plan:[-24,-16,24,14] },
+    TEST:   { elev:[-24,-12,24,9],   plan:[-24,-12,24,9] },
+    PACK:   { elev:[-23,-16,23,14],  plan:[-23,-16,23,14] }
+};
+
 /* Formed sheet workpieces: bent flanges, return lips, and a stamped SKU. */
-function drawCellPart(x, y, size, prog, state, view, lw) {
-    const p = cellPen(x, y, size / 40, lw, state);
+function drawCellPart(x, y, size, prog, state, view, lw, scaled=false) {
+    let p = cellPen(x, y, size / 40, lw, state);
+    if (scaled && CELL_PART_OUTLINES[prog]) {
+        const bounds=CELL_PART_OUTLINES[prog][view==='plan'?'plan':'elev'];
+        const physical=cellPhysicalDimensions(prog).part;
+        const k=cellReachScale(view==='plan',fanucFamilyFor(prog));
+        const width=physical.width*k;
+        const height=(view==='plan'?physical.depth:physical.height)*k;
+        const sx=width/(bounds[2]-bounds[0]),sy=height/(bounds[3]-bounds[1]);
+        const mx=(bounds[0]+bounds[2])/2,my=(bounds[1]+bounds[3])/2;
+        const base=cellPen(x,y,1,lw,state);
+        const X=v=>x+(v-mx)*sx,Y=v=>y+(v-my)*sy;
+        const c=base.c;
+        const finish=fill=>{
+            if(fill){ctx.fillStyle=fill;ctx.fill();}
+            ctx.strokeStyle=c.line;ctx.lineWidth=lw;ctx.stroke();
+        };
+        p={
+            c,X,Y,
+            rect(a,b,w,h,fill){base.rect(X(a)-x,Y(b)-y,w*sx,h*sy,fill);},
+            poly(pts,fill,close=true){base.poly(pts.map(q=>[X(q[0])-x,Y(q[1])-y]),fill,close);},
+            line(pts,color,width){base.line(pts.map(q=>[X(q[0])-x,Y(q[1])-y]),color,width);},
+            circle(a,b,r,fill,ry){base.circle(X(a)-x,Y(b)-y,r*sx,fill,(ry||r)*sy);},
+            dot(a,b,r,fill){base.dot(X(a)-x,Y(b)-y,r*Math.min(sx,sy),fill);}
+        };
+    }
     const c = p.c;
     const idle = state.mode === 'starve';
     const fill = state.sku === 'B' ? c.light : (state.sku === 'C' ? c.pale : (idle ? PAL.idleMid : '#d9d2bf'));
@@ -4512,7 +4555,9 @@ function drawCellPart(x, y, size, prog, state, view, lw) {
     const label = state.sku;
     const tx = x + (plan ? 0 : size * 0.02);
     const ty = y + (prog === 'DOCK' && !plan
-        ? (state.held ? 1 : -1) * (tag * 0.5 + size * 0.16) : 0);
+        ? (state.held ? 1 : -1) * (tag * 0.5 + (scaled
+            ? cellPhysicalDimensions(prog).part.height*cellReachScale(false,fanucFamilyFor(prog))*.64
+            : size * 0.16)) : 0);
     ctx.fillStyle = state.mode === 'down' || state.mode === 'andon' ? PAL.fault : PAL.paper;
     ctx.fillRect(tx - tag / 2, ty - tag / 2, tag, tag);
     ctx.strokeStyle = c.dark;
@@ -4906,7 +4951,7 @@ function drawCellRobotFootprint(x, y, radius, state, plan) {
     ctx.restore();
 }
 
-function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
+function drawCellElevationFixture(cx, floor, s, prog, state, lw, scaled=false) {
     const p = cellPen(cx, floor, s, lw, state);
     const c = p.c;
     const spec = cellDrawSpec(prog);
@@ -5139,12 +5184,17 @@ function drawCellElevationFixture(cx, floor, s, prog, state, lw) {
         if (prog === 'DOCK') y -= 9;
         if (prog === 'PACK') x = -17;
         if (prog === 'PAINT') y = seat - 16;
-        drawCellPart(p.X(x), p.Y(y), size * s, prog, state, 'elev', lw);
+        if (scaled) {
+            const k=cellReachScale(false,fanucFamilyFor(prog));
+            const bottom=seat+(prog==='DOCK'?-9:0);
+            drawCellPart(p.X(x),p.Y(bottom)-cellPhysicalDimensions(prog).part.height*k/2,
+                size*s,prog,state,'elev',lw,true);
+        }else drawCellPart(p.X(x), p.Y(y), size * s, prog, state, 'elev', lw);
     }
     ctx.restore();
 }
 
-function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
+function drawCellPlanFixture(cx, cy, s, prog, state, lw, scaled=false) {
     const p = cellPen(cx, cy, s, lw, state);
     const c = p.c;
     ctx.save();
@@ -5299,9 +5349,9 @@ function drawCellPlanFixture(cx, cy, s, prog, state, lw) {
     drawCellHardware(p, prog, state, true, lw);
 
     if (state.seated) {
-        const x = prog === 'PACK' ? -23 : 0;
+        const x = prog === 'PACK' ? (scaled ? -17 : -23) : 0;
         const y = prog === 'PACK' ? -21 : 0;
-        drawCellPart(p.X(x), p.Y(y), (prog === 'PACK' ? 36 : 43) * s, prog, state, 'plan', lw);
+        drawCellPart(p.X(x), p.Y(y), (prog === 'PACK' ? 36 : 43) * s, prog, state, 'plan', lw, scaled);
     }
     ctx.restore();
 }
@@ -7467,28 +7517,83 @@ function cellPartDimensions(prog) {
     return {width,height:heights[prog]||20,depth:depths[prog]||24};
 }
 
-/* Reach limits from the installed model. The inner limit is the folded-arm
-   distance: shoulder offset, difference between the main links, and wrist. */
+/* Inner radii of the operating space published in FANUC working-range diagrams.
+   The diagrams describe irregular envelopes; these circles simplify their inner boundaries. */
+const CELL_FANUC_INNER_MM = {
+    // FANUC Europe MDS-03891: https://d16ohktstcjvly.cloudfront.net/asset/513891251684/document_j6jdhsnrap00h0718codv1ku5h
+    'R-2000iC/210F': 581,
+    // FANUC M-710iC mechanical unit manual, Fig. 3.2(a):
+    // https://haascnc.com/content/dam/haascnc/service/guides/online-manuals/haas-robot-package/fanuc-manuals/Fanuc%20Robot%20M-710iC-50%20Mechanical%20Unit%20Operators%20Manual.pdf
+    'M-710iC/50': 368,
+    // FANUC RM-410iC(E)-06: https://www.fanuc.com/fmm/my/product/catalog/RM-410iC(E)-06.pdf
+    'M-410iC/185': 725,
+    // FANUC America P-250iB data sheet, R365 keyhole:
+    // https://www.fanucamerica.com/uploads/files/data-sheets/p250ib-datasheet.pdf
+    'P-250iB/15': 365,
+    // FANUC LRMateiD(E)-07c: https://www.fanuc.co.jp/en/product/catalog/pdf/robot/LRMateiD(E)-07c.pdf
+    'LR Mate 200iD': 200
+};
+
 function cellReachLimits(fam) {
     const d=fam.dhMm;
+    const published=CELL_FANUC_INNER_MM[fam.key];
     const forearm=Math.hypot(d.A3||0,d.D4);
     return {
-        inner:Math.round(d.A1+Math.abs(d.A2-forearm)+d.D6),
-        outer:fam.reachMm
+        inner:published!=null?published:Math.round(d.A1+Math.abs(d.A2-forearm)+d.D6),
+        outer:fam.reachMm,
+        estimated:published==null
     };
 }
 
-/* Each cell depicts its robot at the normalized reference arm size.
-   Scale that model's actual reach to the same depicted arm. */
+/* One design-pixel scale for every object in both focused views. */
 function cellReachScale(plan, fam) {
-    const reference=ROBOT_DH.A1+ROBOT_DH.A2+ROBOT_DH.D4;
-    return (plan?.165:.168)*reference/fam.reachMm;
+    return 0.168 * 1645 / fam.reachMm;
+}
+
+/* Link dimensions in mm for the focused 2D views. M-410iC/185 and P-250iB/15
+   use the dimensions on the FANUC diagrams cited above. */
+const CELL_ROBOT_GEOMETRY_MM = {
+    'M-410iC/185': { D1:1110, A1:390, A2:1220, A3:0, D4:1300, D6:159 },
+    'P-250iB/15':  { D1:820,  A1:0,   A2:1400, A3:0, D4:1400, D6:180 }
+};
+
+function cellRobotGeometry(tel) {
+    const fam=tel.fam||fanucFamilyFor(tel.prog);
+    const d=CELL_ROBOT_GEOMETRY_MM[fam.key]||fam.dhMm;
+    const factor=fam.reachMm/1645;
+    const tcp=tel.fk.tcp.map(v=>v*factor);
+    const dir=fam.axes===4?[0,0,-1]:tel.fk.z6;
+    const wrist=tcp.map((v,i)=>v-dir[i]*d.D6);
+    const yaw=Math.atan2(wrist[1],wrist[0]);
+    const c=Math.cos(yaw),sn=Math.sin(yaw);
+    const A2=d.A2,L3=Math.hypot(d.A3||0,d.D4);
+    const shoulder=[d.A1*c,d.A1*sn,d.D1];
+    const r=Math.hypot(wrist[0],wrist[1])-d.A1;
+    const z=wrist[2]-d.D1;
+    const dist=Math.hypot(r,z)||1;
+    const reach=Math.max(Math.abs(A2-L3)+.001,Math.min(A2+L3-.001,dist));
+    const rr=r*reach/dist,zz=z*reach/dist;
+    const along=(A2*A2-L3*L3+reach*reach)/(2*reach);
+    const bend=Math.sqrt(Math.max(0,A2*A2-along*along));
+    const ur=rr/reach,uz=zz/reach;
+    // Keep the elbow above the line between shoulder and wrist.
+    let er=d.A1+ur*along-uz*bend,ez=d.D1+uz*along+ur*bend;
+    const er2=d.A1+ur*along+uz*bend,ez2=d.D1+uz*along-ur*bend;
+    if(ez2>ez){er=er2;ez=ez2;}
+    const elbow=[er*c,er*sn,ez];
+    let pw=[(d.A1+rr)*c,(d.A1+rr)*sn,d.D1+zz];
+    let end=tcp;
+    if(Math.abs(reach-dist)>.01)end=pw.map((v,i)=>v+dir[i]*d.D6);
+    return Object.assign({},tel.fk,{
+        p0:[0,0,0],p1:[0,0,d.D1],p2:shoulder,p3:elbow,pw,tcp:end
+    });
 }
 
 function drawCellReachFill(plan,x,y,fam) {
     const lim=cellReachLimits(fam),k=cellReachScale(plan,fam);
+    const d=CELL_ROBOT_GEOMETRY_MM[fam.key]||fam.dhMm;
     const cx=x+(plan?62:74);
-    const cy=y+(plan?110:238-ROBOT_DH.D1*.168);
+    const cy=y+(plan?110:238-d.D1*k);
     const a0=plan?-Math.PI*.48:-Math.PI*.52;
     const a1=plan?Math.PI*.48:.18;
     ctx.save();
@@ -7504,14 +7609,76 @@ function drawCellReachFill(plan,x,y,fam) {
     ctx.restore();
 }
 
+function drawCellScaleBar(plan,x,y,w,h,fam) {
+    const k=cellReachScale(plan,fam);
+    const choices=[50,100,200,250,500,1000];
+    let mm=choices[0];
+    for(const c of choices)if(c*k<=52)mm=c;
+    const len=mm*k;
+    const label=mm+' mm';
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.font='600 10px '+MONO;
+    const tw=ctx.measureText(label).width;
+    const fontH=phoneFontScale>0?PHONE_TYPE/phoneFontScale:10;
+    let bx,by;
+    if(plan){
+        bx=x+16;
+        by=y+h-(phoneFontScale>0?39:32);
+    }else{
+        bx=x+w-12-Math.max(len,tw);
+        by=y+238+17;
+    }
+    // Stack the label above the bar so the bar itself remains measurable.
+    const total=Math.max(len,tw);
+    ctx.fillStyle='rgba(243,240,232,0.94)';
+    ctx.fillRect(bx-3,by-fontH-7,total+6,fontH+12);
+    ctx.font='600 10px '+MONO;
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.letterSpacing='0px';
+    ctx.fillStyle=PAL.ink;
+    ctx.fillText(label,bx,by-fontH/2-4);
+    for(let i=0;i<2;i++){
+        ctx.fillStyle=i?PAL.paper:PAL.ink;
+        ctx.fillRect(bx+len*i/2,by-2,len/2,4);
+    }
+    ctx.strokeStyle=PAL.ink;ctx.lineWidth=.8;
+    ctx.strokeRect(bx,by-2,len,4);
+    ctx.restore();
+}
+
+/* Sample plant dimensions in mm, shared by elevation and plan. */
+const CELL_PHYSICAL_MM = {
+    DOCK: { part: { width: 568, height: 118, depth: 402 }, fixture: { height: 828, depth: 1301 } },
+    KITT: { part: { width: 370, height: 177, depth: 216 }, fixture: { height: 602, depth: 849 } },
+    ASRS: { part: { width: 568, height: 272, depth: 331 }, fixture: { height: 1620, depth: 2082 } },
+    PRESS: { part: { width: 480, height: 150, depth: 330 }, fixture: { height: 1449, depth: 1099 } },
+    CNC: { part: { width: 370, height: 154, depth: 309 }, fixture: { height: 1018, depth: 849 } },
+    LASER: { part: { width: 370, height: 162, depth: 162 }, fixture: { height: 972, depth: 849 } },
+    WELD: { part: { width: 480, height: 230, depth: 300 }, fixture: { height: 1319, depth: 1519 } },
+    ROBOT: { part: { width: 370, height: 116, depth: 255 }, fixture: { height: 501, depth: 1358 } },
+    GANTRY: { part: { width: 480, height: 150, depth: 330 }, fixture: { height: 1399, depth: 1758 } },
+    ASSY: { part: { width: 370, height: 185, depth: 154 }, fixture: { height: 856, depth: 849 } },
+    PAINT: { part: { width: 506, height: 400, depth: 337 }, fixture: { height: 1591, depth: 1665 } },
+    VISION: { part: { width: 130, height: 51, depth: 81 }, fixture: { height: 356, depth: 297 } },
+    METRO: { part: { width: 130, height: 51, depth: 81 }, fixture: { height: 372, depth: 297 } },
+    TEST: { part: { width: 130, height: 57, depth: 57 }, fixture: { height: 300, depth: 297 } },
+    PACK: { part: { width: 544, height: 355, depth: 355 }, fixture: { height: 804, depth: 1301 } },
+};
+
+function cellPhysicalDimensions(prog) {
+    return CELL_PHYSICAL_MM[prog] || CELL_PHYSICAL_MM.ROBOT;
+}
+
 function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, fixtureScale) {
     const plan=view==='plan';
     const ox=x+(plan?62:74), oy=y+(plan?110:238);
-    const sc=plan?.165:.168;
-    const cx=ox, cy=plan?oy:oy-ROBOT_DH.D1*sc;
-    const reach=cellReachLimits(tel.fam||fanucFamilyFor(tel.prog));
+    const fam=tel.fam||fanucFamilyFor(tel.prog);
+    const sc=cellReachScale(plan,fam);
+    const robot=CELL_ROBOT_GEOMETRY_MM[fam.key]||fam.dhMm;
+    const cx=ox, cy=plan?oy:oy-robot.D1*sc;
+    const reach=cellReachLimits(fam);
     const outerMm=reach.outer,innerMm=reach.inner;
-    const reachScale=cellReachScale(plan,tel.fam||fanucFamilyFor(tel.prog));
+    const reachScale=sc;
     const outer=outerMm*reachScale,inner=innerMm*reachScale;
     const phone=phoneFontScale>0;
     const gap=phone?PHONE_TYPE/phoneFontScale+5:15;
@@ -7538,36 +7705,36 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         ctx.fillStyle=color;ctx.beginPath();ctx.arc(ax,ay,1.8,0,Math.PI*2);ctx.fill();
     };
 
-    const dims=cellPartDimensions(tel.prog);
-    const partSize=plan?(tel.prog==='PACK'?36:43)*fixtureScale:40*fixtureScale;
-    const partWidth=partSize*dims.width/40;
-    const partMm=Math.round(partWidth/sc);
-    const partDepthMm=Math.round(partSize*(plan?dims.depth:dims.height)/40/sc);
+    const physical=cellPhysicalDimensions(tel.prog);
+    const partWidth=physical.part.width*sc;
+    const partVertical=(plan?physical.part.depth:physical.part.height)*sc;
+    const partMm=physical.part.width;
+    const partDepthMm=plan?physical.part.depth:physical.part.height;
     let partX=fixtureX,partY=fixtureY;
     if(tel.prog==='PACK'){
-        partX-= (plan?23:17)*fixtureScale;
+        partX-=17*fixtureScale;
         if(plan)partY-=21*fixtureScale;
     }
     if(state.held){
-        const t=tel.fk.tcp;
+        const tcp=cellRobotGeometry(tel).tcp;
         if(plan){
-            partX=ox+t[0]*sc;partY=oy-t[1]*sc;
+            partX=ox+tcp[0]*sc;partY=oy-tcp[1]*sc;
         }else{
-            partX=ox+Math.hypot(t[0],t[1])*sc;
-            partY=oy-t[2]*sc+34*cellPartHalfHeight(tel.prog)*.55;
+            partX=ox+Math.hypot(tcp[0],tcp[1])*sc;
+            partY=oy-tcp[2]*sc+partVertical/2*.55;
         }
     }
-    const heldSize=!plan&&state.held?34:(plan&&state.held?30:partSize);
-    const shownWidth=heldSize*dims.width/40;
+    const shownWidth=partWidth;
 
     const textWidth=text=>{
         ctx.save();ctx.font='600 10px '+MONO;
         const width=ctx.measureText(text).width;ctx.restore();return width;
     };
     const partLabel='PART '+partMm+' × '+partDepthMm+' mm';
+    const innerLabel='INNER '+innerMm+' mm '+(reach.estimated?'ESTIMATED':'FANUC');
     const pLeft=Math.max(x+5,partX-shownWidth/2);
     const pRight=Math.min(x+w-5,partX+shownWidth/2);
-    const partHalf=heldSize*(plan?dims.depth:dims.height)/80;
+    const partHalf=partVertical/2;
     const labelW=textWidth(partLabel);
 
     /* Keep the part dimension attached to the workpiece. */
@@ -7616,14 +7783,13 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
         const innerLabelY=y+16;
         leader(ix,iy,x+20,innerLabelY+7,innerColor);
-        cellAnnotation('INNER '+innerMm+' mm',x+8,innerLabelY,'left',PAL.ink);
+        cellAnnotation(innerLabel,x+8,innerLabelY,'left',PAL.ink);
 
         /* Fixture overall height, with the label outside the fixture */
-        const topMm=CELL_FIXTURE_TOP[tel.prog]||65;
-        const fixtureTop=oy-topMm*fixtureScale;
+        const fixtureTop=oy-physical.fixture.height*sc;
         const fixtureRight=fixtureX+57*fixtureScale;
         const hx=Math.max(fixtureRight+14,x+322);
-        const heightMm=Math.round(topMm*fixtureScale/sc);
+        const heightMm=physical.fixture.height;
         const hLabel='FIX H '+heightMm+' mm';
         if(oy-fixtureTop < textWidth(hLabel)+8){
             cellDimension(hx,fixtureTop,hx,oy,'',{
@@ -7664,24 +7830,24 @@ function drawCellAnnotations(view, x, y, w, h, tel, state, fixtureX, fixtureY, f
         const ia=Math.PI*.72;
         const ix=cx+Math.cos(ia)*inner,iy=cy+Math.sin(ia)*inner;
         leader(ix,iy,x+24,y+158,innerColor);
-        cellAnnotation('INNER '+innerMm+' mm',x+8,y+166,'left',PAL.ink);
+        cellAnnotation(innerLabel,x+8,y+166,'left',PAL.ink);
 
         /* Reach dimension across the bottom of the plan */
         cellDimension(ox,y+h-12,ox+outer,y+h-12,'REACH '+outerMm+' mm');
 
         /* Fixture depth in plan; its height is dimensioned in elevation */
         const fx=Math.min(x+w-24,fixtureX+70*fixtureScale);
-        const depth=(tel.prog==='ASRS'||tel.prog==='ROBOT'||tel.prog==='GANTRY')?88:
-            (tel.prog==='PAINT'?79:tel.prog==='WELD'?76:55);
-        cellDimension(fx,fixtureY-depth*fixtureScale,fx,fixtureY+depth*fixtureScale,
-            'FIX D '+Math.round(depth*2*fixtureScale/sc)+' mm',{
-                from:[fixtureX+54*fixtureScale,fixtureY-depth*fixtureScale,
-                      fixtureX+54*fixtureScale,fixtureY+depth*fixtureScale],
+        const depth=physical.fixture.depth*sc/2;
+        cellDimension(fx,fixtureY-depth,fx,fixtureY+depth,
+            'FIX D '+physical.fixture.depth+' mm',{
+                from:[fixtureX+54*fixtureScale,fixtureY-depth,
+                      fixtureX+54*fixtureScale,fixtureY+depth],
                 side:1
             });
 
         drawPartDimension();
     }
+    drawCellScaleBar(plan,x,y,w,h,fam);
     ctx.restore();
 }
 
